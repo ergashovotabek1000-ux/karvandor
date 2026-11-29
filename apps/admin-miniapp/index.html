@@ -1,0 +1,1581 @@
+<!doctype html>
+<html lang="uz" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name="theme-color" content="#e8ecef">
+<title>Karvandor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════
+   DESIGN TOKENS
+   ═══════════════════════════════════ */
+:root {
+  --bg:#e8ecef; --bg2:#dfe3e7;
+  --nm-l:#ffffff; --nm-s:#c5cdd4; --nm-s2:#b0bac2;
+  --raised:  6px 6px 16px var(--nm-s), -4px -4px 12px var(--nm-l);
+  --raised-s:3px 3px 8px var(--nm-s),  -2px -2px 6px var(--nm-l);
+  --raised-xs:2px 2px 5px var(--nm-s), -1px -1px 4px var(--nm-l);
+  --inset:   inset 3px 3px 8px var(--nm-s),  inset -3px -3px 6px var(--nm-l);
+  --inset-d: inset 4px 4px 12px var(--nm-s2),inset -3px -3px 8px var(--nm-l);
+  --pressed: inset 2px 2px 5px var(--nm-s),  inset -1px -1px 4px var(--nm-l);
+  --primary:#1e3a4a; --accent:#2a7d5f; --accent2:#3aa07a;
+  --gold:#e8a300; --gold2:#f5b922;
+  --danger:#c0392b; --warn:#e67e22; --info:#2980b9;
+  --ink:#1e3a4a; --muted:#627080; --subtle:#8fa0ad;
+  --ff:'DM Sans',system-ui,sans-serif;
+  --ff-mono:'DM Mono','Courier New',monospace;
+  --r:16px; --rs:10px; --rl:24px; --rxl:32px;
+}
+[data-theme=dark]{
+  --bg:#1e2630; --bg2:#182028;
+  --nm-l:#263040; --nm-s:#121820; --nm-s2:#0e1418;
+  --primary:#a8c8d8; --ink:#d8e8f0; --muted:#8898a8; --subtle:#566070;
+  --accent:#3aa07a; --gold:#f0b830;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:var(--ff);background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow:hidden}
+
+/* ═══════════════════════════════════
+   SHELL
+   ═══════════════════════════════════ */
+.shell{display:flex;height:100vh;position:relative}
+
+/* sidebar */
+.sidebar{
+  width:220px;background:var(--bg);box-shadow:var(--raised);
+  display:flex;flex-direction:column;flex-shrink:0;
+  position:relative;z-index:10;
+  transition:width .3s cubic-bezier(.4,0,.2,1);
+}
+.sidebar.collapsed{width:68px}
+.sidebar.mobile-open{transform:translateX(0)!important}
+
+.sb-brand{padding:18px 14px 14px;display:flex;align-items:center;gap:10px;min-height:68px}
+.sb-logo{width:38px;height:38px;background:var(--bg);box-shadow:var(--raised-s);border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sb-logo svg{width:20px;height:20px}
+.sb-name{font-size:15px;font-weight:800;color:var(--primary);white-space:nowrap;overflow:hidden}
+.sb-sub{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden}
+
+/* role tabs */
+.role-tabs{margin:0 10px 10px;background:var(--bg);box-shadow:var(--inset);border-radius:var(--rs);padding:3px;display:flex;gap:2px;flex-wrap:wrap}
+.rtab{flex:1;min-width:0;padding:5px 3px;border:none;background:transparent;border-radius:7px;font-size:10px;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--ff);transition:all .2s}
+.rtab.active{background:var(--bg);box-shadow:var(--raised-xs);color:var(--primary)}
+
+/* nav */
+.sb-nav{flex:1;padding:4px 8px;overflow-y:auto;scrollbar-width:none}
+.sb-nav::-webkit-scrollbar{display:none}
+.nav-grp{margin-bottom:18px}
+.nav-grp-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--subtle);padding:0 8px 7px;white-space:nowrap;overflow:hidden}
+.nitem{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:12px;cursor:pointer;transition:all .2s;margin-bottom:2px;border:none;background:transparent;width:100%;text-align:left;font-family:var(--ff);position:relative}
+.nitem:hover{background:var(--bg);box-shadow:var(--raised-xs)}
+.nitem.active{background:var(--bg);box-shadow:var(--raised-s)}
+.nitem.active::before{content:'';position:absolute;left:0;top:22%;bottom:22%;width:3px;background:linear-gradient(180deg,var(--accent),var(--accent2));border-radius:0 2px 2px 0}
+.nicon{width:30px;height:30px;background:var(--bg);box-shadow:var(--raised-xs);border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s}
+.nitem.active .nicon{box-shadow:var(--raised-s)}
+.nicon svg{width:15px;height:15px;color:var(--muted)}
+.nitem.active .nicon svg{color:var(--accent)}
+.nlbl{font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap;overflow:hidden}
+.nitem.active .nlbl{color:var(--primary);font-weight:700}
+.nbadge{margin-left:auto;min-width:18px;height:18px;background:var(--accent);color:white;border-radius:9px;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 5px;flex-shrink:0}
+.nbadge.warn{background:var(--gold)}
+.nbadge.red{background:var(--danger)}
+
+/* sb footer */
+.sb-foot{padding:10px;border-top:1px solid rgba(0,0,0,.06);display:flex;gap:7px;align-items:center}
+.sb-user{flex:1;min-width:0;display:flex;align-items:center;gap:7px;overflow:hidden}
+.uavatar{width:30px;height:30px;background:var(--bg);box-shadow:var(--raised-xs);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:var(--accent);flex-shrink:0;overflow:hidden}
+.uavatar img{width:100%;height:100%;object-fit:cover}
+.uname{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.urole{font-size:10px;color:var(--muted)}
+.iconbtn{width:34px;height:34px;background:var(--bg);box-shadow:var(--raised-xs);border-radius:9px;border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;flex-shrink:0;position:relative}
+.iconbtn:active{box-shadow:var(--pressed)}
+.iconbtn svg{width:15px;height:15px;color:var(--muted)}
+.dot-badge{position:absolute;top:5px;right:5px;width:7px;height:7px;background:var(--accent);border-radius:50%;border:1.5px solid var(--bg)}
+
+/* ═══════════════════════════════════
+   MAIN
+   ═══════════════════════════════════ */
+.main{flex:1;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+
+/* topbar */
+.topbar{background:var(--bg);box-shadow:var(--raised-s);padding:10px 16px;display:flex;align-items:center;gap:10px;position:relative;z-index:5;flex-shrink:0}
+.topbar-info{flex:1;min-width:0}
+.topbar-title{font-size:16px;font-weight:800;color:var(--primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar-sub{font-size:11px;color:var(--muted)}
+.topbar-actions{display:flex;gap:7px}
+
+/* fullscreen btn */
+.fs-btn{width:34px;height:34px;background:var(--bg);box-shadow:var(--raised-xs);border-radius:9px;border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;flex-shrink:0}
+.fs-btn:active{box-shadow:var(--pressed)}
+.fs-btn svg{width:15px;height:15px;color:var(--muted)}
+
+/* smart match banner */
+.sm-banner{background:var(--bg);box-shadow:var(--raised-s);margin:10px 14px 0;border-radius:var(--r);padding:10px 14px;display:flex;align-items:center;gap:10px;border-left:3px solid var(--gold);animation:slidein .4s ease;flex-shrink:0}
+.pulse{width:9px;height:9px;background:var(--gold);border-radius:50%;flex-shrink:0;animation:ripple 1.5s infinite}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(232,163,0,.5)}70%{box-shadow:0 0 0 10px rgba(232,163,0,0)}100%{box-shadow:0 0 0 0 rgba(232,163,0,0)}}
+@keyframes slidein{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.fadein{animation:fadein .3s ease}
+
+/* page */
+.page{flex:1;overflow-y:auto;padding:14px;display:none}
+.page.active{display:block}
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-thumb{background:var(--nm-s);border-radius:2px}
+
+/* ═══════════════════════════════════
+   CARDS
+   ═══════════════════════════════════ */
+.card{background:var(--bg);box-shadow:var(--raised);border-radius:var(--rl);padding:18px;margin-bottom:12px;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:10%;right:10%;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.9),transparent)}
+.card-sm{background:var(--bg);box-shadow:var(--raised-s);border-radius:var(--r);padding:12px 14px;margin-bottom:9px;position:relative;overflow:hidden}
+.card-sm::before{content:'';position:absolute;top:0;left:10%;right:10%;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.8),transparent)}
+
+/* stats */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-bottom:14px}
+.stat{background:var(--bg);box-shadow:var(--raised-s);border-radius:var(--r);padding:14px;position:relative;overflow:hidden}
+.stat::before{content:'';position:absolute;top:0;left:10%;right:10%;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.8),transparent)}
+.stat-icon{width:32px;height:32px;background:var(--bg);box-shadow:var(--raised-xs);border-radius:9px;display:flex;align-items:center;justify-content:center;margin-bottom:9px}
+.stat-icon svg{width:16px;height:16px}
+.stat-val{font-size:22px;font-weight:800;color:var(--primary);line-height:1.1;font-family:var(--ff-mono)}
+.stat-lbl{font-size:11px;color:var(--muted);margin-top:3px}
+.stat-trend{font-size:11px;font-weight:700;margin-top:3px}
+.up{color:var(--accent)}.down{color:var(--danger)}
+
+/* section head */
+.sh{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.sh-title{font-size:14px;font-weight:800;color:var(--primary);flex:1}
+.sh-sub{font-size:11px;color:var(--muted)}
+
+/* badge */
+.badge{display:inline-flex;align-items:center;gap:3px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700;background:var(--bg);box-shadow:var(--raised-xs)}
+.bg{color:var(--accent)}.bo{color:var(--gold)}.br{color:var(--danger)}.bb{color:var(--info)}.bm{color:var(--muted)}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:9px 16px;border:none;border-radius:11px;font-size:12px;font-weight:700;cursor:pointer;font-family:var(--ff);transition:all .15s;white-space:nowrap}
+.btn svg{width:13px;height:13px}
+.btn-p{background:var(--bg);box-shadow:var(--raised-s);color:var(--accent)}
+.btn-p:active{box-shadow:var(--pressed)}
+.btn-a{background:var(--accent);box-shadow:3px 3px 8px rgba(42,125,95,.3),-1px -1px 4px rgba(255,255,255,.4);color:white}
+.btn-a:active{box-shadow:inset 2px 2px 5px rgba(0,0,0,.2)}
+.btn-d{background:var(--bg);box-shadow:var(--raised-s);color:var(--danger)}
+.btn-d:active{box-shadow:var(--pressed)}
+.btn-o{background:var(--bg);box-shadow:var(--raised-s);color:var(--gold)}
+.btn-o:active{box-shadow:var(--pressed)}
+.btn-sm{padding:5px 11px;font-size:11px;border-radius:9px}
+.btn-w{width:100%;justify-content:center}
+
+/* inputs */
+.flabel{display:block;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px}
+.finput{width:100%;background:var(--bg);box-shadow:var(--inset);border:none;border-radius:11px;padding:11px 13px;font-size:13px;color:var(--ink);font-family:var(--ff);outline:none;transition:box-shadow .2s}
+.finput:focus{box-shadow:var(--inset-d)}
+.finput::placeholder{color:var(--subtle)}
+select.finput{cursor:pointer}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.ffield{margin-bottom:12px}
+
+/* toggle */
+.nm-toggle{position:relative;width:40px;height:22px;flex-shrink:0}
+.nm-toggle input{opacity:0;width:0;height:0;position:absolute}
+.nm-track{position:absolute;inset:0;background:var(--bg);box-shadow:var(--inset);border-radius:11px;cursor:pointer;transition:all .3s}
+.nm-track::after{content:'';position:absolute;left:3px;top:3px;width:16px;height:16px;background:var(--bg);box-shadow:var(--raised-xs);border-radius:8px;transition:all .3s}
+.nm-toggle input:checked+.nm-track::after{transform:translateX(18px);background:var(--accent);box-shadow:1px 1px 4px rgba(42,125,95,.4)}
+
+/* tabs */
+.nm-tabs{display:flex;gap:3px;background:var(--bg);box-shadow:var(--inset);border-radius:var(--rs);padding:3px;margin-bottom:14px}
+.nm-tab{flex:1;padding:7px 10px;border:none;border-radius:7px;font-size:11px;font-weight:700;color:var(--muted);cursor:pointer;transition:all .2s;font-family:var(--ff);background:transparent}
+.nm-tab.active{background:var(--bg);box-shadow:var(--raised-xs);color:var(--primary)}
+
+/* admin tabs scroll */
+.atabs{display:flex;gap:5px;overflow-x:auto;padding-bottom:3px;margin-bottom:14px;scrollbar-width:none}
+.atabs::-webkit-scrollbar{display:none}
+.atab{padding:7px 14px;border:none;border-radius:20px;font-size:11px;font-weight:700;cursor:pointer;font-family:var(--ff);white-space:nowrap;transition:all .2s;background:var(--bg);box-shadow:var(--raised-xs);color:var(--muted)}
+.atab.active{box-shadow:var(--raised-s);color:var(--accent)}
+
+/* table */
+.nm-tbl{width:100%;border-collapse:separate;border-spacing:0 5px}
+.nm-tbl thead th{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);padding:0 12px 7px;text-align:left}
+.nm-tbl tbody tr{background:var(--bg);box-shadow:var(--raised-xs);cursor:pointer;transition:box-shadow .15s}
+.nm-tbl tbody tr:hover{box-shadow:var(--raised-s)}
+.nm-tbl td{padding:10px 12px;font-size:12px}
+.nm-tbl td:first-child{border-radius:9px 0 0 9px}
+.nm-tbl td:last-child{border-radius:0 9px 9px 0}
+
+/* chart */
+.chart{background:var(--bg);box-shadow:var(--inset);border-radius:var(--r);padding:16px;min-height:160px;display:flex;align-items:flex-end;gap:6px}
+.bar-w{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px}
+.bar{width:100%;background:var(--bg);box-shadow:var(--raised-xs);border-radius:5px 5px 0 0;min-height:4px;transition:height .5s}
+.bar.ac{background:linear-gradient(0deg,var(--accent),var(--accent2));box-shadow:0 -2px 8px rgba(42,125,95,.2)}
+.bar-lbl{font-size:9px;color:var(--muted)}
+
+/* progress */
+.prog-track{height:5px;background:var(--bg);box-shadow:var(--inset);border-radius:3px;overflow:hidden;margin-bottom:7px}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:3px;transition:width .5s}
+.prog-fill.warn{background:linear-gradient(90deg,var(--gold),var(--gold2))}
+.prog-fill.red{background:linear-gradient(90deg,var(--danger),#e74c3c)}
+
+/* doc pills */
+.dpills{display:flex;gap:3px;flex-wrap:wrap;margin-top:7px}
+.dpill{padding:2px 7px;border-radius:20px;font-size:9px;font-weight:700;background:var(--bg);box-shadow:var(--raised-xs);display:flex;align-items:center;gap:2px}
+.dpill.ok{color:var(--accent)}.dpill.warn{color:var(--gold)}.dpill.bad{color:var(--danger)}
+.dpill-dot{width:5px;height:5px;border-radius:50%}
+.dpill.ok .dpill-dot{background:var(--accent)}.dpill.warn .dpill-dot{background:var(--gold)}.dpill.bad .dpill-dot{background:var(--danger)}
+
+/* doc status row */
+.dsr{display:flex;align-items:center;gap:9px;padding:10px 12px;background:var(--bg);box-shadow:var(--raised-xs);border-radius:9px;margin-bottom:5px}
+.dsr-icon{width:30px;height:30px;border-radius:9px;background:var(--bg);box-shadow:var(--raised-xs);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.dsr-name{flex:1;font-size:12px;font-weight:600}
+.dsr-exp{font-size:10px;color:var(--muted)}
+.dsr-b{padding:2px 9px;border-radius:20px;font-size:10px;font-weight:800;background:var(--bg);box-shadow:var(--pressed)}
+.dok{color:var(--accent)}.dwarn{color:var(--gold)}.dbad{color:var(--danger)}
+
+/* driver card */
+.drv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.drv-card{background:var(--bg);box-shadow:var(--raised-s);border-radius:var(--r);padding:12px;position:relative;overflow:hidden;cursor:pointer;transition:box-shadow .2s}
+.drv-card::before{content:'';position:absolute;top:0;left:10%;right:10%;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.8),transparent)}
+.drv-card:hover{box-shadow:var(--raised)}
+.drv-card.smart{border-left:3px solid var(--gold)}
+.drv-card.pending{border-left:3px solid var(--warn)}
+.drv-head{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+.drv-av{width:40px;height:40px;background:var(--bg);box-shadow:var(--raised-xs);border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:var(--accent);flex-shrink:0;overflow:hidden;position:relative}
+.drv-av img{width:100%;height:100%;object-fit:cover;border-radius:11px}
+.sdot{position:absolute;bottom:2px;right:2px;width:9px;height:9px;border-radius:50%;border:1.5px solid var(--bg)}
+.son{background:var(--accent);animation:glow 2s infinite}
+.sbusy{background:var(--gold)}.soff{background:var(--muted)}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(42,125,95,.4)}50%{box-shadow:0 0 0 4px rgba(42,125,95,0)}}
+.drv-name{font-size:12px;font-weight:800;color:var(--primary)}
+.drv-phone{font-size:10px;color:var(--muted);font-family:var(--ff-mono)}
+.drv-spill{margin-left:auto;padding:2px 9px;border-radius:20px;font-size:10px;font-weight:800;background:var(--bg);box-shadow:var(--pressed)}
+.son-t{color:var(--accent)}.sbusy-t{color:var(--gold)}.soff-t{color:var(--muted)}
+.drv-route{background:var(--bg);box-shadow:var(--inset);border-radius:9px;padding:7px 11px;margin-bottom:9px;font-size:11px;display:flex;align-items:center;gap:5px}
+.car-photo{margin-top:9px;border-radius:9px;overflow:hidden;box-shadow:var(--inset);height:90px;display:flex;align-items:center;justify-content:center;position:relative;background:var(--bg)}
+.car-photo img{width:100%;height:100%;object-fit:cover}
+.car-ph{display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--subtle)}
+.car-ph svg{width:24px;height:24px}.car-ph span{font-size:10px}
+.car-ph-btn{position:absolute;bottom:5px;right:5px;width:26px;height:26px;background:var(--bg);box-shadow:var(--raised-xs);border-radius:7px;border:none;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.car-ph-btn svg{width:13px;height:13px;color:var(--accent)}
+
+/* action buttons in driver card */
+.drv-actions{display:flex;gap:5px;margin-top:9px}
+
+/* pending driver */
+.pend-info{background:var(--bg);box-shadow:var(--inset);border-radius:9px;padding:8px 11px;margin-bottom:9px;font-size:11px}
+.pend-row{display:flex;justify-content:space-between;margin-bottom:3px}
+.pend-row:last-child{margin-bottom:0}
+.pend-key{color:var(--muted);font-weight:600}
+.pend-val{font-weight:700}
+
+/* smart match box */
+.smbox{background:var(--bg);box-shadow:var(--inset);border-radius:9px;padding:7px 10px;margin-top:7px;border-left:2px solid var(--gold)}
+.smbox-lbl{font-size:9px;color:var(--gold);font-weight:800;margin-bottom:3px}
+.smbox-route{font-size:11px;font-weight:800}
+.smbox-sub{font-size:10px;color:var(--muted)}
+.sm-assign{width:100%;margin-top:5px;padding:5px;background:var(--bg);box-shadow:var(--raised-xs);border:none;border-radius:7px;font-size:10px;font-weight:800;color:var(--gold);cursor:pointer;font-family:var(--ff);transition:all .15s}
+.sm-assign:active{box-shadow:var(--pressed)}
+
+/* photo modal */
+.modal-bg{display:none;position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.5);align-items:center;justify-content:center;backdrop-filter:blur(4px);padding:16px}
+.modal-bg.open{display:flex}
+.modal{background:var(--bg);box-shadow:var(--raised);border-radius:var(--rxl);padding:20px;width:100%;max-width:380px;position:relative}
+.modal::before{content:'';position:absolute;top:0;left:10%;right:10%;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.9),transparent);border-radius:2px}
+.drop-zone{background:var(--bg);box-shadow:var(--inset-d);border-radius:var(--r);padding:36px 20px;text-align:center;cursor:pointer;transition:all .2s;margin:14px 0}
+.drop-zone svg{width:32px;height:32px;color:var(--muted);margin-bottom:7px}
+.drop-zone p{font-size:12px;color:var(--muted)}.drop-zone strong{font-size:10px;color:var(--accent);display:block;margin-top:3px}
+.photo-prev{width:100%;border-radius:11px;overflow:hidden;margin-bottom:10px;display:none}
+.photo-prev img{width:100%;display:block;max-height:180px;object-fit:cover}
+
+/* company header */
+.co-head{background:var(--bg);box-shadow:var(--raised);border-radius:var(--rxl);padding:18px;margin-bottom:14px;display:flex;align-items:center;gap:14px;position:relative;overflow:hidden}
+.co-head::before{content:'';position:absolute;top:0;left:10%;right:10%;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.9),transparent)}
+.co-head::after{content:'';position:absolute;right:-20px;top:-20px;width:110px;height:110px;background:radial-gradient(circle,rgba(42,125,95,.08),transparent 70%);border-radius:50%}
+.co-logo{width:56px;height:56px;background:var(--bg);box-shadow:var(--raised-s);border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;color:var(--accent);flex-shrink:0;position:relative;z-index:1}
+.co-info{flex:1;position:relative;z-index:1}
+.co-name{font-size:16px;font-weight:900;color:var(--primary)}
+.co-meta{font-size:11px;color:var(--muted);margin-top:2px}
+.co-plan{display:inline-flex;align-items:center;gap:4px;margin-top:5px;padding:3px 10px;background:var(--bg);box-shadow:var(--raised-xs);border-radius:20px;font-size:10px;font-weight:800;color:var(--gold)}
+
+/* SA */
+.sa-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:9px;margin-bottom:14px}
+.sa-stat{background:var(--bg);box-shadow:var(--raised-s);border-radius:var(--r);padding:12px;text-align:center;position:relative;overflow:hidden}
+.sa-stat::before{content:'';position:absolute;top:0;left:10%;right:10%;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.8),transparent)}
+.sa-val{font-size:26px;font-weight:900;font-family:var(--ff-mono);color:var(--primary)}
+.sa-lbl{font-size:10px;color:var(--muted);margin-top:2px}
+
+.sa-co-row{display:flex;align-items:center;gap:9px;padding:10px 12px;background:var(--bg);box-shadow:var(--raised-xs);border-radius:11px;margin-bottom:5px;cursor:pointer;transition:box-shadow .15s}
+.sa-co-row:hover{box-shadow:var(--raised-s)}
+.sa-co-logo{width:34px;height:34px;background:var(--bg);box-shadow:var(--raised-xs);border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:var(--accent);flex-shrink:0}
+
+/* perm matrix */
+.perm-m{background:var(--bg);box-shadow:var(--raised-s);border-radius:var(--r);overflow:hidden}
+.perm-row{display:flex;align-items:center;padding:10px 14px;border-bottom:1px solid rgba(0,0,0,.05);gap:10px}
+.perm-row:last-child{border-bottom:none}
+.perm-name{flex:1;font-size:12px;font-weight:600}
+.perm-roles{display:flex;gap:5px}
+.pchip{padding:2px 9px;border-radius:20px;font-size:10px;font-weight:800;background:var(--bg);box-shadow:var(--pressed);color:var(--muted)}
+.pchip.on{color:var(--accent);box-shadow:var(--raised-xs)}
+
+/* SA badge */
+.sa-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;background:linear-gradient(135deg,#1e3a4a,#2a5068);color:rgba(255,255,255,.9);border-radius:20px;font-size:10px;font-weight:800;box-shadow:3px 3px 8px rgba(30,58,74,.3);text-transform:uppercase;letter-spacing:.5px}
+.sa-badge svg{width:11px;height:11px}
+
+/* revenue meter */
+.rev-meter{background:var(--bg);box-shadow:var(--inset);border-radius:100px;height:8px;overflow:hidden;margin:7px 0}
+.rev-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:100px}
+
+/* log */
+.log-row{display:flex;gap:9px;padding:9px 0;border-bottom:1px solid rgba(0,0,0,.05);font-size:11px}
+.log-row:last-child{border-bottom:none}
+.log-time{color:var(--subtle);font-family:var(--ff-mono);min-width:70px}
+.log-user{color:var(--accent);font-weight:700}
+
+/* calc */
+.calc-res{background:var(--bg);box-shadow:var(--inset-d);border-radius:var(--r);padding:14px;margin-top:12px}
+.calc-total{font-size:24px;font-weight:900;color:var(--primary);font-family:var(--ff-mono)}
+.calc-bd{margin-top:9px;display:grid;gap:5px}
+.calc-line{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+.calc-line strong{color:var(--ink);font-weight:700}
+
+/* freight */
+.fr-card{background:var(--bg);box-shadow:var(--raised-s);border-radius:var(--r);padding:12px;margin-bottom:9px;position:relative;overflow:hidden}
+.fr-card::before{content:'';position:absolute;top:0;left:10%;right:10%;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.8),transparent)}
+.fr-route{font-size:14px;font-weight:800;margin-bottom:5px}
+.fr-price{font-size:18px;font-weight:900;color:var(--accent);font-family:var(--ff-mono)}
+.fr-meta{font-size:11px;color:var(--muted);margin-top:3px}
+
+/* coming soon */
+.coming{text-align:center;padding:50px 20px;color:var(--muted)}
+.coming svg{width:44px;height:44px;margin-bottom:10px;opacity:.4}
+.coming h3{font-size:15px;color:var(--primary);margin-bottom:5px}
+.coming p{font-size:12px}
+
+/* toast */
+.toast-box{position:fixed;top:14px;right:14px;z-index:9999;display:flex;flex-direction:column;gap:7px;pointer-events:none}
+.toast{background:var(--bg);box-shadow:var(--raised);border-radius:13px;padding:10px 14px;display:flex;align-items:center;gap:9px;min-width:240px;max-width:300px;pointer-events:auto;animation:slidein .3s ease;border-left:3px solid var(--accent)}
+.toast span{font-size:12px;flex:1}
+
+/* mobile nav */
+.mob-nav{display:none;position:fixed;bottom:0;left:0;right:0;z-index:100;background:var(--bg);box-shadow:0 -4px 16px rgba(0,0,0,.1);padding:6px 0 max(env(safe-area-inset-bottom,6px),6px);flex-direction:row}
+@media(max-width:768px){
+  .mob-nav{display:flex}
+  .sidebar{position:fixed;left:0;top:0;bottom:0;z-index:100;transform:translateX(-100%);transition:transform .3s}
+  .frow{grid-template-columns:1fr}
+  .stats-grid{grid-template-columns:repeat(2,1fr)}
+  .drv-grid{grid-template-columns:1fr}
+  .main{padding-bottom:66px}
+  .shell{height:100svh}
+}
+.mn-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px;border:none;background:transparent;cursor:pointer;font-family:var(--ff)}
+.mn-icon{width:30px;height:30px;display:flex;align-items:center;justify-content:center;border-radius:9px}
+.mn-item.active .mn-icon{background:var(--bg);box-shadow:var(--raised-xs)}
+.mn-item svg{width:19px;height:19px;color:var(--muted)}
+.mn-item.active svg{color:var(--accent)}
+.mn-lbl{font-size:9px;font-weight:600;color:var(--muted)}
+.mn-item.active .mn-lbl{color:var(--accent)}
+
+/* driver app specific */
+.driver-status-card{background:var(--bg);box-shadow:var(--raised);border-radius:var(--rxl);padding:20px;margin-bottom:14px;position:relative;overflow:hidden}
+.driver-status-card::before{content:'';position:absolute;top:0;left:10%;right:10%;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.9),transparent)}
+.drv-status-big{font-size:28px;font-weight:900;color:var(--accent)}
+.drv-route-big{font-size:16px;font-weight:700;margin:8px 0}
+.drv-eta{font-size:13px;color:var(--muted)}
+
+.action-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.action-btn{background:var(--bg);box-shadow:var(--raised-s);border-radius:var(--r);padding:16px 12px;border:none;cursor:pointer;font-family:var(--ff);display:flex;flex-direction:column;align-items:center;gap:8px;transition:all .2s}
+.action-btn:active{box-shadow:var(--pressed)}
+.action-btn svg{width:28px;height:28px;color:var(--accent)}
+.action-btn .ab-lbl{font-size:12px;font-weight:700;color:var(--primary)}
+.action-btn .ab-sub{font-size:10px;color:var(--muted)}
+
+/* navigator btn */
+.nav-fullscreen{position:fixed;bottom:80px;right:14px;z-index:200;width:52px;height:52px;background:var(--accent);box-shadow:3px 3px 12px rgba(42,125,95,.4),-1px -1px 6px rgba(255,255,255,.3);border-radius:50%;border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s}
+.nav-fullscreen svg{width:22px;height:22px;color:white}
+.nav-fullscreen:active{transform:scale(.95)}
+@media(min-width:769px){.nav-fullscreen{bottom:14px}}
+
+/* SOS button */
+.sos-btn{background:var(--bg);box-shadow:var(--raised-s);border:none;border-radius:50%;width:60px;height:60px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:var(--ff);font-size:11px;font-weight:900;color:var(--danger);transition:all .15s;margin:0 auto}
+.sos-btn:active{box-shadow:var(--pressed);color:white;background:var(--danger)}
+
+/* profile photo upload */
+.profile-photo{width:80px;height:80px;background:var(--bg);box-shadow:var(--raised-s);border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;color:var(--accent);overflow:hidden;position:relative;cursor:pointer;flex-shrink:0}
+.profile-photo img{width:100%;height:100%;object-fit:cover}
+.profile-photo-overlay{position:absolute;bottom:0;left:0;right:0;background:rgba(42,125,95,.8);display:flex;align-items:center;justify-content:center;padding:4px;opacity:0;transition:opacity .2s}
+.profile-photo:hover .profile-photo-overlay{opacity:1}
+.profile-photo-overlay svg{width:16px;height:16px;color:white}
+
+/* tariff cards */
+.tariff-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.tariff-card{background:var(--bg);box-shadow:var(--raised-s);border-radius:var(--r);padding:14px;text-align:center;position:relative;overflow:hidden}
+.tariff-card.featured{border-left:3px solid var(--accent)}
+.tariff-name{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px}
+.tariff-price{font-size:24px;font-weight:900;font-family:var(--ff-mono);color:var(--primary)}
+.tariff-period{font-size:10px;color:var(--muted);margin-bottom:10px}
+.tariff-feat{font-size:11px;color:var(--muted);margin-bottom:4px;text-align:left}
+
+/* disp pending confirm */
+.confirm-box{background:var(--bg);box-shadow:var(--inset-d);border-radius:var(--r);padding:14px;margin-top:9px}
+.confirm-title{font-size:12px;font-weight:800;color:var(--warn);margin-bottom:8px}
+</style>
+</head>
+<body>
+
+<!-- Photo Modal -->
+<div class="modal-bg" id="photoModal">
+  <div class="modal fadein">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <h3 style="font-size:14px;font-weight:800;color:var(--primary)">Mashina rasmi</h3>
+      <button onclick="closeMod('photoModal')" style="border:none;background:transparent;cursor:pointer"><svg viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" width="18" height="18"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+    </div>
+    <p style="font-size:11px;color:var(--muted);margin-bottom:10px">Haydovchi: <strong id="modDrvName" style="color:var(--primary)">—</strong></p>
+    <div class="photo-prev" id="photoPrev"><img id="prevImg" src="" alt=""></div>
+    <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInp').click()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <p>Rasm tanlang yoki tashlang</p>
+      <strong>JPG, PNG, WEBP · 5MB gacha</strong>
+    </div>
+    <input type="file" id="fileInp" accept="image/*" style="display:none" onchange="onFileSelect(event)">
+    <div style="display:flex;gap:7px">
+      <button class="btn btn-p btn-w" onclick="closeMod('photoModal')" style="flex:1">Bekor</button>
+      <button class="btn btn-a btn-w" onclick="savePhoto()" id="savePhotoBtn" style="flex:1;display:none">Saqlash</button>
+    </div>
+  </div>
+</div>
+
+<!-- Dispatcher approve modal -->
+<div class="modal-bg" id="approveModal">
+  <div class="modal fadein">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <h3 style="font-size:14px;font-weight:800;color:var(--primary)">Haydovchini tasdiqlash</h3>
+      <button onclick="closeMod('approveModal')" style="border:none;background:transparent;cursor:pointer"><svg viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" width="18" height="18"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div id="approveBody"></div>
+    <div style="display:flex;gap:7px;margin-top:12px">
+      <button class="btn btn-d btn-w" onclick="rejectDriver()" style="flex:1">Rad etish</button>
+      <button class="btn btn-a btn-w" onclick="approveDriver()" style="flex:1">Tasdiqlash ✓</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast-box" id="toasts"></div>
+
+<!-- Navigator floating btn (driver only) -->
+<button class="nav-fullscreen" id="navBtn" style="display:none" onclick="toggleFullscreen()" title="To'liq ekran / Navigator">
+  <svg id="navIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"/></svg>
+</button>
+
+<div class="shell">
+  <!-- SIDEBAR -->
+  <nav class="sidebar" id="sidebar">
+    <div class="sb-brand">
+      <div class="sb-logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M1 3h15v13H1zM16 8h4l3 3v5h-7V8z" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+      </div>
+      <div>
+        <div class="sb-name" id="sbName">Karvandor</div>
+        <div class="sb-sub" id="sbSub">Navoiy Trans</div>
+      </div>
+    </div>
+    <div class="role-tabs" id="roleTabs"></div>
+    <div class="sb-nav" id="sbNav"></div>
+    <div class="sb-foot">
+      <div class="sb-user">
+        <div class="uavatar" id="userAv">OT</div>
+        <div>
+          <div class="uname" id="userName">Otabek T.</div>
+          <div class="urole" id="userRole">Rahbar</div>
+        </div>
+      </div>
+      <button class="iconbtn" onclick="toggleTheme()" title="Tun/Kun">
+        <svg id="thIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+      </button>
+      <button class="iconbtn" onclick="toggleSB()" title="Yig'ish">
+        <svg id="colIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <button class="iconbtn" id="menuBtn" onclick="toggleMob()" style="display:none">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+      </button>
+      <div class="topbar-info">
+        <div class="topbar-title" id="tbTitle">Boshqaruv paneli</div>
+        <div class="topbar-sub" id="tbSub">Shanba, 28 Noyabr 2026</div>
+      </div>
+      <div class="topbar-actions">
+        <button class="iconbtn" onclick="toast('3 yangi bildirishnoma','info')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+          <span class="dot-badge"></span>
+        </button>
+        <button class="fs-btn" onclick="toggleFullscreen()" title="To'liq ekran">
+          <svg id="fsIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Smart match banner -->
+    <div class="sm-banner" id="smBanner" style="display:none">
+      <div class="pulse"></div>
+      <div style="flex:1">
+        <div style="font-size:12px;font-weight:800;color:var(--gold)">⚡ Aqlli Qaytish Moslashuvi</div>
+        <div style="font-size:11px;color:var(--muted)">Jahongir T. — Navoiy→Toshkent 92% · Qaytish yuki topildi!</div>
+      </div>
+      <button class="btn btn-o btn-sm" onclick="toast('Yuk biriktirildi: Toshkent→Navoiy 15t','success')">Biriktirish</button>
+    </div>
+
+    <!-- PAGES -->
+
+    <!-- ════ DIRECTOR: overview ════ -->
+    <div class="page fadein" id="p-director-overview">
+      <div class="co-head">
+        <div class="co-logo">NT</div>
+        <div class="co-info">
+          <div class="co-name">Navoiy Trans MChJ</div>
+          <div class="co-meta">Navoiy sh., Sanoat ko'chasi 14</div>
+          <div class="co-plan">⭐ Pro Tarif · 15 transport</div>
+        </div>
+        <button class="btn btn-p btn-sm">Tahrirlash</button>
+      </div>
+      <div class="stats-grid">
+        <div class="stat"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M1 3h15v13H1zM16 8h4l3 3v5h-7V8z" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div><div class="stat-val">15</div><div class="stat-lbl">Transport</div><div class="stat-trend up">↑ 2 bu oy</div></div>
+        <div class="stat"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg></div><div class="stat-val">8</div><div class="stat-lbl">Faol haydovchi</div><div class="stat-trend up">↑ 1 bugun</div></div>
+        <div class="stat"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="var(--info)" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg></div><div class="stat-val">24</div><div class="stat-lbl">Oylik qatnov</div><div class="stat-trend up">↑ 18%</div></div>
+        <div class="stat"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg></div><div class="stat-val">48M</div><div class="stat-lbl">Daromad</div><div class="stat-trend up">↑ 12%</div></div>
+        <div class="stat"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="var(--warn)" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><div class="stat-val">3</div><div class="stat-lbl">Hujjat muammo</div><div class="stat-trend down">↓ Diqqat!</div></div>
+        <div class="stat"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div><div class="stat-val">94%</div><div class="stat-lbl">O'z vaqtida</div><div class="stat-trend up">↑ Yaxshi</div></div>
+      </div>
+      <div class="card">
+        <div class="sh"><div class="sh-title">Faol qatnovlar</div><button class="btn btn-p btn-sm" onclick="switchPage('director-trips')">Barchasi</button></div>
+        <table class="nm-tbl">
+          <thead><tr><th>Haydovchi</th><th>Yo'nalish</th><th>Holat</th><th>ETA</th></tr></thead>
+          <tbody>
+            <tr onclick="toast('Jahongir T. — 92% yo\'lda','info')"><td><strong>Jahongir T.</strong></td><td>Navoiy→Toshkent</td><td><span class="badge bo">92% yo'lda</span></td><td>14:30</td></tr>
+            <tr onclick="toast('Bobur R. — Yuklash','info')"><td><strong>Bobur R.</strong></td><td>Buxoro→Samarqand</td><td><span class="badge bg">Yuklanmoqda</span></td><td>18:00</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card">
+        <div class="sh"><div class="sh-title">Haftalik tahlil</div><span class="badge bg">+18%</span></div>
+        <div class="chart">
+          <div class="bar-w"><div class="bar" style="height:55px"></div><div class="bar-lbl">Du</div></div>
+          <div class="bar-w"><div class="bar ac" style="height:85px"></div><div class="bar-lbl">Se</div></div>
+          <div class="bar-w"><div class="bar" style="height:65px"></div><div class="bar-lbl">Cho</div></div>
+          <div class="bar-w"><div class="bar ac" style="height:105px"></div><div class="bar-lbl">Pa</div></div>
+          <div class="bar-w"><div class="bar ac" style="height:125px"></div><div class="bar-lbl">Ju</div></div>
+          <div class="bar-w"><div class="bar" style="height:75px"></div><div class="bar-lbl">Sha</div></div>
+          <div class="bar-w"><div class="bar" style="height:45px"></div><div class="bar-lbl">Ya</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ DIRECTOR: avtopark ════ -->
+    <div class="page fadein" id="p-director-avtopark">
+      <div class="sh"><div class="sh-title">Avtopark — Mustaqil furalar</div><button class="btn btn-a btn-sm">+ Qo'shish</button></div>
+      <div class="drv-grid" id="drvGrid-director"></div>
+    </div>
+
+    <!-- ════ DIRECTOR: docs ════ -->
+    <div class="page fadein" id="p-director-docs">
+      <div class="sh"><div class="sh-title">Hujjatlar nazorati</div><span class="badge bo">3 ta muammo</span></div>
+      <div id="dirDocsContent"></div>
+    </div>
+
+    <!-- ════ DIRECTOR: analytics ════ -->
+    <div class="page fadein" id="p-director-analytics">
+      <div class="sh"><div class="sh-title">Moliyaviy tahlil</div></div>
+      <div class="stats-grid">
+        <div class="stat"><div class="stat-val">48.3M</div><div class="stat-lbl">Daromad (so'm)</div></div>
+        <div class="stat"><div class="stat-val">24</div><div class="stat-lbl">Jami qatnov</div></div>
+        <div class="stat"><div class="stat-val">2.1M</div><div class="stat-lbl">O'rtacha qatnov</div></div>
+        <div class="stat"><div class="stat-val">94%</div><div class="stat-lbl">O'z vaqtida</div></div>
+      </div>
+      <div class="card"><div class="sh-title" style="margin-bottom:12px">Daromad dinamikasi</div>
+        <div class="chart">
+          <div class="bar-w"><div class="bar" style="height:75px"></div><div class="bar-lbl">Avg</div></div>
+          <div class="bar-w"><div class="bar" style="height:90px"></div><div class="bar-lbl">Sen</div></div>
+          <div class="bar-w"><div class="bar ac" style="height:115px"></div><div class="bar-lbl">Okt</div></div>
+          <div class="bar-w"><div class="bar ac" style="height:140px"></div><div class="bar-lbl">Noy</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ DIRECTOR: pricing ════ -->
+    <div class="page fadein" id="p-director-pricing">
+      <div class="sh"><div class="sh-title">Narx hisoblash</div><span class="badge bm">Oflayn</span></div>
+      <div class="card" id="calcCard-dir"></div>
+    </div>
+
+    <!-- ════ DISPATCHER: drivers ════ -->
+    <div class="page fadein" id="p-dispatcher-drivers">
+      <div class="sh">
+        <div class="sh-title">Haydovchilar</div>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-p btn-sm" onclick="toggleSM()">⚡ Smart</button>
+          <button class="btn btn-a btn-sm" onclick="toast('Yangi haydovchi qo\'shish','info')">+ Biriktirish</button>
+        </div>
+      </div>
+      <div class="nm-tabs">
+        <button class="nm-tab active" onclick="filterDrivers('all',this)">Barchasi</button>
+        <button class="nm-tab" onclick="filterDrivers('active',this)">Faol</button>
+        <button class="nm-tab" onclick="filterDrivers('pending',this)">Kutilmoqda <span class="badge br" style="margin-left:4px">2</span></button>
+      </div>
+      <div class="drv-grid" id="drvGrid-dispatcher"></div>
+    </div>
+
+    <!-- ════ DISPATCHER: orders ════ -->
+    <div class="page fadein" id="p-dispatcher-orders">
+      <div class="sh"><div class="sh-title">Buyurtmalar</div><div class="nm-tabs" style="margin-bottom:0;width:220px"><button class="nm-tab active">Faol (5)</button><button class="nm-tab" onclick="switchNmTab(this)">Kutilmoqda (3)</button></div></div>
+      <div id="ordersContent"></div>
+    </div>
+
+    <!-- ════ DISPATCHER: map ════ -->
+    <div class="page fadein" id="p-dispatcher-map">
+      <div class="coming"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg><h3>Real vaqt xaritasi</h3><p>GPS orqali barcha haydovchilarni kuzating</p><button class="btn btn-a" style="margin-top:14px" onclick="toast('Pilot loyiha: tez orada','info')">Pilot loyiha</button></div>
+    </div>
+
+    <!-- ════ DISPATCHER: freight ════ -->
+    <div class="page fadein" id="p-dispatcher-freight">
+      <div class="sh"><div class="sh-title">Yuk birjasi</div><span class="badge bg">Freemium</span></div>
+      <div class="card" style="margin-bottom:10px">
+        <div class="frow">
+          <div class="ffield"><label class="flabel">Qayerdan</label><select class="finput"><option>Navoiy</option><option>Toshkent</option><option>Buxoro</option><option>Samarqand</option></select></div>
+          <div class="ffield"><label class="flabel">Qayerga</label><select class="finput"><option>Toshkent</option><option>Navoiy</option><option>Buxoro</option><option>Samarqand</option></select></div>
+        </div>
+        <button class="btn btn-a btn-w" onclick="toast('Mos yuklar: 7 ta topildi','success')">Qidirish</button>
+      </div>
+      <div id="freightList"></div>
+    </div>
+
+    <!-- ════ DISPATCHER: docs ════ -->
+    <div class="page fadein" id="p-dispatcher-docs">
+      <div class="sh"><div class="sh-title">Hujjat nazorat</div><span class="badge bo">2 ta muammo</span></div>
+      <div id="dispDocsContent"></div>
+    </div>
+
+    <!-- ════ DISPATCHER: pricing ════ -->
+    <div class="page fadein" id="p-dispatcher-pricing">
+      <div class="sh"><div class="sh-title">Narx kalkulyatori</div><span class="badge bm">Oflayn</span></div>
+      <div class="card" id="calcCard-disp"></div>
+    </div>
+
+    <!-- ════ DRIVER: status ════ -->
+    <div class="page fadein" id="p-driver-status">
+      <div class="driver-status-card">
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px">
+          <div class="profile-photo" onclick="document.getElementById('profilePhotoInp').click()" id="drvProfilePhoto">JT
+            <div class="profile-photo-overlay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg></div>
+          </div>
+          <input type="file" id="profilePhotoInp" accept="image/*" style="display:none" onchange="onProfilePhoto(event)">
+          <div>
+            <div style="font-size:18px;font-weight:900;color:var(--primary)">Jahongir Toshmatov</div>
+            <div style="font-size:12px;color:var(--muted)">+998 90 123 45 67</div>
+            <div style="margin-top:5px"><span class="badge bg">✓ Tasdiqlangan</span></div>
+          </div>
+        </div>
+        <div class="drv-status-big">Yukli · 92% yo'lda</div>
+        <div class="drv-route-big">Navoiy → Toshkent · 448 km</div>
+        <div class="drv-eta">ETA: Bugun 14:30 · Qoldi ~38 km</div>
+        <div class="prog-track" style="margin-top:12px"><div class="prog-fill warn" style="width:92%"></div></div>
+        <div class="smbox" style="margin-top:0">
+          <div class="smbox-lbl">⚡ QAYTISH YUKI TOPILDI</div>
+          <div class="smbox-route">Toshkent → Navoiy · 15 t semento</div>
+          <div class="smbox-sub">Narx: 1,800,000 so'm · Yuklash: 15:30</div>
+          <button class="sm-assign" onclick="toast('Qaytish yuki qabul qilindi!','success')">Qabul qilish ⚡</button>
+        </div>
+      </div>
+
+      <div class="action-grid">
+        <button class="action-btn" onclick="toast('Yuk ortildi deb belgilandi','success')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg>
+          <div class="ab-lbl">Yuk ortildi</div>
+          <div class="ab-sub">Boshlash</div>
+        </button>
+        <button class="action-btn" onclick="toast('Yuk yetkazildi!','success')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <div class="ab-lbl">Yetkazildi</div>
+          <div class="ab-sub">Yakunlash</div>
+        </button>
+        <button class="action-btn" onclick="toast('Joylashuv yuborildi','info')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <div class="ab-lbl">Joylashuv</div>
+          <div class="ab-sub">Yuborish</div>
+        </button>
+        <button class="action-btn" onclick="toast('Dispecherga muammo xabari yuborildi','warn')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <div class="ab-lbl">Muammo</div>
+          <div class="ab-sub">Xabar berish</div>
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="sh"><div class="sh-title">Mashina ma'lumotlari</div></div>
+        <div style="display:flex;gap:12px;align-items:flex-start">
+          <div style="flex:1">
+            <div style="font-size:14px;font-weight:800;color:var(--primary);margin-bottom:6px">MAN TGS 26.400</div>
+            <div style="font-size:12px;color:var(--muted);margin-bottom:3px">Davlat raqami: <strong>40 N 777 AA</strong></div>
+            <div style="font-size:12px;color:var(--muted);margin-bottom:3px">Turi: Yopiq tent · 20 t</div>
+          </div>
+          <div class="car-photo" style="width:120px;height:80px;flex-shrink:0;margin-top:0" id="drvCarPhoto">
+            <div class="car-ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 3h15v13H1zM16 8h4l3 3v5h-7V8z" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg><span>Rasm yo'q</span></div>
+            <button class="car-ph-btn" onclick="openPhotoMod('D001','Jahongir T.')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="dpills">
+          <span class="dpill ok"><span class="dpill-dot"></span>Guvohnoma</span>
+          <span class="dpill ok"><span class="dpill-dot"></span>Sug'urta</span>
+          <span class="dpill warn"><span class="dpill-dot"></span>Tex. ko'rik</span>
+        </div>
+      </div>
+
+      <div style="text-align:center;margin-top:6px">
+        <button class="sos-btn" onclick="toast('⚠️ SOS signal yuborildi! Dispecher xabardor qilindi','danger')">SOS</button>
+        <div style="font-size:10px;color:var(--muted);margin-top:5px">Favqulodda holatda bosing</div>
+      </div>
+    </div>
+
+    <!-- ════ DRIVER: orders ════ -->
+    <div class="page fadein" id="p-driver-orders">
+      <div class="sh"><div class="sh-title">Mening qatnovlarim</div></div>
+      <div class="nm-tabs"><button class="nm-tab active">Faol</button><button class="nm-tab" onclick="switchNmTab(this)">Tarix</button></div>
+      <div class="card-sm">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px"><strong style="font-family:var(--ff-mono);font-size:11px">ORD-0124</strong><span class="badge bg">Faol</span></div>
+        <div style="font-size:14px;font-weight:800;margin-bottom:4px">Navoiy → Toshkent</div>
+        <div style="font-size:11px;color:var(--muted)">Semento · 18 t · ETA: 14:30</div>
+        <div style="font-size:16px;font-weight:900;color:var(--accent);margin-top:6px;font-family:var(--ff-mono)">2,340,000 so'm</div>
+      </div>
+      <div class="card-sm" style="opacity:.6">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px"><strong style="font-family:var(--ff-mono);font-size:11px">ORD-0119</strong><span class="badge bm">Tugagan</span></div>
+        <div style="font-size:14px;font-weight:800;margin-bottom:4px">Buxoro → Samarqand</div>
+        <div style="font-size:11px;color:var(--muted)">Don · 12 t · 24.11.2026</div>
+        <div style="font-size:16px;font-weight:900;color:var(--muted);margin-top:6px;font-family:var(--ff-mono)">960,000 so'm</div>
+      </div>
+    </div>
+
+    <!-- ════ DRIVER: docs ════ -->
+    <div class="page fadein" id="p-driver-docs">
+      <div class="sh"><div class="sh-title">Mening hujjatlarim</div><span class="badge bo">1 muammo</span></div>
+      <div class="card">
+        <div class="sh-title" style="margin-bottom:10px;font-size:12px;color:var(--muted)">SHAXSIY HUJJATLAR</div>
+        <div class="dsr"><div class="dsr-icon"><svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" width="14" height="14"><rect x="2" y="5" width="20" height="14" rx="2"/></svg></div><div class="dsr-name">Haydovchilik guvohnomasi (D)</div><div class="dsr-exp">10.08.2027</div><span class="dsr-b dok">Amal qiladi</span></div>
+        <div class="dsr"><div class="dsr-icon"><svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" width="14" height="14"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/></svg></div><div class="dsr-name">Pasport</div><div class="dsr-exp">01.03.2030</div><span class="dsr-b dok">Amal qiladi</span></div>
+        <div class="dsr"><div class="dsr-icon"><svg viewBox="0 0 24 24" fill="none" stroke="var(--warn)" stroke-width="2" width="14" height="14"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/></svg></div><div class="dsr-name">Tibbiy ko'rik</div><div class="dsr-exp">01.12.2026</div><span class="dsr-b dwarn">23 kun!</span></div>
+      </div>
+      <div class="card">
+        <div class="sh-title" style="margin-bottom:10px;font-size:12px;color:var(--muted)">MASHINA HUJJATLARI</div>
+        <div class="dsr"><div class="dsr-icon"><svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" width="14" height="14"><path d="M1 3h15v13H1z" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="dsr-name">Texnik pasport</div><div class="dsr-exp">15.07.2027</div><span class="dsr-b dok">Amal qiladi</span></div>
+        <div class="dsr"><div class="dsr-icon"><svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" width="14" height="14"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><div class="dsr-name">OSAGO sug'urta</div><div class="dsr-exp">30.06.2027</div><span class="dsr-b dok">Amal qiladi</span></div>
+        <div class="dsr"><div class="dsr-icon"><svg viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2" width="14" height="14"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/></svg></div><div class="dsr-name">Texnik ko'rik</div><div class="dsr-exp">20.12.2026</div><span class="dsr-b dwarn">22 kun!</span></div>
+      </div>
+      <button class="btn btn-a btn-w" onclick="toast('Hujjat yuklash: tez orada','info')">📎 Hujjat yuklash</button>
+    </div>
+
+    <!-- ════ DRIVER: profile ════ -->
+    <div class="page fadein" id="p-driver-profile">
+      <div class="card">
+        <div style="display:flex;gap:14px;align-items:flex-start;margin-bottom:14px">
+          <div class="profile-photo" onclick="document.getElementById('profilePhotoInp2').click()" id="drvProfilePhoto2">JT
+            <div class="profile-photo-overlay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg></div>
+          </div>
+          <input type="file" id="profilePhotoInp2" accept="image/*" style="display:none" onchange="onProfilePhoto(event)">
+          <div>
+            <div style="font-size:17px;font-weight:900;color:var(--primary)">Jahongir Toshmatov</div>
+            <div style="font-size:12px;color:var(--muted)">+998 90 123 45 67</div>
+            <div style="margin-top:6px"><span class="badge bg">✓ Tasdiqlangan</span> <span class="badge bm">D kategoriya</span></div>
+            <div style="font-size:11px;color:var(--muted);margin-top:4px">ID: D001 · Ro'yxatdan o'tgan: 15.09.2024</div>
+          </div>
+        </div>
+        <div class="ffield"><label class="flabel">Kompaniya</label><input class="finput" value="Navoiy Trans MChJ" readonly></div>
+        <div class="ffield"><label class="flabel">Transport</label><input class="finput" value="MAN TGS 26.400 · 40 N 777 AA" readonly></div>
+        <div class="car-photo" id="profileCarPhoto">
+          <div class="car-ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="28" height="28"><path d="M1 3h15v13H1zM16 8h4l3 3v5h-7V8z" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg><span>Mashina rasmi</span></div>
+          <button class="car-ph-btn" onclick="openPhotoMod('D001','Jahongir T.')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg></button>
+        </div>
+        <button class="btn btn-a btn-w" style="margin-top:12px" onclick="toast('Profil saqlandi','success')">Saqlash</button>
+      </div>
+    </div>
+
+    <!-- ════ LOGCOMPANY: overview ════ -->
+    <div class="page fadein" id="p-logcompany-overview">
+      <div class="co-head">
+        <div class="co-logo" style="font-size:16px">BL</div>
+        <div class="co-info">
+          <div class="co-name">Buxoro Lojistik LLC</div>
+          <div class="co-meta">Buxoro sh., Mustaqillik ko'chasi 22</div>
+          <div class="co-plan">⭐ Korporativ · 28 transport</div>
+        </div>
+        <button class="btn btn-p btn-sm">Tahrirlash</button>
+      </div>
+      <div class="stats-grid">
+        <div class="stat"><div class="stat-val">28</div><div class="stat-lbl">Transport</div><div class="stat-trend up">↑ 5 bu oy</div></div>
+        <div class="stat"><div class="stat-val">12</div><div class="stat-lbl">Faol dispecher</div><div class="stat-trend up">↑ 2 yangi</div></div>
+        <div class="stat"><div class="stat-val">18</div><div class="stat-lbl">Faol haydovchi</div></div>
+        <div class="stat"><div class="stat-val">58</div><div class="stat-lbl">Oylik qatnov</div><div class="stat-trend up">↑ 24%</div></div>
+        <div class="stat"><div class="stat-val">124M</div><div class="stat-lbl">Daromad</div><div class="stat-trend up">↑ 15%</div></div>
+        <div class="stat"><div class="stat-val">97%</div><div class="stat-lbl">O'z vaqtida</div><div class="stat-trend up">Ajoyib!</div></div>
+      </div>
+      <div class="card">
+        <div class="sh"><div class="sh-title">Faol qatnovlar</div><button class="btn btn-p btn-sm">Barchasi</button></div>
+        <table class="nm-tbl">
+          <thead><tr><th>Haydovchi</th><th>Dispecher</th><th>Yo'nalish</th><th>Holat</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Alisher K.</strong></td><td style="color:var(--muted)">Zafar M.</td><td>Buxoro→Toshkent</td><td><span class="badge bg">Faol</span></td></tr>
+            <tr><td><strong>Nodir H.</strong></td><td style="color:var(--muted)">Kamola R.</td><td>Samarqand→Namangan</td><td><span class="badge bo">78% yo'lda</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ════ LOGCOMPANY: dispatchers ════ -->
+    <div class="page fadein" id="p-logcompany-dispatchers">
+      <div class="sh">
+        <div class="sh-title">Dispecherlar boshqaruvi</div>
+        <button class="btn btn-a btn-sm" onclick="toast('Yangi dispecher qo\'shish','info')">+ Qo'shish</button>
+      </div>
+      <div class="nm-tabs">
+        <button class="nm-tab active">Faol (12)</button>
+        <button class="nm-tab" onclick="switchNmTab(this)">Kutilmoqda (3)</button>
+        <button class="nm-tab" onclick="switchNmTab(this)">Bloklangan</button>
+      </div>
+      <div id="dispatchersList"></div>
+    </div>
+
+    <!-- ════ LOGCOMPANY: avtopark ════ -->
+    <div class="page fadein" id="p-logcompany-avtopark">
+      <div class="sh">
+        <div class="sh-title">Avtopark — Mustaqil furalar</div>
+        <div style="display:flex;gap:6px">
+          <span class="badge bm">28 ta</span>
+          <button class="btn btn-a btn-sm">+ Qo'shish</button>
+        </div>
+      </div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px">Bu bo'limda kompaniya xizmat ko'rsatayotgan mustaqil haydovchilar va ularning transportlari boshqariladi. Har bir haydovchi o'z mashinasi bilan ishlaydi.</p>
+      <div class="drv-grid" id="drvGrid-logcompany"></div>
+    </div>
+
+    <!-- ════ LOGCOMPANY: docs ════ -->
+    <div class="page fadein" id="p-logcompany-docs">
+      <div class="sh"><div class="sh-title">Hujjatlar nazorati</div><span class="badge bo">4 ta muammo</span></div>
+      <div id="lcDocsContent"></div>
+    </div>
+
+    <!-- ════ LOGCOMPANY: analytics ════ -->
+    <div class="page fadein" id="p-logcompany-analytics">
+      <div class="sh"><div class="sh-title">Korporativ tahlil</div></div>
+      <div class="stats-grid">
+        <div class="stat"><div class="stat-val">124M</div><div class="stat-lbl">Daromad (so'm)</div></div>
+        <div class="stat"><div class="stat-val">58</div><div class="stat-lbl">Jami qatnov</div></div>
+        <div class="stat"><div class="stat-val">2.1M</div><div class="stat-lbl">O'rtacha qatnov</div></div>
+        <div class="stat"><div class="stat-val">12</div><div class="stat-lbl">Dispecherlar</div></div>
+      </div>
+      <div class="card">
+        <div class="sh-title" style="margin-bottom:10px">Dispecherlar samaradorligi</div>
+        <table class="nm-tbl">
+          <thead><tr><th>Dispecher</th><th>Qatnov</th><th>Daromad</th><th>Ko'rsatkich</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Zafar M.</strong></td><td>18</td><td style="font-family:var(--ff-mono)">42M</td><td><span class="badge bg">96%</span></td></tr>
+            <tr><td><strong>Kamola R.</strong></td><td>14</td><td style="font-family:var(--ff-mono)">32M</td><td><span class="badge bg">94%</span></td></tr>
+            <tr><td><strong>Bobur S.</strong></td><td>26</td><td style="font-family:var(--ff-mono)">50M</td><td><span class="badge bg">98%</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ════ SUPERADMIN: platform ════ -->
+    <div class="page fadein" id="p-superadmin-platform">
+      <div class="sh"><div class="sh-title">Platform holati</div><div class="sa-badge"><svg viewBox="0 0 24 24" fill="currentColor" width="11" height="11"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6L12 2z"/></svg>Superadmin</div></div>
+      <div class="sa-stats">
+        <div class="sa-stat"><div class="sa-val" style="color:var(--accent)">47</div><div class="sa-lbl">Kompaniyalar</div></div>
+        <div class="sa-stat"><div class="sa-val" style="color:var(--gold)">342</div><div class="sa-lbl">Haydovchilar</div></div>
+        <div class="sa-stat"><div class="sa-val" style="color:var(--info)">1,284</div><div class="sa-lbl">Bu oy qatnovlar</div></div>
+        <div class="sa-stat"><div class="sa-val" style="color:var(--accent)">2.4B</div><div class="sa-lbl">Daromad (so'm)</div></div>
+        <div class="sa-stat"><div class="sa-val" style="color:var(--warn)">12</div><div class="sa-lbl">Kutilayotgan</div></div>
+        <div class="sa-stat"><div class="sa-val" style="color:var(--accent)">99.2%</div><div class="sa-lbl">Uptime</div></div>
+      </div>
+      <div class="card" style="margin-bottom:10px">
+        <div class="sh"><div class="sh-title">Oylik maqsad: 3B so'm</div><span class="badge bg">80%</span></div>
+        <div class="rev-meter"><div class="rev-fill" style="width:80%"></div></div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted)"><span>2,400,000,000</span><span>3,000,000,000 so'm</span></div>
+      </div>
+      <div class="card">
+        <div class="sh-title" style="margin-bottom:10px">So'nggi faoliyat</div>
+        <div class="log-row"><span class="log-time">14:22</span><span><span class="log-user">Navoiy Trans</span> yangi haydovchi qo'shdi</span></div>
+        <div class="log-row"><span class="log-time">13:45</span><span><span class="log-user">Buxoro Lojistik</span> Korporativ tarifga o'tdi</span></div>
+        <div class="log-row"><span class="log-time">12:10</span><span>Bot xabarlari: 128 ta yuborildi</span></div>
+        <div class="log-row"><span class="log-time">09:15</span><span><span class="log-user">Samarqand Yuk</span> ro'yxatga olindi</span></div>
+      </div>
+    </div>
+
+    <!-- ════ SUPERADMIN: companies ════ -->
+    <div class="page fadein" id="p-superadmin-companies">
+      <div class="sh"><div class="sh-title">Kompaniyalar</div><button class="btn btn-a btn-sm">+ Qo'shish</button></div>
+      <div id="saCompanies"></div>
+    </div>
+
+    <!-- ════ SUPERADMIN: roles ════ -->
+    <div class="page fadein" id="p-superadmin-roles">
+      <div class="sh"><div class="sh-title">Rollar va Ruxsatlar</div></div>
+      <div class="perm-m">
+        <div class="perm-row" style="background:var(--bg);box-shadow:var(--inset);border-radius:8px;margin:4px"><div class="perm-name" style="font-size:11px;font-weight:800;color:var(--muted)">IMKONIYAT</div><div class="perm-roles"><span class="pchip on" style="font-size:9px">Haydovchi</span><span class="pchip on" style="font-size:9px">Dispecher</span><span class="pchip on" style="font-size:9px">LC Rahbar</span><span class="pchip on" style="font-size:9px">Admin</span><span class="pchip on" style="font-size:9px">S.Admin</span></div></div>
+        <div class="perm-row"><span class="perm-name">Yuklar birjasi (ko'rish)</span><div class="perm-roles"><span class="pchip on">✓</span><span class="pchip on">✓</span><span class="pchip on">✓</span><span class="pchip on">✓</span><span class="pchip on">✓</span></div></div>
+        <div class="perm-row"><span class="perm-name">Haydovchi qabul qilish</span><div class="perm-roles"><span class="pchip">—</span><span class="pchip on">✓</span><span class="pchip on">✓</span><span class="pchip on">✓</span><span class="pchip on">✓</span></div></div>
+        <div class="perm-row"><span class="perm-name">Haydovchi bloklash</span><div class="perm-roles"><span class="pchip">—</span><span class="pchip on">✓</span><span class="pchip on">✓</span><span class="pchip on">✓</span><span class="pchip on">✓</span></div></div>
+        <div class="perm-row"><span class="perm-name">Hujjat nazorat (ko'rish)</span><div class="perm-roles"><span class="pchip">—</span><span class="pchip on">✓</span><span class="pchip on">✓</span><span class="pchip on">✓</span><span class="pchip on">✓</span></div></div>
+        <div class="perm-row"><span class="perm-name">Hujjat tasdiqlash</span><div class="perm-roles"><span class="pchip">—</span><span class="pchip on">✓</span><span class="pchip on">✓</span><span class="pchip on">✓</span><span class="pchip on">✓</span></div></div>
+        <div class="perm-row"><span class="perm-name">Moliyaviy hisobotlar</span><div class="perm-roles"><span class="pchip">—</span><span class="pchip">—</span><span class="pchip on">✓</span><span class="pchip on">✓</span><span class="pchip on">✓</span></div></div>
+        <div class="perm-row"><span class="perm-name">Dispecher boshqarish</span><div class="perm-roles"><span class="pchip">—</span><span class="pchip">—</span><span class="pchip on">✓</span><span class="pchip on">✓</span><span class="pchip on">✓</span></div></div>
+        <div class="perm-row"><span class="perm-name">Kompaniyalar boshqaruvi</span><div class="perm-roles"><span class="pchip">—</span><span class="pchip">—</span><span class="pchip">—</span><span class="pchip">—</span><span class="pchip on">✓</span></div></div>
+        <div class="perm-row"><span class="perm-name">Tarif sozlamalari</span><div class="perm-roles"><span class="pchip">—</span><span class="pchip">—</span><span class="pchip">—</span><span class="pchip">—</span><span class="pchip on">✓</span></div></div>
+      </div>
+    </div>
+
+    <!-- ════ SUPERADMIN: tariffs ════ -->
+    <div class="page fadein" id="p-superadmin-tariffs">
+      <div class="sh"><div class="sh-title">Tarif boshqaruvi</div></div>
+      <div class="tariff-cards">
+        <div class="tariff-card"><div class="tariff-name" style="color:var(--muted)">Freemium</div><div class="tariff-price">0</div><div class="tariff-period">so'm / oy</div><div class="tariff-feat">✓ 3 ta transport</div><div class="tariff-feat">✓ Yuk birjasi</div><div class="tariff-feat" style="color:var(--subtle)">✗ Tahlil yo'q</div><label class="nm-toggle" style="margin-top:10px"><input type="checkbox" checked><div class="nm-track"></div></label></div>
+        <div class="tariff-card featured"><div class="tariff-name" style="color:var(--accent)">Pro</div><div class="tariff-price">299K</div><div class="tariff-period">so'm / oy</div><div class="tariff-feat">✓ 15 ta transport</div><div class="tariff-feat">✓ Tahlil</div><div class="tariff-feat">✓ Smart Match</div><label class="nm-toggle" style="margin-top:10px"><input type="checkbox" checked><div class="nm-track"></div></label></div>
+        <div class="tariff-card"><div class="tariff-name" style="color:var(--gold)">Korporativ</div><div class="tariff-price">799K</div><div class="tariff-period">so'm / oy</div><div class="tariff-feat">✓ Cheksiz transport</div><div class="tariff-feat">✓ White-label</div><div class="tariff-feat">✓ API</div><label class="nm-toggle" style="margin-top:10px"><input type="checkbox" checked><div class="nm-track"></div></label></div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /shell -->
+
+<nav class="mob-nav" id="mobNav"></nav>
+
+<script>
+'use strict';
+
+// ═══════════════════════════════
+// DATA
+// ═══════════════════════════════
+
+const DRIVERS = [
+  {id:'D001',name:'Jahongir Toshmatov',phone:'+998 90 123 45 67',status:'busy',route:'Navoiy → Toshkent',progress:92,smart:true,car:'MAN TGS 26.400',plate:'40 N 777 AA',docs:{license:'ok',insurance:'warn',tech:'ok'},pending:false,photo:null,carPhoto:null},
+  {id:'D002',name:'Bobur Rahimov',phone:'+998 93 456 78 90',status:'busy',route:'Buxoro → Samarqand',progress:35,smart:false,car:'Volvo FH 500',plate:'40 B 234 BB',docs:{license:'ok',insurance:'ok',tech:'warn'},pending:false,photo:null,carPhoto:null},
+  {id:'D003',name:'Sardor Yunusov',phone:'+998 97 654 32 10',status:'online',route:null,progress:0,smart:false,car:'Mercedes Actros',plate:'40 C 101 CC',docs:{license:'ok',insurance:'ok',tech:'bad'},pending:false,photo:null,carPhoto:null},
+  {id:'D004',name:'Alisher Qodirov',phone:'+998 91 222 33 44',status:'offline',route:null,progress:0,smart:false,car:'DAF XF 460',plate:'40 D 505 DD',docs:{license:'ok',insurance:'ok',tech:'ok'},pending:false,photo:null,carPhoto:null},
+  {id:'D005',name:'Nodir Hasanov',phone:'+998 94 777 88 99',status:'online',route:null,progress:0,smart:false,car:'Scania R450',plate:'40 E 303 EE',docs:{license:'warn',insurance:'ok',tech:'ok'},pending:true,photo:null,carPhoto:null,pendingData:{joined:'28.11.2026',experience:'4 yil',region:'Navoiy',prevCompany:'Mustaqil haydovchi'}},
+  {id:'D006',name:'Ulugbek Mirzayev',phone:'+998 98 100 20 30',status:'busy',route:"Navoiy → Farg'ona",progress:60,smart:false,car:'Volvo FMX',plate:'40 F 606 FF',docs:{license:'ok',insurance:'ok',tech:'ok'},pending:true,photo:null,carPhoto:null,pendingData:{joined:'27.11.2026',experience:'6 yil',region:'Farg\'ona',prevCompany:'Farg\'ona Freight'}},
+];
+
+const ORDERS = [
+  {id:'ORD-0124',from:'Navoiy',to:'Toshkent',cargo:'Semento, 18 t',driver:'Jahongir T.',status:'active',price:'2,340,000'},
+  {id:'ORD-0123',from:'Buxoro',to:'Samarqand',cargo:'Don, 12 t',driver:'Bobur R.',status:'active',price:'960,000'},
+  {id:'ORD-0122',from:"Navoiy",to:"Farg'ona",cargo:'Mebel, 8 t',driver:'Ulugbek M.',status:'active',price:'1,560,000'},
+];
+
+const FREIGHT = [
+  {id:'FRT-301',from:'Toshkent',to:'Navoiy',cargo:'Temir konstruksiyalar',weight:15,price:'1,800,000',urgent:true},
+  {id:'FRT-302',from:'Buxoro',to:'Namangan',cargo:'Oziq-ovqat',weight:10,price:'1,200,000',urgent:false},
+  {id:'FRT-303',from:'Navoiy',to:'Termiz',cargo:'Neft mahsulotlari',weight:20,price:'3,400,000',urgent:false},
+];
+
+const SA_COMPANIES = [
+  {name:'Navoiy Trans MChJ',city:'Navoiy',drivers:15,dispatchers:3,plan:'Pro',revenue:'48M'},
+  {name:'Buxoro Lojistik LLC',city:'Buxoro',drivers:28,dispatchers:12,plan:'Korporativ',revenue:'124M'},
+  {name:'Toshkent Cargo',city:'Toshkent',drivers:8,dispatchers:2,plan:'Freemium',revenue:'12M'},
+  {name:"Samarqand Yuk",city:'Samarqand',drivers:5,dispatchers:1,plan:'Freemium',revenue:'8M'},
+  {name:"Farg'ona Freight",city:"Farg'ona",drivers:20,dispatchers:5,plan:'Pro',revenue:'72M'},
+];
+
+const DISPATCHERS = [
+  {name:'Zafar Mirzayev',phone:'+998 90 111 22 33',active:true,trips:18,drivers:8},
+  {name:'Kamola Rashidova',phone:'+998 93 444 55 66',active:true,trips:14,drivers:6},
+  {name:'Bobur Sultonov',phone:'+998 97 777 88 99',active:true,trips:26,drivers:10},
+];
+
+const DIST = {'Navoiy-Toshkent':448,'Toshkent-Navoiy':448,'Navoiy-Buxoro':124,'Buxoro-Navoiy':124,'Navoiy-Samarqand':285,'Samarqand-Navoiy':285,"Navoiy-Farg'ona":570,"Farg'ona-Navoiy":570,'Navoiy-Termiz':680,'Termiz-Navoiy':680,'Toshkent-Buxoro':572,'Buxoro-Toshkent':572,'Toshkent-Samarqand':295,'Samarqand-Toshkent':295,'Buxoro-Samarqand':280,'Samarqand-Buxoro':280};
+const RATES = {'Yopiq tent (20 t)':{r:950,e:3500},'Ochiq (15 t)':{r:800,e:2800},'Ref (20 t)':{r:1200,e:4500},'Konteyner (25 t)':{r:1100,e:4000}};
+
+// ═══════════════════════════════
+// STATE
+// ═══════════════════════════════
+
+let role = 'director', page = 'director-overview', smOn = false;
+let activeDriverId = null, pendingApprovId = null;
+let drvPhotos = {}, profilePhotos = {};
+let driverFilter = 'all';
+
+// ═══════════════════════════════
+// NAV CONFIG
+// ═══════════════════════════════
+
+const NAV = {
+  director:{
+    label:'Rahbar paneli',sub:'Navoiy Trans MChJ',
+    user:{name:'Otabek T.',init:'OT',role:'Rahbar'},
+    groups:[
+      {lbl:'Asosiy',items:[
+        {id:'overview',lbl:'Dashboard',ic:'grid'},
+        {id:'avtopark',lbl:'Avtopark',ic:'truck',badge:15},
+        {id:'analytics',lbl:'Tahlil',ic:'chart'},
+      ]},
+      {lbl:'Boshqaruv',items:[
+        {id:'docs',lbl:'Hujjatlar',ic:'shield',badge:3,bwarn:true},
+        {id:'pricing',lbl:'Narx hisoblash',ic:'calc'},
+      ]},
+    ]
+  },
+  dispatcher:{
+    label:'Dispecher paneli',sub:'Navoiy Trans MChJ',
+    user:{name:'Zafar M.',init:'ZM',role:'Dispecher'},
+    groups:[
+      {lbl:'Asosiy',items:[
+        {id:'drivers',lbl:'Haydovchilar',ic:'users',badge:6},
+        {id:'orders',lbl:'Buyurtmalar',ic:'list',badge:5},
+        {id:'map',lbl:'Xarita',ic:'map'},
+      ]},
+      {lbl:"Qo'shimcha",items:[
+        {id:'freight',lbl:'Yuk birjasi',ic:'package'},
+        {id:'docs',lbl:'Hujjat nazorat',ic:'file',badge:2,bwarn:true},
+        {id:'pricing',lbl:'Narx kalkulyator',ic:'calc'},
+      ]},
+    ]
+  },
+  driver:{
+    label:'Haydovchi ilovasi',sub:'MAN TGS 26.400',
+    user:{name:'Jahongir T.',init:'JT',role:'Haydovchi'},
+    groups:[
+      {lbl:'Asosiy',items:[
+        {id:'status',lbl:'Holat / GPS',ic:'truck'},
+        {id:'orders',lbl:'Qatnovlarim',ic:'list'},
+        {id:'docs',lbl:'Hujjatlarim',ic:'shield',badge:1,bwarn:true},
+        {id:'profile',lbl:'Profil',ic:'user'},
+      ]},
+    ]
+  },
+  logcompany:{
+    label:'Logistika kompaniyasi',sub:'Buxoro Lojistik LLC',
+    user:{name:'Bahodir R.',init:'BR',role:'LC Rahbar'},
+    groups:[
+      {lbl:'Asosiy',items:[
+        {id:'overview',lbl:'Dashboard',ic:'grid'},
+        {id:'dispatchers',lbl:'Dispecherlar',ic:'users',badge:12},
+        {id:'avtopark',lbl:'Avtopark',ic:'truck',badge:28},
+        {id:'analytics',lbl:'Tahlil',ic:'chart'},
+      ]},
+      {lbl:'Boshqaruv',items:[
+        {id:'docs',lbl:'Hujjatlar',ic:'shield',badge:4,bwarn:true},
+      ]},
+    ]
+  },
+  superadmin:{
+    label:'Superadmin',sub:'Platform boshqaruvi',
+    user:{name:'Super Admin',init:'SA',role:'Superadmin'},
+    groups:[
+      {lbl:'Platform',items:[
+        {id:'platform',lbl:'Platform holati',ic:'server'},
+        {id:'companies',lbl:'Kompaniyalar',ic:'building',badge:47},
+        {id:'roles',lbl:'Rollar & Ruxsatlar',ic:'shield'},
+      ]},
+      {lbl:'Biznes',items:[
+        {id:'tariffs',lbl:'Tariflar',ic:'tag'},
+      ]},
+    ]
+  }
+};
+
+// ═══════════════════════════════
+// ICONS
+// ═══════════════════════════════
+
+function ic(n,s=15){
+  const m={
+    grid:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="${s}" height="${s}"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>`,
+    truck:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="${s}" height="${s}"><path d="M1 3h15v13H1zM16 8h4l3 3v5h-7V8z" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>`,
+    chart:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="${s}" height="${s}"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>`,
+    shield:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="${s}" height="${s}"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
+    calc:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="${s}" height="${s}"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="10" y2="10"/><line x1="14" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="10" y2="14"/><line x1="14" y1="14" x2="16" y2="14"/><line x1="8" y1="18" x2="16" y2="18"/></svg>`,
+    users:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="${s}" height="${s}"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>`,
+    list:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="${s}" height="${s}"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>`,
+    map:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="${s}" height="${s}"><path d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>`,
+    package:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="${s}" height="${s}"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>`,
+    file:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="${s}" height="${s}"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`,
+    server:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="${s}" height="${s}"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>`,
+    building:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="${s}" height="${s}"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`,
+    tag:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="${s}" height="${s}"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>`,
+    user:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="${s}" height="${s}"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
+    camera:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="${s}" height="${s}"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>`,
+    check:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" width="${s}" height="${s}"><path d="M5 13l4 4L19 7"/></svg>`,
+    x:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="${s}" height="${s}"><path d="M18 6L6 18M6 6l12 12"/></svg>`,
+  };
+  return m[n]||`<svg viewBox="0 0 24 24" width="${s}" height="${s}"></svg>`;
+}
+
+// ═══════════════════════════════
+// RENDER NAV
+// ═══════════════════════════════
+
+function renderNav(){
+  const cfg = NAV[role];
+  // role tabs
+  const roles = [{k:'director',l:'Rahbar'},{k:'dispatcher',l:'Dispecher'},{k:'driver',l:'Haydovchi'},{k:'logcompany',l:'LC'},{k:'superadmin',l:'S.Admin'}];
+  document.getElementById('roleTabs').innerHTML = roles.map(r=>
+    `<button class="rtab${role===r.k?' active':''}" onclick="switchRole('${r.k}')">${r.l}</button>`
+  ).join('');
+
+  // nav groups
+  let h='';
+  for(const g of cfg.groups){
+    h+=`<div class="nav-grp"><div class="nav-grp-lbl">${g.lbl}</div>`;
+    for(const it of g.items){
+      const pid=`${role}-${it.id}`, active=page===pid;
+      h+=`<button class="nitem${active?' active':''}" onclick="switchPage('${pid}')">
+        <div class="nicon">${ic(it.ic)}</div>
+        <span class="nlbl">${it.lbl}</span>
+        ${it.badge?`<span class="nbadge${it.bwarn?' warn':''}">${it.badge}</span>`:''}
+      </button>`;
+    }
+    h+=`</div>`;
+  }
+  document.getElementById('sbNav').innerHTML = h;
+
+  // user
+  document.getElementById('userName').textContent = cfg.user.name;
+  document.getElementById('userAv').textContent = cfg.user.init;
+  document.getElementById('userRole').textContent = cfg.user.role;
+  document.getElementById('sbName').textContent = 'Karvandor';
+  document.getElementById('sbSub').textContent = cfg.sub;
+
+  // mobile nav
+  const allItems = cfg.groups.flatMap(g=>g.items).slice(0,5);
+  document.getElementById('mobNav').innerHTML = allItems.map(it=>{
+    const pid=`${role}-${it.id}`, active=page===pid;
+    return `<button class="mn-item${active?' active':''}" onclick="switchPage('${pid}')">
+      <div class="mn-icon">${ic(it.ic,20)}</div>
+      <span class="mn-lbl">${it.lbl}</span>
+    </button>`;
+  }).join('');
+
+  // driver nav btn
+  document.getElementById('navBtn').style.display = role==='driver' ? 'flex' : 'none';
+}
+
+// ═══════════════════════════════
+// SWITCHING
+// ═══════════════════════════════
+
+function switchRole(r){
+  role=r;
+  const def={director:'director-overview',dispatcher:'dispatcher-drivers',driver:'driver-status',logcompany:'logcompany-overview',superadmin:'superadmin-platform'};
+  page=def[r];
+  renderNav();
+  showPage();
+  renderContent();
+  document.getElementById('smBanner').style.display=
+    (r==='dispatcher'&&smOn)?'flex':'none';
+  toast(`${NAV[r].label}ga o'tildi`,'info');
+}
+
+function switchPage(pid){
+  page=pid;
+  renderNav();
+  showPage();
+  document.getElementById('tbTitle').textContent = (() => {
+    const r2=pid.split('-')[0];
+    const sub=pid.split('-').slice(1).join('-');
+    const all=NAV[r2]?.groups.flatMap(g=>g.items)||[];
+    return all.find(i=>i.id===sub)?.lbl||pid;
+  })();
+}
+
+function showPage(){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const t=document.getElementById('p-'+page);
+  if(t){t.classList.remove('fadein');void t.offsetWidth;t.classList.add('active','fadein');}
+}
+
+// ═══════════════════════════════
+// DRIVER CARDS
+// ═══════════════════════════════
+
+function drvCard(d, ctx){
+  const init = d.name.split(' ').map(w=>w[0]).join('').slice(0,2);
+  const sl={online:'son',busy:'sbusy',offline:'soff'}[d.status];
+  const st={online:"Bo'sh",busy:'Yukli',offline:'Oflayn'}[d.status];
+  const sc={online:'son-t',busy:'sbusy-t',offline:'soff-t'}[d.status];
+  const cp = drvPhotos[d.id];
+
+  if(d.pending && ctx==='dispatcher'){
+    return `<div class="drv-card pending fadein">
+      <div class="drv-head">
+        <div class="drv-av">${d.photo?`<img src="${d.photo}">`:`${init}`}<div class="sdot sbusy"></div></div>
+        <div><div class="drv-name">${d.name}</div><div class="drv-phone">${d.phone}</div></div>
+        <span class="drv-spill" style="color:var(--warn)">Kutilmoqda</span>
+      </div>
+      <div class="pend-info">
+        <div class="pend-row"><span class="pend-key">Murojaat:</span><span class="pend-val">${d.pendingData?.joined||''}</span></div>
+        <div class="pend-row"><span class="pend-key">Tajriba:</span><span class="pend-val">${d.pendingData?.experience||''}</span></div>
+        <div class="pend-row"><span class="pend-key">Viloyat:</span><span class="pend-val">${d.pendingData?.region||''}</span></div>
+        <div class="pend-row"><span class="pend-key">Avvalgi:</span><span class="pend-val">${d.pendingData?.prevCompany||''}</span></div>
+      </div>
+      <div class="confirm-box">
+        <div class="confirm-title">⚠️ Dispecher tasdiqlanishi kutilmoqda</div>
+        <div style="display:flex;gap:5px">
+          <button class="btn btn-d btn-sm btn-w" onclick="openApprove('${d.id}',false)" style="flex:1">Rad etish</button>
+          <button class="btn btn-a btn-sm btn-w" onclick="openApprove('${d.id}',true)" style="flex:1">Tasdiqlash ✓</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  return `<div class="drv-card${d.smart?' smart':''} fadein" onclick="toast('${d.name} · ${d.car}','info')">
+    <div class="drv-head">
+      <div class="drv-av">${d.photo?`<img src="${d.photo}">`:`${init}`}<div class="sdot ${sl}"></div></div>
+      <div><div class="drv-name">${d.name}</div><div class="drv-phone">${d.phone}</div></div>
+      <span class="drv-spill ${sc}">${st}</span>
+    </div>
+    ${d.route?`<div class="drv-route">${ic('truck',12)}<span>${d.route}</span></div>`:''}
+    ${d.status==='busy'?`<div class="prog-track"><div class="prog-fill${d.progress>=90?' warn':''}" style="width:${d.progress}%"></div></div>
+    <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-bottom:7px"><span>${d.progress}% yo'lda</span>${d.smart?'<span style="color:var(--gold)">⚡ Qaytish yuki!</span>':'<span>—</span>'}</div>`:''}
+    <div class="dpills">
+      <span class="dpill ${d.docs.license}"><span class="dpill-dot"></span>Guvohnoma</span>
+      <span class="dpill ${d.docs.insurance}"><span class="dpill-dot"></span>Sug'urta</span>
+      <span class="dpill ${d.docs.tech}"><span class="dpill-dot"></span>Tex. ko'rik</span>
+    </div>
+    ${d.smart?`<div class="smbox"><div class="smbox-lbl">⚡ AQLLI MOSLASHUV</div><div class="smbox-route">Toshkent → Navoiy · 15 t semento</div><div class="smbox-sub">ETA: 14:30 · Narx: 1,800,000 so'm</div><button class="sm-assign" onclick="event.stopPropagation();toast('Yuk biriktirildi!','success')">⚡ Biriktirish</button></div>`:''}
+    ${ctx==='dispatcher'?`<div class="drv-actions">
+      <button class="btn btn-p btn-sm" onclick="event.stopPropagation();toast('Hujjatlar: ${d.name}','info')">📄 Hujjatlar</button>
+      <button class="btn btn-d btn-sm" onclick="event.stopPropagation();toast('${d.name} bloklandi','warn')">Bloklash</button>
+    </div>`:''}
+    <div class="car-photo" id="cp-${d.id}">
+      ${cp?`<img src="${cp}" alt="${d.car}">`:`<div class="car-ph">${ic('truck',22)}<span>${d.car} · ${d.plate}</span></div>`}
+      <button class="car-ph-btn" onclick="event.stopPropagation();openPhotoMod('${d.id}','${d.name}')">${ic('camera',13)}</button>
+    </div>
+  </div>`;
+}
+
+function filterDrivers(f, btn){
+  driverFilter=f;
+  btn.closest('.nm-tabs').querySelectorAll('.nm-tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  renderDriverGrid('dispatcher');
+}
+
+function renderDriverGrid(ctx){
+  const target = ctx==='director'?'drvGrid-director':ctx==='dispatcher'?'drvGrid-dispatcher':'drvGrid-logcompany';
+  const el = document.getElementById(target);
+  if(!el) return;
+  let list = DRIVERS;
+  if(ctx==='dispatcher'){
+    if(driverFilter==='active') list=DRIVERS.filter(d=>!d.pending);
+    if(driverFilter==='pending') list=DRIVERS.filter(d=>d.pending);
+  }
+  el.innerHTML = list.map(d=>drvCard(d,ctx)).join('');
+}
+
+// ═══════════════════════════════
+// APPROVE / REJECT
+// ═══════════════════════════════
+
+function openApprove(id, approve){
+  pendingApprovId = id;
+  const d = DRIVERS.find(d=>d.id===id);
+  document.getElementById('approveBody').innerHTML = `
+    <div class="pend-info">
+      <div style="font-size:14px;font-weight:800;margin-bottom:10px">${d.name}</div>
+      <div class="pend-row"><span class="pend-key">Telefon:</span><span class="pend-val">${d.phone}</span></div>
+      <div class="pend-row"><span class="pend-key">Mashina:</span><span class="pend-val">${d.car}</span></div>
+      <div class="pend-row"><span class="pend-key">Raqam:</span><span class="pend-val">${d.plate}</span></div>
+      <div class="pend-row"><span class="pend-key">Tajriba:</span><span class="pend-val">${d.pendingData?.experience||'—'}</span></div>
+      <div class="pend-row"><span class="pend-key">Viloyat:</span><span class="pend-val">${d.pendingData?.region||'—'}</span></div>
+    </div>
+    <div class="dpills" style="margin-top:8px">
+      <span class="dpill ${d.docs.license}"><span class="dpill-dot"></span>Guvohnoma</span>
+      <span class="dpill ${d.docs.insurance}"><span class="dpill-dot"></span>Sug'urta</span>
+      <span class="dpill ${d.docs.tech}"><span class="dpill-dot"></span>Tex. ko'rik</span>
+    </div>
+  `;
+  document.getElementById('approveModal').classList.add('open');
+}
+
+function approveDriver(){
+  if(!pendingApprovId) return;
+  const d = DRIVERS.find(d=>d.id===pendingApprovId);
+  if(d){d.pending=false;d.status='online';}
+  closeMod('approveModal');
+  renderDriverGrid('dispatcher');
+  toast(`✅ ${d?.name} tasdiqlandi va tizimga qo'shildi`,'success');
+}
+
+function rejectDriver(){
+  if(!pendingApprovId) return;
+  const idx = DRIVERS.findIndex(d=>d.id===pendingApprovId);
+  const name = DRIVERS[idx]?.name;
+  if(idx>-1) DRIVERS.splice(idx,1);
+  closeMod('approveModal');
+  renderDriverGrid('dispatcher');
+  toast(`${name} rad etildi`,'warn');
+}
+
+// ═══════════════════════════════
+// PHOTO MODAL
+// ═══════════════════════════════
+
+let _pendingPhoto = null;
+
+function openPhotoMod(id, name){
+  activeDriverId=id;
+  document.getElementById('modDrvName').textContent=name;
+  document.getElementById('photoPrev').style.display='none';
+  document.getElementById('savePhotoBtn').style.display='none';
+  document.getElementById('dropZone').style.display='block';
+  document.getElementById('fileInp').value='';
+  _pendingPhoto=null;
+  document.getElementById('photoModal').classList.add('open');
+}
+
+function closeMod(id){ document.getElementById(id).classList.remove('open'); }
+
+function onFileSelect(e){
+  const f=e.target.files[0]; if(!f) return;
+  if(f.size>5*1024*1024){toast('Rasm 5MB dan katta!','danger');return;}
+  const r=new FileReader();
+  r.onload=ev=>{
+    document.getElementById('prevImg').src=ev.target.result;
+    document.getElementById('photoPrev').style.display='block';
+    document.getElementById('dropZone').style.display='none';
+    document.getElementById('savePhotoBtn').style.display='flex';
+    _pendingPhoto=ev.target.result;
+  };
+  r.readAsDataURL(f);
+}
+
+function savePhoto(){
+  if(!activeDriverId||!_pendingPhoto) return;
+  drvPhotos[activeDriverId]=_pendingPhoto;
+  _pendingPhoto=null;
+  closeMod('photoModal');
+  renderContent();
+  toast('Mashina rasmi saqlandi!','success');
+}
+
+function onProfilePhoto(e){
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    profilePhotos['driver']=ev.target.result;
+    ['drvProfilePhoto','drvProfilePhoto2'].forEach(id=>{
+      const el=document.getElementById(id);
+      if(el){el.innerHTML=`<img src="${ev.target.result}" style="width:100%;height:100%;object-fit:cover;border-radius:20px"><div class="profile-photo-overlay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg></div>`;}
+    });
+    toast('Profil rasmi saqlandi!','success');
+  };
+  r.readAsDataURL(f);
+}
+
+// ═══════════════════════════════
+// PRICE CALC
+// ═══════════════════════════════
+
+function buildCalc(prefix, containerId){
+  const el=document.getElementById(containerId);
+  if(!el) return;
+  el.innerHTML=`
+    <div class="frow">
+      <div class="ffield"><label class="flabel">Qayerdan</label><select class="finput" id="${prefix}From" onchange="doCalc('${prefix}')"><option>Navoiy</option><option>Toshkent</option><option>Buxoro</option><option>Samarqand</option><option>Farg'ona</option><option>Termiz</option></select></div>
+      <div class="ffield"><label class="flabel">Qayerga</label><select class="finput" id="${prefix}To" onchange="doCalc('${prefix}')"><option>Toshkent</option><option>Navoiy</option><option>Buxoro</option><option>Samarqand</option><option>Farg'ona</option><option>Termiz</option></select></div>
+    </div>
+    <div class="frow">
+      <div class="ffield"><label class="flabel">Transport turi</label><select class="finput" id="${prefix}Type" onchange="doCalc('${prefix}')"><option>Yopiq tent (20 t)</option><option>Ochiq (15 t)</option><option>Ref (20 t)</option><option>Konteyner (25 t)</option></select></div>
+      <div class="ffield"><label class="flabel">Yuk og'irligi (t)</label><input type="number" class="finput" id="${prefix}Wt" value="10" min="1" max="25" oninput="doCalc('${prefix}')"></div>
+    </div>
+    <div class="calc-res">
+      <div style="font-size:11px;color:var(--muted);margin-bottom:3px">Taxminiy narx</div>
+      <div class="calc-total" id="${prefix}Total">—</div>
+      <div class="calc-bd" id="${prefix}BD"></div>
+    </div>`;
+  doCalc(prefix);
+}
+
+function doCalc(p){
+  const from=document.getElementById(p+'From')?.value;
+  const to=document.getElementById(p+'To')?.value;
+  const type=document.getElementById(p+'Type')?.value;
+  const wt=Number(document.getElementById(p+'Wt')?.value)||10;
+  if(!from||!to||from===to){document.getElementById(p+'Total').textContent='—';return;}
+  const dist=DIST[`${from}-${to}`]||400;
+  const rt=RATES[type]||RATES['Yopiq tent (20 t)'];
+  const base=Math.round(dist*rt.r), cargo=Math.round(wt*rt.e), fuel=Math.round(dist*.32*650), svc=Math.round((base+cargo)*.05);
+  const total=base+cargo+fuel+svc;
+  const f=n=>n.toLocaleString('uz-UZ');
+  document.getElementById(p+'Total').textContent=f(total)+' so\'m';
+  document.getElementById(p+'BD').innerHTML=`
+    <div class="calc-line"><span>Masofa: ${dist} km</span></div>
+    <div class="calc-line"><span>Asosiy tarif</span><strong>${f(base)} so'm</strong></div>
+    <div class="calc-line"><span>Yuk (${wt}t)</span><strong>${f(cargo)} so'm</strong></div>
+    <div class="calc-line"><span>Yoqilg'i</span><strong>${f(fuel)} so'm</strong></div>
+    <div class="calc-line"><span>Xizmat (5%)</span><strong>${f(svc)} so'm</strong></div>`;
+}
+
+// ═══════════════════════════════
+// RENDER CONTENT
+// ═══════════════════════════════
+
+function renderContent(){
+  renderDriverGrid('director');
+  renderDriverGrid('dispatcher');
+  renderDriverGrid('logcompany');
+
+  // Orders
+  const oc=document.getElementById('ordersContent');
+  if(oc) oc.innerHTML=`<table class="nm-tbl"><thead><tr><th>ID</th><th>Yo'nalish</th><th>Yuk</th><th>Haydovchi</th><th>Narx</th></tr></thead><tbody>
+    ${ORDERS.map(o=>`<tr onclick="toast('Buyurtma: ${o.id}','info')"><td><strong style="font-family:var(--ff-mono);font-size:11px">${o.id}</strong></td><td>${o.from}→${o.to}</td><td style="color:var(--muted)">${o.cargo}</td><td>${o.driver}</td><td style="font-weight:800;color:var(--accent);font-family:var(--ff-mono)">${o.price} so'm</td></tr>`).join('')}
+  </tbody></table>`;
+
+  // Freight
+  const fl=document.getElementById('freightList');
+  if(fl) fl.innerHTML=FREIGHT.map(f=>`<div class="fr-card">
+    <div style="display:flex;align-items:center;gap:7px;margin-bottom:4px"><span style="font-family:var(--ff-mono);font-size:10px;color:var(--muted)">${f.id}</span>${f.urgent?'<span class="badge br">Shoshilinch</span>':''}</div>
+    <div class="fr-route">${f.from} → ${f.to}</div>
+    <div class="fr-price">${f.price} so'm</div>
+    <div class="fr-meta">${f.cargo} · ${f.weight} t</div>
+    <div style="display:flex;gap:6px;margin-top:9px"><button class="btn btn-p btn-sm" onclick="toast('Narx taklif yuborildi','success')">Narx taklif</button><button class="btn btn-a btn-sm" onclick="toast('Yuk qabul qilindi!','success')">Qabul qilish</button></div>
+  </div>`).join('');
+
+  // Docs
+  const docsHTML = `<div class="card">
+    <div class="dsr"><div class="dsr-icon">${ic('file',14)}</div><div class="dsr-name">Litsenziya (yuk tashish)</div><div class="dsr-exp">15.12.2026</div><span class="dsr-b dwarn">18 kun!</span></div>
+    <div class="dsr"><div class="dsr-icon">${ic('shield',14)}</div><div class="dsr-name">Sug'urta (korporativ)</div><div class="dsr-exp">05.12.2026</div><span class="dsr-b dbad">Muddati o'tmoqda!</span></div>
+    <div class="dsr"><div class="dsr-icon">${ic('file',14)}</div><div class="dsr-name">Jahongir T. — Tex. ko'rik</div><div class="dsr-exp">20.12.2026</div><span class="dsr-b dwarn">22 kun!</span></div>
+    <div class="dsr"><div class="dsr-icon">${ic('file',14)}</div><div class="dsr-name">Sardor Y. — Tibbiy ko'rik</div><div class="dsr-exp">01.12.2026</div><span class="dsr-b dbad">O'tgan!</span></div>
+  </div>`;
+  ['dirDocsContent','dispDocsContent','lcDocsContent'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=docsHTML;});
+
+  // SA Companies
+  const sc=document.getElementById('saCompanies');
+  if(sc) sc.innerHTML=SA_COMPANIES.map(c=>`<div class="sa-co-row" onclick="toast('${c.name}','info')">
+    <div class="sa-co-logo">${c.name[0]}</div>
+    <div style="flex:1"><div style="font-size:13px;font-weight:700">${c.name}</div><div style="font-size:11px;color:var(--muted)">${c.city} · ${c.drivers} haydovchi · ${c.dispatchers} dispecher</div></div>
+    <div><div style="font-size:11px;font-weight:800;color:${c.plan==='Korporativ'?'var(--gold)':c.plan==='Pro'?'var(--accent)':'var(--muted)'}">${c.plan}</div><div style="font-size:10px;color:var(--muted)">${c.revenue} so'm</div></div>
+  </div>`).join('');
+
+  // Dispatchers list
+  const dl=document.getElementById('dispatchersList');
+  if(dl) dl.innerHTML=DISPATCHERS.map(d=>`<div class="card-sm">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="uavatar" style="width:38px;height:38px;font-size:13px">${d.name.split(' ').map(w=>w[0]).join('').slice(0,2)}</div>
+      <div style="flex:1"><div style="font-size:13px;font-weight:800">${d.name}</div><div style="font-size:11px;color:var(--muted)">${d.phone}</div></div>
+      <span class="badge bg">Faol</span>
+    </div>
+    <div style="display:flex;gap:12px;margin-top:10px;font-size:12px;color:var(--muted)">
+      <span>Qatnov: <strong style="color:var(--primary)">${d.trips}</strong></span>
+      <span>Haydovchi: <strong style="color:var(--primary)">${d.drivers}</strong></span>
+    </div>
+    <div style="display:flex;gap:6px;margin-top:9px">
+      <button class="btn btn-p btn-sm" onclick="toast('${d.name} profili','info')">Ko'rish</button>
+      <button class="btn btn-d btn-sm" onclick="toast('${d.name} bloklandi','warn')">Bloklash</button>
+    </div>
+  </div>`).join('');
+
+  // Calc cards
+  buildCalc('dir','calcCard-dir');
+  buildCalc('dsp','calcCard-disp');
+}
+
+// ═══════════════════════════════
+// SMART MATCH
+// ═══════════════════════════════
+
+function toggleSM(){
+  smOn=!smOn;
+  document.getElementById('smBanner').style.display=(role==='dispatcher'&&smOn)?'flex':'none';
+  if(smOn) toast('⚡ Smart Match faollashtirildi','success');
+}
+
+// ═══════════════════════════════
+// TOAST
+// ═══════════════════════════════
+
+function toast(msg, type='info'){
+  const c={success:'var(--accent)',info:'var(--info)',danger:'var(--danger)',warn:'var(--gold)'};
+  const box=document.getElementById('toasts');
+  const t=document.createElement('div');
+  t.className='toast'; t.style.borderLeftColor=c[type]||c.info;
+  t.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="${c[type]||c.info}" stroke-width="2" width="14" height="14" style="flex-shrink:0"><circle cx="12" cy="12" r="10"/></svg><span>${msg}</span>`;
+  box.appendChild(t);
+  setTimeout(()=>{t.style.opacity='0';t.style.transform='translateX(20px)';t.style.transition='all .3s';setTimeout(()=>t.remove(),300);},3000);
+}
+
+// ═══════════════════════════════
+// THEME
+// ═══════════════════════════════
+
+function toggleTheme(){
+  const html=document.documentElement;
+  const dark=html.dataset.theme==='dark';
+  html.dataset.theme=dark?'light':'dark';
+  document.getElementById('thIcon').innerHTML=dark
+    ?`<path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>`
+    :`<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>`;
+}
+
+// ═══════════════════════════════
+// SIDEBAR / FULLSCREEN
+// ═══════════════════════════════
+
+function toggleSB(){
+  const sb=document.getElementById('sidebar');
+  const c=sb.classList.toggle('collapsed');
+  document.getElementById('colIcon').innerHTML=c?`<path d="M9 18l6-6-6-6"/>`:`<path d="M15 18l-6-6 6-6"/>`;
+}
+
+function toggleMob(){
+  document.getElementById('sidebar').classList.toggle('mobile-open');
+}
+
+let isFS=false;
+function toggleFullscreen(){
+  if(!document.fullscreenElement){
+    document.documentElement.requestFullscreen().catch(()=>toast('Brauzer to\'liq ekranga ruxsat bermadi','warn'));
+    isFS=true;
+    document.getElementById('fsIcon').innerHTML=`<path d="M8 3v3a2 2 0 01-2 2H3m18 0h-3a2 2 0 01-2-2V3m0 18v-3a2 2 0 012-2h3M3 16h3a2 2 0 012 2v3"/>`;
+    document.getElementById('navIcon').innerHTML=`<path d="M8 3v3a2 2 0 01-2 2H3m18 0h-3a2 2 0 01-2-2V3m0 18v-3a2 2 0 012-2h3M3 16h3a2 2 0 012 2v3"/>`;
+  } else {
+    document.exitFullscreen();
+    isFS=false;
+    document.getElementById('fsIcon').innerHTML=`<path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"/>`;
+    document.getElementById('navIcon').innerHTML=`<path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"/>`;
+  }
+}
+
+function switchNmTab(el){
+  el.closest('.nm-tabs').querySelectorAll('.nm-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// drag & drop
+document.addEventListener('DOMContentLoaded',()=>{
+  const dz=document.getElementById('dropZone');
+  if(dz){
+    dz.addEventListener('dragover',e=>{e.preventDefault();dz.style.boxShadow='var(--inset)';});
+    dz.addEventListener('dragleave',()=>{dz.style.boxShadow='';});
+    dz.addEventListener('drop',e=>{
+      e.preventDefault();dz.style.boxShadow='';
+      const f=e.dataTransfer.files[0];
+      if(f){const inp=document.getElementById('fileInp');const dt=new DataTransfer();dt.items.add(f);inp.files=dt.files;onFileSelect({target:inp});}
+    });
+  }
+  if(window.innerWidth<=768) document.getElementById('menuBtn').style.display='flex';
+});
+
+// ═══════════════════════════════
+// INIT
+// ═══════════════════════════════
+
+(function(){
+  renderNav();
+  showPage();
+  renderContent();
+})();
+</script>
+</body>
+</html>
