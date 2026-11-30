@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="uz" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Karvandor — Logistika Bo'limi</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════
+   DESIGN TOKENS — LIGHT / DARK
+═══════════════════════════════════════════ */
+:root,[data-theme=light]{
+  --bg:#e8ecef;
+  --bg2:#dde1e4;
+  --card:#e8ecef;
+  --text:#2d3748;
+  --text2:#718096;
+  --text3:#a0aec0;
+  --accent:#3b82f6;
+  --accent2:#1d4ed8;
+  --success:#22c55e;
+  --warn:#f59e0b;
+  --danger:#ef4444;
+  --nm-s:rgba(163,177,198,0.7);
+  --nm-l:rgba(255,255,255,0.9);
+  --raised:6px 6px 16px var(--nm-s),-4px -4px 12px var(--nm-l);
+  --raised-s:3px 3px 8px var(--nm-s),-2px -2px 6px var(--nm-l);
+  --raised-xs:2px 2px 5px var(--nm-s),-1px -1px 4px var(--nm-l);
+  --inset:inset 3px 3px 8px var(--nm-s),inset -2px -2px 6px var(--nm-l);
+  --inset-d:inset 4px 4px 10px var(--nm-s),inset -3px -3px 8px var(--nm-l);
+  --pressed:inset 2px 2px 5px var(--nm-s),inset -1px -1px 4px var(--nm-l);
+  --r:14px; --r2:10px; --r3:20px;
+  --transition:.18s cubic-bezier(.4,0,.2,1);
+}
+[data-theme=dark]{
+  --bg:#1e2630; --bg2:#1a2028; --card:#1e2630;
+  --text:#e2e8f0; --text2:#94a3b8; --text3:#64748b;
+  --accent:#60a5fa; --accent2:#3b82f6;
+  --nm-s:rgba(10,14,20,0.7); --nm-l:rgba(40,52,68,0.6);
+}
+
+/* ═══════════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════════ */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text)}
+button{cursor:pointer;border:none;background:none;font-family:inherit;color:inherit}
+input,select,textarea{font-family:inherit;outline:none;border:none;background:none;color:inherit}
+img{display:block;max-width:100%}
+
+/* ═══════════════════════════════════════════
+   LAYOUT
+═══════════════════════════════════════════ */
+#app{display:flex;flex-direction:column;height:100svh}
+#topbar{
+  flex-shrink:0;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 16px 10px;
+  background:var(--bg);
+  box-shadow:var(--raised-s);
+  position:relative;z-index:10;
+}
+#content{flex:1;overflow-y:auto;padding:16px 16px 80px;scroll-behavior:smooth}
+#content::-webkit-scrollbar{width:0}
+
+/* ═══════════════════════════════════════════
+   BOTTOM NAV
+═══════════════════════════════════════════ */
+#bottomNav{
+  flex-shrink:0;
+  display:flex;align-items:stretch;
+  background:var(--bg);
+  box-shadow:0 -4px 16px var(--nm-s);
+  padding:0 4px;
+  height:64px;
+  position:relative;z-index:10;
+}
+.bnav-item{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:3px;padding:8px 4px;
+  border-radius:var(--r2);transition:var(--transition);
+  color:var(--text3);font-size:10px;font-weight:500;
+}
+.bnav-item.active{color:var(--accent)}
+.bnav-item svg{width:22px;height:22px;stroke-width:1.8;fill:none;stroke:currentColor}
+.bnav-item.active svg{stroke-width:2.2}
+
+/* ═══════════════════════════════════════════
+   CARDS & NM COMPONENTS
+═══════════════════════════════════════════ */
+.nm-card{
+  background:var(--bg);box-shadow:var(--raised);
+  border-radius:var(--r);padding:16px;
+  transition:var(--transition);
+}
+.nm-card-sm{background:var(--bg);box-shadow:var(--raised-s);border-radius:var(--r2);padding:12px}
+.nm-inset{background:var(--bg);box-shadow:var(--inset-d);border-radius:var(--r2);padding:12px}
+.nm-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:11px 20px;border-radius:var(--r2);
+  background:var(--bg);box-shadow:var(--raised-s);
+  font-size:14px;font-weight:600;transition:var(--transition);
+  color:var(--text);
+}
+.nm-btn:active{box-shadow:var(--pressed);transform:scale(.98)}
+.nm-btn.primary{
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  box-shadow:3px 3px 10px rgba(59,130,246,.35),-2px -2px 8px var(--nm-l);
+  color:#fff;
+}
+.nm-btn.danger{
+  background:linear-gradient(135deg,#ef4444,#dc2626);
+  box-shadow:3px 3px 10px rgba(239,68,68,.3),-2px -2px 8px var(--nm-l);
+  color:#fff;
+}
+.nm-btn.success{
+  background:linear-gradient(135deg,#22c55e,#16a34a);
+  box-shadow:3px 3px 10px rgba(34,197,94,.3),-2px -2px 8px var(--nm-l);
+  color:#fff;
+}
+
+/* Input */
+.nm-input-wrap{margin-bottom:14px}
+.nm-label{font-size:11px;font-weight:700;color:var(--text2);margin-bottom:6px;display:block;text-transform:uppercase;letter-spacing:.05em}
+.nm-input{
+  width:100%;padding:11px 14px;
+  background:var(--bg);box-shadow:var(--inset-d);
+  border-radius:var(--r2);font-size:14px;color:var(--text);
+}
+.nm-input::placeholder{color:var(--text3)}
+.nm-select{
+  width:100%;padding:11px 14px;
+  background:var(--bg);box-shadow:var(--inset-d);
+  border-radius:var(--r2);font-size:14px;color:var(--text);
+  appearance:none;
+}
+
+/* Badge */
+.badge{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:20px;height:20px;padding:0 6px;
+  border-radius:10px;font-size:11px;font-weight:700;
+  background:var(--accent);color:#fff;
+}
+.badge.warn{background:var(--warn)}
+.badge.danger{background:var(--danger)}
+
+/* Status pill */
+.status-pill{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:4px 10px;border-radius:20px;
+  font-size:11px;font-weight:700;
+}
+.status-pill.pending{background:rgba(245,158,11,.12);color:#d97706}
+.status-pill.loading{background:rgba(59,130,246,.12);color:#3b82f6}
+.status-pill.on_road{background:rgba(99,102,241,.12);color:#6366f1}
+.status-pill.delivered{background:rgba(34,197,94,.12);color:#16a34a}
+.status-pill.cancelled{background:rgba(239,68,68,.12);color:#ef4444}
+
+/* ═══════════════════════════════════════════
+   TOPBAR
+═══════════════════════════════════════════ */
+.topbar-logo{
+  display:flex;align-items:center;gap:10px;
+}
+.company-logo{
+  width:38px;height:38px;border-radius:10px;
+  background:var(--bg);box-shadow:var(--raised-s);
+  display:flex;align-items:center;justify-content:center;
+  overflow:hidden;font-weight:800;font-size:14px;color:var(--accent);
+}
+.company-logo img{width:100%;height:100%;object-fit:cover}
+.company-name-top{font-size:15px;font-weight:700;color:var(--text)}
+.company-sub{font-size:11px;color:var(--text2)}
+.topbar-actions{display:flex;align-items:center;gap:8px}
+.icon-btn{
+  width:36px;height:36px;border-radius:10px;
+  background:var(--bg);box-shadow:var(--raised-xs);
+  display:flex;align-items:center;justify-content:center;
+  color:var(--text2);transition:var(--transition);
+}
+.icon-btn:active{box-shadow:var(--pressed)}
+.icon-btn svg{width:18px;height:18px;stroke-width:2;fill:none;stroke:currentColor}
+
+/* ═══════════════════════════════════════════
+   PAGE: HOME
+═══════════════════════════════════════════ */
+.section-title{font-size:13px;font-weight:800;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin:20px 0 10px}
+.kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:4px}
+.kpi-card{
+  background:var(--bg);box-shadow:var(--raised);
+  border-radius:var(--r);padding:14px;
+}
+.kpi-icon{
+  width:36px;height:36px;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+  margin-bottom:10px;box-shadow:var(--raised-xs);
+}
+.kpi-icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+.kpi-val{font-size:22px;font-weight:800;color:var(--text);line-height:1}
+.kpi-lbl{font-size:11px;color:var(--text2);margin-top:4px}
+.kpi-trend{font-size:11px;font-weight:600;margin-top:6px}
+.kpi-trend.up{color:var(--success)} .kpi-trend.down{color:var(--danger)}
+
+/* Active orders list */
+.order-row{
+  display:flex;align-items:center;gap:12px;
+  padding:12px;background:var(--bg);box-shadow:var(--raised-s);
+  border-radius:var(--r2);margin-bottom:10px;
+  transition:var(--transition);
+}
+.order-row:active{box-shadow:var(--pressed)}
+.order-route{flex:1}
+.order-route-main{font-size:14px;font-weight:700;color:var(--text)}
+.order-route-sub{font-size:11px;color:var(--text2);margin-top:2px}
+.order-price{font-size:14px;font-weight:800;color:var(--accent);white-space:nowrap}
+
+/* Progress bar */
+.progress-wrap{margin-top:8px}
+.progress-track{
+  height:5px;border-radius:3px;
+  background:var(--bg);box-shadow:var(--inset);overflow:hidden;
+}
+.progress-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--accent),var(--success));transition:.4s}
+
+/* ═══════════════════════════════════════════
+   PAGE: YUKLAR
+═══════════════════════════════════════════ */
+.tab-row{
+  display:flex;gap:8px;margin-bottom:16px;
+  background:var(--bg);box-shadow:var(--inset);
+  border-radius:var(--r2);padding:4px;
+}
+.tab-btn{
+  flex:1;padding:8px;border-radius:8px;
+  font-size:12px;font-weight:600;color:var(--text2);
+  transition:var(--transition);text-align:center;
+}
+.tab-btn.active{
+  background:var(--bg);box-shadow:var(--raised-s);
+  color:var(--accent);
+}
+.yuk-card{
+  background:var(--bg);box-shadow:var(--raised);
+  border-radius:var(--r);padding:14px;margin-bottom:12px;
+}
+.yuk-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.yuk-route{font-size:16px;font-weight:800;color:var(--text)}
+.yuk-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.yuk-chip{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:4px 10px;border-radius:20px;
+  background:var(--bg);box-shadow:var(--raised-xs);
+  font-size:11px;font-weight:600;color:var(--text2);
+}
+.yuk-footer{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-top:12px;padding-top:10px;
+  border-top:1px solid rgba(0,0,0,.05);
+}
+.yuk-price{font-size:17px;font-weight:800;color:var(--accent)}
+.yuk-date{font-size:11px;color:var(--text3)}
+
+/* ── Yangi yuk form ──────────────────────── */
+.form-sheet{
+  position:fixed;inset:0;z-index:100;
+  display:flex;flex-direction:column;
+  background:var(--bg);
+  transform:translateY(100%);
+  transition:.3s cubic-bezier(.4,0,.2,1);
+}
+.form-sheet.open{transform:translateY(0)}
+.form-sheet-header{
+  padding:14px 16px;display:flex;align-items:center;gap:12px;
+  box-shadow:var(--raised-s);flex-shrink:0;
+}
+.form-sheet-title{font-size:16px;font-weight:800;flex:1}
+.form-body{flex:1;overflow-y:auto;padding:16px}
+.form-body::-webkit-scrollbar{width:0}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+/* ═══════════════════════════════════════════
+   PAGE: MOLIYA
+═══════════════════════════════════════════ */
+.finance-summary{
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  border-radius:var(--r3);padding:20px;margin-bottom:16px;
+  box-shadow:4px 4px 16px rgba(59,130,246,.35),-2px -2px 10px var(--nm-l);
+  color:#fff;
+}
+.finance-total-lbl{font-size:12px;opacity:.8;margin-bottom:4px}
+.finance-total-val{font-size:32px;font-weight:800;line-height:1}
+.finance-sub-row{display:flex;gap:16px;margin-top:14px}
+.finance-sub{flex:1}
+.finance-sub-lbl{font-size:11px;opacity:.7}
+.finance-sub-val{font-size:16px;font-weight:700;margin-top:2px}
+
+/* Mini bar chart */
+.bar-chart{display:flex;align-items:flex-end;gap:6px;height:80px;margin:8px 0 4px}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+.bar-fill{
+  width:100%;border-radius:4px 4px 0 0;
+  background:linear-gradient(180deg,var(--accent),var(--accent2));
+  min-height:4px;transition:.6s cubic-bezier(.4,0,.2,1);
+  box-shadow:var(--raised-xs);
+}
+.bar-lbl{font-size:9px;color:var(--text3);font-weight:600}
+
+/* Expense rows */
+.expense-row{
+  display:flex;align-items:center;gap:12px;
+  padding:12px;background:var(--bg);box-shadow:var(--raised-s);
+  border-radius:var(--r2);margin-bottom:8px;
+}
+.expense-icon{
+  width:36px;height:36px;border-radius:10px;
+  background:var(--bg);box-shadow:var(--raised-xs);
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+}
+.expense-icon svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
+.expense-info{flex:1}
+.expense-name{font-size:13px;font-weight:600;color:var(--text)}
+.expense-date{font-size:11px;color:var(--text3)}
+.expense-amt{font-size:14px;font-weight:800}
+.expense-amt.out{color:var(--danger)} .expense-amt.in{color:var(--success)}
+
+/* ═══════════════════════════════════════════
+   PAGE: KOMPANIYA
+═══════════════════════════════════════════ */
+.company-cover{
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  border-radius:var(--r3);padding:24px 20px 20px;
+  margin-bottom:16px;position:relative;overflow:hidden;
+  box-shadow:4px 4px 16px rgba(59,130,246,.35),-2px -2px 10px var(--nm-l);
+}
+.company-cover::before{
+  content:'';position:absolute;top:-30px;right:-30px;
+  width:120px;height:120px;border-radius:50%;
+  background:rgba(255,255,255,.1);
+}
+.company-cover-logo{
+  width:60px;height:60px;border-radius:14px;
+  background:#fff;display:flex;align-items:center;justify-content:center;
+  overflow:hidden;margin-bottom:12px;
+  box-shadow:3px 3px 10px rgba(0,0,0,.2);
+  font-size:22px;font-weight:800;color:var(--accent);
+  cursor:pointer;position:relative;
+}
+.company-cover-logo input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.company-cover-logo img{width:100%;height:100%;object-fit:cover}
+.company-cover-name{font-size:20px;font-weight:800;color:#fff}
+.company-cover-sub{font-size:12px;color:rgba(255,255,255,.75);margin-top:3px}
+.edit-cover-btn{
+  position:absolute;top:12px;right:12px;
+  background:rgba(255,255,255,.2);border-radius:8px;padding:6px;
+  color:#fff;display:flex;
+}
+.edit-cover-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
+
+.info-row{
+  display:flex;align-items:center;gap:12px;
+  padding:12px;background:var(--bg);box-shadow:var(--raised-s);
+  border-radius:var(--r2);margin-bottom:8px;
+}
+.info-row-icon{
+  width:36px;height:36px;border-radius:10px;
+  background:var(--bg);box-shadow:var(--raised-xs);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.info-row-icon svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;color:var(--accent)}
+.info-row-content{flex:1}
+.info-row-label{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em}
+.info-row-value{font-size:14px;font-weight:600;color:var(--text);margin-top:1px}
+.info-row-edit{color:var(--text3)}
+.info-row-edit svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
+
+/* ═══════════════════════════════════════════
+   PAGE: HISOBOTLAR
+═══════════════════════════════════════════ */
+.report-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.report-card{
+  background:var(--bg);box-shadow:var(--raised);
+  border-radius:var(--r);padding:14px;
+}
+.report-card-icon{
+  width:38px;height:38px;border-radius:10px;
+  background:var(--bg);box-shadow:var(--raised-xs);
+  display:flex;align-items:center;justify-content:center;
+  margin-bottom:10px;
+}
+.report-card-icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+.report-val{font-size:20px;font-weight:800;color:var(--text)}
+.report-lbl{font-size:11px;color:var(--text2);margin-top:3px}
+
+/* Yo'nalishlar */
+.route-item{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 12px;background:var(--bg);box-shadow:var(--raised-s);
+  border-radius:var(--r2);margin-bottom:8px;
+}
+.route-rank{
+  width:28px;height:28px;border-radius:8px;
+  background:var(--bg);box-shadow:var(--raised-xs);
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:800;color:var(--accent);flex-shrink:0;
+}
+.route-name{flex:1;font-size:13px;font-weight:600;color:var(--text)}
+.route-count{font-size:12px;font-weight:700;color:var(--text2)}
+
+/* ═══════════════════════════════════════════
+   MODALS
+═══════════════════════════════════════════ */
+.modal-overlay{
+  position:fixed;inset:0;z-index:200;
+  background:rgba(0,0,0,.4);backdrop-filter:blur(4px);
+  display:flex;align-items:flex-end;
+  opacity:0;pointer-events:none;transition:.2s;
+}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal-box{
+  width:100%;max-height:90svh;overflow-y:auto;
+  background:var(--bg);border-radius:var(--r3) var(--r3) 0 0;
+  padding:20px 16px 32px;
+  transform:translateY(20px);transition:.25s;
+}
+.modal-overlay.open .modal-box{transform:translateY(0)}
+.modal-box::-webkit-scrollbar{width:0}
+.modal-handle{width:36px;height:4px;border-radius:2px;background:var(--text3);margin:0 auto 16px}
+.modal-title{font-size:18px;font-weight:800;margin-bottom:16px}
+
+/* ═══════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════ */
+#toastWrap{position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:300;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:8px}
+.toast{
+  padding:10px 18px;border-radius:20px;
+  background:var(--text);color:var(--bg);
+  font-size:13px;font-weight:600;
+  box-shadow:0 4px 16px rgba(0,0,0,.2);
+  animation:toastIn .2s ease,toastOut .2s ease .22s forwards;
+  white-space:nowrap;
+}
+.toast.success{background:var(--success);color:#fff}
+.toast.warn{background:var(--warn);color:#fff}
+.toast.error{background:var(--danger);color:#fff}
+@keyframes toastIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes toastOut{to{opacity:0;transform:translateY(-10px)}}
+
+/* ═══════════════════════════════════════════
+   EMPTY STATE
+═══════════════════════════════════════════ */
+.empty-state{
+  display:flex;flex-direction:column;align-items:center;
+  padding:40px 20px;gap:12px;
+}
+.empty-state svg{width:56px;height:56px;stroke:var(--text3);fill:none;stroke-width:1.5}
+.empty-state-title{font-size:16px;font-weight:700;color:var(--text2)}
+.empty-state-sub{font-size:13px;color:var(--text3);text-align:center}
+
+/* ═══════════════════════════════════════════
+   ANIMATIONS
+═══════════════════════════════════════════ */
+.fade-in{animation:fadeIn .3s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.ripple{position:relative;overflow:hidden}
+.ripple::after{content:'';position:absolute;border-radius:50%;background:rgba(255,255,255,.3);transform:scale(0);animation:ripple .5s linear;pointer-events:none}
+@keyframes ripple{to{transform:scale(4);opacity:0}}
+
+/* ═══════════════════════════════════════════
+   DETAIL VIEW
+═══════════════════════════════════════════ */
+.detail-view{
+  position:fixed;inset:0;z-index:150;
+  background:var(--bg);
+  transform:translateX(100%);transition:.3s cubic-bezier(.4,0,.2,1);
+  display:flex;flex-direction:column;
+}
+.detail-view.open{transform:translateX(0)}
+.detail-header{
+  display:flex;align-items:center;gap:12px;
+  padding:12px 16px;background:var(--bg);
+  box-shadow:var(--raised-s);flex-shrink:0;
+}
+.detail-title{font-size:16px;font-weight:800;flex:1}
+.detail-body{flex:1;overflow-y:auto;padding:16px}
+.detail-body::-webkit-scrollbar{width:0}
+
+.timeline{padding-left:16px;border-left:2px solid var(--accent);margin:8px 0}
+.timeline-item{position:relative;padding:0 0 16px 16px}
+.timeline-item::before{
+  content:'';position:absolute;left:-9px;top:4px;
+  width:12px;height:12px;border-radius:50%;
+  background:var(--accent);box-shadow:var(--raised-xs);
+}
+.timeline-item:last-child{padding-bottom:0}
+.timeline-label{font-size:12px;font-weight:700;color:var(--text)}
+.timeline-time{font-size:11px;color:var(--text3);margin-top:2px}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- TOPBAR -->
+  <div id="topbar">
+    <div class="topbar-logo">
+      <div class="company-logo" id="topLogo">NT</div>
+      <div>
+        <div class="company-name-top" id="topCompanyName">Navoiy Trans MChJ</div>
+        <div class="company-sub">Logistika bo'limi</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="icon-btn" onclick="toggleTheme()" title="Mavzu">
+        <svg id="themeIco" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <button class="icon-btn" onclick="showNotifs()" style="position:relative">
+        <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="badge" style="position:absolute;top:4px;right:4px;width:16px;height:16px;min-width:0;font-size:9px;padding:0" id="notifBadge">3</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div id="content"></div>
+
+  <!-- BOTTOM NAV -->
+  <nav id="bottomNav">
+    <button class="bnav-item active" onclick="goPage('home')" id="bnav-home">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      Bosh sahifa
+    </button>
+    <button class="bnav-item" onclick="goPage('orders')" id="bnav-orders">
+      <svg viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+      Yuklar
+    </button>
+    <button class="bnav-item" onclick="goPage('finance')" id="bnav-finance">
+      <svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      Moliya
+    </button>
+    <button class="bnav-item" onclick="goPage('company')" id="bnav-company">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><rect x="9" y="12" width="6" height="9" rx="1"/></svg>
+      Kompaniya
+    </button>
+    <button class="bnav-item" onclick="goPage('reports')" id="bnav-reports">
+      <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      Hisobotlar
+    </button>
+  </nav>
+</div>
+
+<!-- TOAST -->
+<div id="toastWrap"></div>
+
+<!-- YANGI YUK SHAKL -->
+<div class="form-sheet" id="newOrderSheet">
+  <div class="form-sheet-header">
+    <button class="icon-btn" onclick="closeNewOrder()">
+      <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <div class="form-sheet-title">Yangi yuk e'loni</div>
+    <button class="nm-btn primary" onclick="submitOrder()" style="padding:8px 16px;font-size:13px">Yuborish</button>
+  </div>
+  <div class="form-body">
+    <div class="two-col">
+      <div class="nm-input-wrap">
+        <label class="nm-label">Qayerdan</label>
+        <select class="nm-select" id="f_from">
+          <option value="">Shahar tanlang</option>
+          <option>Toshkent</option><option>Navoiy</option><option>Buxoro</option>
+          <option>Samarqand</option><option>Namangan</option><option>Andijon</option>
+          <option>Farg'ona</option><option>Termiz</option><option>Urganch</option>
+          <option>Nukus</option><option>Qarshi</option><option>Jizzax</option>
+          <option>Sirdaryo</option><option>Guliston</option><option>Muborak</option>
+        </select>
+      </div>
+      <div class="nm-input-wrap">
+        <label class="nm-label">Qayerga</label>
+        <select class="nm-select" id="f_to">
+          <option value="">Shahar tanlang</option>
+          <option>Toshkent</option><option>Navoiy</option><option>Buxoro</option>
+          <option>Samarqand</option><option>Namangan</option><option>Andijon</option>
+          <option>Farg'ona</option><option>Termiz</option><option>Urganch</option>
+          <option>Nukus</option><option>Qarshi</option><option>Jizzax</option>
+          <option>Sirdaryo</option><option>Guliston</option><option>Muborak</option>
+        </select>
+      </div>
+    </div>
+    <div class="nm-input-wrap">
+      <label class="nm-label">Yuk nomi</label>
+      <input class="nm-input" id="f_cargo" placeholder="Masalan: Qurilish materiallari">
+    </div>
+    <div class="two-col">
+      <div class="nm-input-wrap">
+        <label class="nm-label">Og'irlik (tonna)</label>
+        <input class="nm-input" id="f_weight" type="number" placeholder="20">
+      </div>
+      <div class="nm-input-wrap">
+        <label class="nm-label">Transport turi</label>
+        <select class="nm-select" id="f_cartype">
+          <option value="fura">Yopiq tent (20t)</option>
+          <option value="ochiq">Ochiq (15t)</option>
+          <option value="termo">Ref/Termo (20t)</option>
+          <option value="konteyner">Konteyner (25t)</option>
+          <option value="van">Van/Yengil</option>
+        </select>
+      </div>
+    </div>
+    <div class="nm-input-wrap">
+      <label class="nm-label">Yuklash sanasi</label>
+      <input class="nm-input" id="f_date" type="date">
+    </div>
+    <div class="nm-input-wrap">
+      <label class="nm-label">Taxminiy narx (so'm)</label>
+      <input class="nm-input" id="f_price" type="number" placeholder="Avtomatik hisoblanadi">
+    </div>
+    <div class="nm-input-wrap">
+      <label class="nm-label">Izoh (ixtiyoriy)</label>
+      <textarea class="nm-input" id="f_note" rows="3" placeholder="Maxsus talablar, yukni saqlash sharoiti..."></textarea>
+    </div>
+
+    <div class="nm-card-sm" style="margin-top:4px">
+      <div style="font-size:12px;font-weight:700;color:var(--text2);margin-bottom:8px">💡 Narx kalkulyatori</div>
+      <div id="calcResult" style="font-size:13px;color:var(--text2)">Shahar va transport turini tanlang</div>
+    </div>
+  </div>
+</div>
+
+<!-- ORDER DETAIL -->
+<div class="detail-view" id="orderDetail">
+  <div class="detail-header">
+    <button class="icon-btn" onclick="closeDetail()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <div class="detail-title" id="detailTitle">Buyurtma</div>
+    <div id="detailBadge"></div>
+  </div>
+  <div class="detail-body" id="detailBody"></div>
+</div>
+
+<!-- COMPANY EDIT MODAL -->
+<div class="modal-overlay" id="companyModal" onclick="if(event.target===this)closeCompanyModal()">
+  <div class="modal-box">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Kompaniya ma'lumotlari</div>
+    <div class="nm-input-wrap">
+      <label class="nm-label">Kompaniya nomi</label>
+      <input class="nm-input" id="edit_name" placeholder="MChJ, LLC, JSC...">
+    </div>
+    <div class="nm-input-wrap">
+      <label class="nm-label">Soha</label>
+      <select class="nm-select" id="edit_industry">
+        <option>Qurilish materiallari</option>
+        <option>Oziq-ovqat va ichimlik</option>
+        <option>Kimyoviy mahsulotlar</option>
+        <option>Elektronika</option>
+        <option>Tekstil va kiyim</option>
+        <option>Qishloq xo'jaligi</option>
+        <option>Neft va gaz</option>
+        <option>Boshqa</option>
+      </select>
+    </div>
+    <div class="nm-input-wrap">
+      <label class="nm-label">Manzil</label>
+      <input class="nm-input" id="edit_address" placeholder="Shahar, ko'cha, bino">
+    </div>
+    <div class="nm-input-wrap">
+      <label class="nm-label">Telefon</label>
+      <input class="nm-input" id="edit_phone" placeholder="+998 90 000 00 00">
+    </div>
+    <div class="nm-input-wrap">
+      <label class="nm-label">STIR / INN</label>
+      <input class="nm-input" id="edit_inn" placeholder="123456789">
+    </div>
+    <button class="nm-btn primary" style="width:100%;justify-content:center;margin-top:4px" onclick="saveCompany()">Saqlash</button>
+  </div>
+</div>
+
+<!-- NOTIF MODAL -->
+<div class="modal-overlay" id="notifModal" onclick="if(event.target===this)closeNotifModal()">
+  <div class="modal-box">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Bildirishnomalar</div>
+    <div id="notifList"></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════
+const DIST = {
+  'Navoiy-Toshkent':460,'Toshkent-Navoiy':460,'Navoiy-Buxoro':130,'Buxoro-Navoiy':130,
+  'Navoiy-Samarqand':230,'Samarqand-Navoiy':230,'Toshkent-Samarqand':350,'Samarqand-Toshkent':350,
+  'Toshkent-Buxoro':580,'Buxoro-Toshkent':580,'Buxoro-Termiz':420,'Termiz-Buxoro':420,
+  'Toshkent-Namangan':320,'Namangan-Toshkent':320,'Toshkent-Andijon':370,'Andijon-Toshkent':370,
+  'Samarqand-Buxoro':250,'Buxoro-Samarqand':250,'Toshkent-Urganch':900,'Urganch-Toshkent':900,
+  'Toshkent-Termiz':800,'Termiz-Toshkent':800,'Toshkent-Qarshi':490,'Qarshi-Toshkent':490,
+};
+const RATES = {
+  fura:{r:1200,name:'Yopiq tent'},ochiq:{r:900,name:'Ochiq'},
+  termo:{r:1600,name:'Ref/Termo'},konteyner:{r:1400,name:'Konteyner'},van:{r:600,name:'Van'},
+};
+const STATUS_LABELS = {
+  pending:'Kutilmoqda',loading:'Yuklanmoqda',on_road:'Yo\'lda',
+  delivered:'Yetkazildi',cancelled:'Bekor qilindi'
+};
+
+let DB = JSON.parse(localStorage.getItem('kv_cargo') || 'null') || {
+  company:{
+    name:'Navoiy Trans MChJ',initials:'NT',logo:null,
+    industry:'Qurilish materiallari',address:'Navoiy sh., Sanoat ko\'chasi 12',
+    phone:'+998 79 777 77 77',inn:'304112345',color:'#3b82f6'
+  },
+  orders:[
+    {id:'ORD-001',from:'Navoiy',to:'Toshkent',cargo:'Sement 50 kg qop',weight:20,cartype:'fura',
+     status:'on_road',price:5520000,date:'2026-11-25',driver:'Jahongir T.',progress:72,note:''},
+    {id:'ORD-002',from:'Toshkent',to:'Buxoro',cargo:'Elektronika',weight:5,cartype:'van',
+     status:'delivered',price:2900000,date:'2026-11-20',driver:'Alisher M.',progress:100,note:''},
+    {id:'ORD-003',from:'Navoiy',to:'Samarqand',cargo:'Metal konstruksiya',weight:15,cartype:'ochiq',
+     status:'pending',price:0,date:'2026-11-29',driver:null,progress:0,note:'Zudlik bilan kerak'},
+    {id:'ORD-004',from:'Buxoro',to:'Toshkent',cargo:'Paxta tolasi',weight:20,cartype:'fura',
+     status:'delivered',price:6960000,date:'2026-11-15',driver:'Nodir H.',progress:100,note:''},
+    {id:'ORD-005',from:'Toshkent',to:'Namangan',cargo:'Oziq-ovqat mahsulotlari',weight:8,cartype:'termo',
+     status:'loading',price:3840000,date:'2026-11-29',driver:'Bahodir K.',progress:10,note:'Ref -4°C'},
+  ],
+  notifications:[
+    {id:'n1',text:'ORD-001 — Jahongir T. Toshkentga 50 km qoldi',time:'10:42',type:'info',read:false},
+    {id:'n2',text:'ORD-005 yuklash boshlandi. Bahodir K. ga tayinlandi',time:'09:15',type:'success',read:false},
+    {id:'n3',text:'ORD-003 — hali haydovchi tayinlanmagan',time:'08:30',type:'warn',read:false},
+  ],
+};
+
+function saveDB(){ localStorage.setItem('kv_cargo', JSON.stringify(DB)); }
+
+// ═══════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════
+let currentPage = 'home';
+let ordersTab = 'active';
+
+function goPage(p){
+  currentPage = p;
+  document.querySelectorAll('.bnav-item').forEach(b=>b.classList.remove('active'));
+  const btn = document.getElementById('bnav-'+p);
+  if(btn) btn.classList.add('active');
+  renderPage(p);
+}
+
+function renderPage(p){
+  const c = document.getElementById('content');
+  c.innerHTML = '';
+  if(p==='home')    renderHome(c);
+  if(p==='orders')  renderOrders(c);
+  if(p==='finance') renderFinance(c);
+  if(p==='company') renderCompany(c);
+  if(p==='reports') renderReports(c);
+  c.scrollTop = 0;
+}
+
+// ═══════════════════════════════════════════
+// HOME
+// ═══════════════════════════════════════════
+function renderHome(c){
+  const active   = DB.orders.filter(o=>o.status==='on_road'||o.status==='loading');
+  const delivered= DB.orders.filter(o=>o.status==='delivered');
+  const totalSpend = DB.orders.filter(o=>o.status==='delivered').reduce((s,o)=>s+o.price,0);
+  const thisMonth  = DB.orders.filter(o=>o.status==='delivered'&&o.price>0).reduce((s,o)=>s+o.price,0);
+
+  c.innerHTML = `
+  <div class="fade-in">
+    <div style="font-size:22px;font-weight:800;color:var(--text);margin-bottom:4px">Xush kelibsiz 👋</div>
+    <div style="font-size:13px;color:var(--text2);margin-bottom:16px">${DB.company.name} — Logistika bo'limi</div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-icon" style="background:rgba(59,130,246,.1)">
+          <svg viewBox="0 0 24 24" style="stroke:#3b82f6"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+        </div>
+        <div class="kpi-val">${active.length}</div>
+        <div class="kpi-lbl">Faol yuklar</div>
+        <div class="kpi-trend up">↑ Yo'lda</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon" style="background:rgba(34,197,94,.1)">
+          <svg viewBox="0 0 24 24" style="stroke:#22c55e"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div class="kpi-val">${delivered.length}</div>
+        <div class="kpi-lbl">Yetkazildi</div>
+        <div class="kpi-trend up">↑ Bu oy</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon" style="background:rgba(99,102,241,.1)">
+          <svg viewBox="0 0 24 24" style="stroke:#6366f1"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        </div>
+        <div class="kpi-val">${(totalSpend/1000000).toFixed(1)}M</div>
+        <div class="kpi-lbl">Jami xarajat</div>
+        <div class="kpi-trend" style="color:var(--text3)">so'm</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon" style="background:rgba(245,158,11,.1)">
+          <svg viewBox="0 0 24 24" style="stroke:#f59e0b"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </div>
+        <div class="kpi-val">${DB.orders.filter(o=>o.status==='pending').length}</div>
+        <div class="kpi-lbl">Kutilmoqda</div>
+        <div class="kpi-trend warn">Haydovchi kerak</div>
+      </div>
+    </div>
+
+    ${active.length ? `
+    <div class="section-title">🚛 Faol yuklar</div>
+    ${active.map(o=>`
+    <div class="order-row ripple" onclick="openDetail('${o.id}')">
+      <div style="width:40px;height:40px;border-radius:10px;background:var(--bg);box-shadow:var(--raised-xs);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+      </div>
+      <div class="order-route" style="flex:1">
+        <div class="order-route-main">${o.from} → ${o.to}</div>
+        <div class="order-route-sub">${o.cargo} · ${o.driver||'Haydovchi kutilmoqda'}</div>
+        <div class="progress-wrap">
+          <div class="progress-track"><div class="progress-fill" style="width:${o.progress}%"></div></div>
+        </div>
+      </div>
+      <div>
+        <span class="status-pill ${o.status}">${STATUS_LABELS[o.status]}</span>
+        <div style="font-size:12px;font-weight:700;color:var(--accent);margin-top:4px;text-align:right">${o.price?fmtPrice(o.price):'—'}</div>
+      </div>
+    </div>
+    `).join('')}` : ''}
+
+    <div class="section-title">📋 So'nggi buyurtmalar</div>
+    ${DB.orders.slice(-3).reverse().map(o=>`
+    <div class="order-row ripple" onclick="openDetail('${o.id}')">
+      <div class="order-route">
+        <div class="order-route-main">${o.from} → ${o.to}</div>
+        <div class="order-route-sub">${o.cargo} · ${o.date}</div>
+      </div>
+      <div style="text-align:right">
+        <span class="status-pill ${o.status}">${STATUS_LABELS[o.status]}</span>
+        <div class="order-price" style="margin-top:4px">${o.price?fmtPrice(o.price):'—'}</div>
+      </div>
+    </div>
+    `).join('')}
+
+    <button class="nm-btn primary" style="width:100%;justify-content:center;margin-top:12px;padding:14px" onclick="openNewOrder()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Yangi yuk e'loni
+    </button>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════
+// YUKLAR
+// ═══════════════════════════════════════════
+function renderOrders(c){
+  const tabs = {active:['on_road','loading','pending'],done:['delivered'],all:null};
+  const filtered = tabs[ordersTab]
+    ? DB.orders.filter(o=>tabs[ordersTab].includes(o.status))
+    : DB.orders;
+
+  c.innerHTML = `
+  <div class="fade-in">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <div style="font-size:18px;font-weight:800">Yuklar</div>
+      <button class="nm-btn primary" onclick="openNewOrder()" style="padding:8px 14px;font-size:13px">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Yangi yuk
+      </button>
+    </div>
+
+    <div class="tab-row">
+      <button class="tab-btn ${ordersTab==='active'?'active':''}" onclick="setOrdersTab('active')">Faol (${DB.orders.filter(o=>['on_road','loading','pending'].includes(o.status)).length})</button>
+      <button class="tab-btn ${ordersTab==='done'?'active':''}" onclick="setOrdersTab('done')">Yakunlangan (${DB.orders.filter(o=>o.status==='delivered').length})</button>
+      <button class="tab-btn ${ordersTab==='all'?'active':''}" onclick="setOrdersTab('all')">Barchasi (${DB.orders.length})</button>
+    </div>
+
+    ${filtered.length===0?`
+    <div class="empty-state">
+      <svg viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+      <div class="empty-state-title">Yuklar yo'q</div>
+      <div class="empty-state-sub">Yangi yuk e'loni yarating</div>
+    </div>`:
+    filtered.map(o=>`
+    <div class="yuk-card fade-in" onclick="openDetail('${o.id}')">
+      <div class="yuk-header">
+        <div>
+          <div class="yuk-route">${o.from} → ${o.to}</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:2px">${o.id} · ${o.date}</div>
+        </div>
+        <span class="status-pill ${o.status}">${STATUS_LABELS[o.status]}</span>
+      </div>
+      <div class="yuk-meta">
+        <span class="yuk-chip">📦 ${o.cargo}</span>
+        <span class="yuk-chip">⚖️ ${o.weight}t</span>
+        <span class="yuk-chip">🚛 ${RATES[o.cartype]?.name||o.cartype}</span>
+        ${o.driver?`<span class="yuk-chip">👤 ${o.driver}</span>`:''}
+      </div>
+      ${(o.status==='on_road'||o.status==='loading')?`
+      <div class="progress-wrap" style="margin-top:10px">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-bottom:4px">
+          <span>${o.from}</span><span>${o.progress}%</span><span>${o.to}</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" style="width:${o.progress}%"></div></div>
+      </div>`:''}
+      <div class="yuk-footer">
+        <div class="yuk-price">${o.price?fmtPrice(o.price):'Narx kutilmoqda'}</div>
+        <div class="yuk-date">${o.date}</div>
+      </div>
+    </div>
+    `).join('')}
+  </div>`;
+}
+
+function setOrdersTab(t){ ordersTab=t; renderPage('orders'); }
+
+// ═══════════════════════════════════════════
+// MOLIYA
+// ═══════════════════════════════════════════
+function renderFinance(c){
+  const done   = DB.orders.filter(o=>o.status==='delivered'&&o.price>0);
+  const total  = done.reduce((s,o)=>s+o.price,0);
+  const active = DB.orders.filter(o=>['on_road','loading'].includes(o.status)&&o.price>0);
+  const inway  = active.reduce((s,o)=>s+o.price,0);
+
+  // Oylik ma'lumotlar (simulyatsiya)
+  const months = ['Sen','Okt','Nov'];
+  const vals   = [12400000, 18200000, total];
+  const maxV   = Math.max(...vals);
+
+  const expenses = [
+    {name:'Navoiy → Toshkent',date:'25.11.2026',amt:-5520000,icon:'truck'},
+    {name:'Buxoro → Toshkent',date:'15.11.2026',amt:-6960000,icon:'truck'},
+    {name:'Toshkent → Buxoro',date:'20.11.2026',amt:-2900000,icon:'truck'},
+  ];
+
+  c.innerHTML = `
+  <div class="fade-in">
+    <div class="finance-summary">
+      <div class="finance-total-lbl">Jami xarajatlar (bu oy)</div>
+      <div class="finance-total-val">${fmtPrice(total)}</div>
+      <div class="finance-sub-row">
+        <div class="finance-sub">
+          <div class="finance-sub-lbl">Yo'ldagi yuklar</div>
+          <div class="finance-sub-val">${fmtPrice(inway)}</div>
+        </div>
+        <div class="finance-sub">
+          <div class="finance-sub-lbl">Buyurtmalar soni</div>
+          <div class="finance-sub-val">${done.length} ta</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="nm-card" style="margin-bottom:16px">
+      <div style="font-size:13px;font-weight:700;color:var(--text2);margin-bottom:8px">Oylik xarajat dinamikasi</div>
+      <div class="bar-chart">
+        ${months.map((m,i)=>`
+        <div class="bar-col">
+          <div class="bar-fill" style="height:${Math.max(8,vals[i]/maxV*70)}px"></div>
+          <div class="bar-lbl">${m}</div>
+        </div>`).join('')}
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-top:4px">
+        ${vals.map(v=>`<span>${(v/1000000).toFixed(1)}M</span>`).join('')}
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+      <div class="section-title" style="margin:0">Tranzaksiyalar</div>
+      <button class="nm-btn" style="padding:6px 12px;font-size:12px" onclick="exportFinance()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export
+      </button>
+    </div>
+
+    ${DB.orders.filter(o=>o.status==='delivered'&&o.price>0).reverse().map(o=>`
+    <div class="expense-row">
+      <div class="expense-icon" style="color:var(--accent)">
+        <svg viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+      </div>
+      <div class="expense-info">
+        <div class="expense-name">${o.from} → ${o.to}</div>
+        <div class="expense-date">${o.cargo} · ${o.date}</div>
+      </div>
+      <div class="expense-amt out">-${fmtPrice(o.price)}</div>
+    </div>
+    `).join('')}
+
+    ${DB.orders.filter(o=>o.status==='delivered'&&o.price>0).length===0?`
+    <div class="empty-state">
+      <svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      <div class="empty-state-title">Tranzaksiyalar yo'q</div>
+    </div>`:''}
+  </div>`;
+}
+
+// ═══════════════════════════════════════════
+// KOMPANIYA
+// ═══════════════════════════════════════════
+function renderCompany(c){
+  const co = DB.company;
+  c.innerHTML = `
+  <div class="fade-in">
+    <div class="company-cover">
+      <div class="company-cover-logo" id="coLogoBtn" onclick="document.getElementById('logoInput').click()">
+        ${co.logo?`<img src="${co.logo}" alt="logo">`:`<span>${co.initials}</span>`}
+        <input type="file" id="logoInput" accept="image/*" onchange="uploadLogo(event)" style="display:none">
+      </div>
+      <div class="company-cover-name">${co.name}</div>
+      <div class="company-cover-sub">${co.industry}</div>
+      <button class="edit-cover-btn" onclick="openCompanyModal()">
+        <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      </button>
+    </div>
+
+    <div class="section-title">Ma'lumotlar</div>
+
+    <div class="info-row">
+      <div class="info-row-icon"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div>
+      <div class="info-row-content">
+        <div class="info-row-label">Kompaniya nomi</div>
+        <div class="info-row-value">${co.name}</div>
+      </div>
+      <button class="info-row-edit" onclick="openCompanyModal()"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></button>
+    </div>
+    <div class="info-row">
+      <div class="info-row-icon"><svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
+      <div class="info-row-content">
+        <div class="info-row-label">Manzil</div>
+        <div class="info-row-value">${co.address||'Kiritilmagan'}</div>
+      </div>
+      <button class="info-row-edit" onclick="openCompanyModal()"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></button>
+    </div>
+    <div class="info-row">
+      <div class="info-row-icon"><svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13 19.79 19.79 0 0 1 1.61 4.4 2 2 0 0 1 3.6 2.21h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 9.91a16 16 0 0 0 6.16 6.16l.95-.95a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 21.73 17z"/></svg></div>
+      <div class="info-row-content">
+        <div class="info-row-label">Telefon</div>
+        <div class="info-row-value">${co.phone||'Kiritilmagan'}</div>
+      </div>
+      <button class="info-row-edit" onclick="openCompanyModal()"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></button>
+    </div>
+    <div class="info-row">
+      <div class="info-row-icon"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></div>
+      <div class="info-row-content">
+        <div class="info-row-label">Soha</div>
+        <div class="info-row-value">${co.industry||'Kiritilmagan'}</div>
+      </div>
+      <button class="info-row-edit" onclick="openCompanyModal()"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></button>
+    </div>
+    <div class="info-row">
+      <div class="info-row-icon"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+      <div class="info-row-content">
+        <div class="info-row-label">STIR / INN</div>
+        <div class="info-row-value">${co.inn||'Kiritilmagan'}</div>
+      </div>
+      <button class="info-row-edit" onclick="openCompanyModal()"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></button>
+    </div>
+
+    <div class="section-title">Statistika</div>
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-val">${DB.orders.length}</div>
+        <div class="kpi-lbl">Jami yuklar</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val">${DB.orders.filter(o=>o.status==='delivered').length}</div>
+        <div class="kpi-lbl">Yetkazildi</div>
+      </div>
+    </div>
+
+    <button class="nm-btn" style="width:100%;justify-content:center;margin-top:12px;color:var(--danger)" onclick="confirmLogout()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      Chiqish
+    </button>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════
+// HISOBOTLAR
+// ═══════════════════════════════════════════
+function renderReports(c){
+  const done = DB.orders.filter(o=>o.status==='delivered');
+  const total = done.reduce((s,o)=>s+o.price,0);
+  const avgPrice = done.length ? Math.round(total/done.length) : 0;
+
+  // Yo'nalishlar
+  const routes = {};
+  DB.orders.forEach(o=>{
+    const k = `${o.from} → ${o.to}`;
+    routes[k] = (routes[k]||0)+1;
+  });
+  const topRoutes = Object.entries(routes).sort((a,b)=>b[1]-a[1]).slice(0,5);
+
+  // Transport turlari
+  const carTypes = {};
+  DB.orders.forEach(o=>{ carTypes[RATES[o.cartype]?.name||o.cartype]=(carTypes[RATES[o.cartype]?.name||o.cartype]||0)+1; });
+
+  c.innerHTML = `
+  <div class="fade-in">
+    <div style="font-size:18px;font-weight:800;margin-bottom:16px">Hisobotlar va analitika</div>
+
+    <div class="report-grid">
+      <div class="report-card">
+        <div class="report-card-icon" style="background:rgba(59,130,246,.1)">
+          <svg viewBox="0 0 24 24" style="stroke:#3b82f6"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+        </div>
+        <div class="report-val">${DB.orders.length}</div>
+        <div class="report-lbl">Jami buyurtmalar</div>
+      </div>
+      <div class="report-card">
+        <div class="report-card-icon" style="background:rgba(34,197,94,.1)">
+          <svg viewBox="0 0 24 24" style="stroke:#22c55e"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div class="report-val">${done.length}</div>
+        <div class="report-lbl">Yetkazildi</div>
+      </div>
+      <div class="report-card">
+        <div class="report-card-icon" style="background:rgba(99,102,241,.1)">
+          <svg viewBox="0 0 24 24" style="stroke:#6366f1"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        </div>
+        <div class="report-val">${(total/1000000).toFixed(1)}M</div>
+        <div class="report-lbl">Jami xarajat</div>
+      </div>
+      <div class="report-card">
+        <div class="report-card-icon" style="background:rgba(245,158,11,.1)">
+          <svg viewBox="0 0 24 24" style="stroke:#f59e0b"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        </div>
+        <div class="report-val">${(avgPrice/1000000).toFixed(1)}M</div>
+        <div class="report-lbl">O'rtacha narx</div>
+      </div>
+    </div>
+
+    <div class="nm-card" style="margin-bottom:16px">
+      <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px">🗺️ Top yo'nalishlar</div>
+      ${topRoutes.map(([route,count],i)=>`
+      <div class="route-item">
+        <div class="route-rank">${i+1}</div>
+        <div class="route-name">${route}</div>
+        <div class="route-count">${count} ta</div>
+      </div>`).join('')}
+    </div>
+
+    <div class="nm-card" style="margin-bottom:16px">
+      <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px">🚛 Transport turlari</div>
+      ${Object.entries(carTypes).map(([type,count])=>`
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <div style="font-size:13px;font-weight:600;color:var(--text)">${type}</div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div style="width:80px;height:6px;background:var(--bg);box-shadow:var(--inset);border-radius:3px;overflow:hidden">
+            <div style="height:100%;width:${count/DB.orders.length*100}%;background:var(--accent);border-radius:3px"></div>
+          </div>
+          <span style="font-size:12px;font-weight:700;color:var(--text2);min-width:20px">${count}</span>
+        </div>
+      </div>`).join('')}
+    </div>
+
+    <button class="nm-btn" style="width:100%;justify-content:center;padding:14px" onclick="toast('Hisobot PDF ko\'rinishida tayyor','success')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Hisobotni yuklab olish (PDF)
+    </button>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════
+// ORDER DETAIL
+// ═══════════════════════════════════════════
+function openDetail(id){
+  const o = DB.orders.find(o=>o.id===id);
+  if(!o) return;
+  document.getElementById('detailTitle').textContent = `${o.from} → ${o.to}`;
+  document.getElementById('detailBadge').innerHTML = `<span class="status-pill ${o.status}">${STATUS_LABELS[o.status]}</span>`;
+
+  const timeline = [
+    {label:'Buyurtma yaratildi',time:o.date+' 09:00'},
+    ...(o.status!=='pending'?[{label:'Haydovchi tayinlandi',time:o.date+' 10:30'}]:[]),
+    ...(o.status==='on_road'||o.status==='delivered'?[{label:'Yuklash boshlandi',time:o.date+' 12:00'}]:[]),
+    ...(o.status==='delivered'?[{label:'Yetkazib berildi',time:o.date+' 18:45'}]:[]),
+  ];
+
+  document.getElementById('detailBody').innerHTML = `
+  <div class="nm-card" style="margin-bottom:12px">
+    <div class="section-title" style="margin-top:0">Yuk ma'lumotlari</div>
+    ${infoLine('Yuk nomi',o.cargo)}
+    ${infoLine('Og\'irlik',o.weight+'t')}
+    ${infoLine('Transport',RATES[o.cartype]?.name||o.cartype)}
+    ${infoLine('Narx',o.price?fmtPrice(o.price):'Kutilmoqda')}
+    ${o.note?infoLine('Izoh',o.note):''}
+  </div>
+  ${o.driver?`
+  <div class="nm-card" style="margin-bottom:12px">
+    <div class="section-title" style="margin-top:0">Haydovchi</div>
+    ${infoLine('Ism',o.driver)}
+    ${infoLine('Holat',STATUS_LABELS[o.status])}
+    ${o.progress?`
+    <div class="progress-wrap" style="margin-top:8px">
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-bottom:4px">
+        <span>${o.from}</span><span>${o.progress}% bosib o'tdi</span><span>${o.to}</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" style="width:${o.progress}%"></div></div>
+    </div>`:''}
+  </div>`:''}
+  <div class="nm-card" style="margin-bottom:12px">
+    <div class="section-title" style="margin-top:0">Holat tarixi</div>
+    <div class="timeline">
+      ${timeline.map(t=>`
+      <div class="timeline-item">
+        <div class="timeline-label">${t.label}</div>
+        <div class="timeline-time">${t.time}</div>
+      </div>`).join('')}
+    </div>
+  </div>
+  ${o.status==='pending'?`
+  <button class="nm-btn danger" style="width:100%;justify-content:center;padding:13px" onclick="cancelOrder('${o.id}')">
+    Buyurtmani bekor qilish
+  </button>`:''}`;
+
+  document.getElementById('orderDetail').classList.add('open');
+}
+
+function infoLine(label, value){
+  return `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(0,0,0,.04)">
+    <span style="font-size:12px;color:var(--text2)">${label}</span>
+    <span style="font-size:13px;font-weight:600;color:var(--text)">${value}</span>
+  </div>`;
+}
+function closeDetail(){ document.getElementById('orderDetail').classList.remove('open'); }
+function cancelOrder(id){
+  DB.orders.find(o=>o.id===id).status='cancelled';
+  saveDB(); closeDetail(); renderPage(currentPage);
+  toast('Buyurtma bekor qilindi','warn');
+}
+
+// ═══════════════════════════════════════════
+// YANGI YUK
+// ═══════════════════════════════════════════
+function openNewOrder(){
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('f_date').value = today;
+  document.getElementById('newOrderSheet').classList.add('open');
+  ['f_from','f_to','f_cargo','f_weight','f_price','f_note'].forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.value='';
+  });
+  updateCalc();
+}
+function closeNewOrder(){ document.getElementById('newOrderSheet').classList.remove('open'); }
+
+// Auto-narx hisoblash
+['f_from','f_to','f_cartype','f_weight'].forEach(id=>{
+  setTimeout(()=>{
+    const el = document.getElementById(id);
+    if(el) el.addEventListener('change', updateCalc);
+  }, 100);
+});
+
+function updateCalc(){
+  const from = document.getElementById('f_from')?.value;
+  const to   = document.getElementById('f_to')?.value;
+  const ct   = document.getElementById('f_cartype')?.value || 'fura';
+  const wt   = parseFloat(document.getElementById('f_weight')?.value) || 20;
+  const el   = document.getElementById('calcResult');
+  if(!el) return;
+
+  if(!from || !to){ el.textContent = 'Shahar va transport turini tanlang'; return; }
+  if(from===to){ el.textContent = 'Qayerdan va qayerga bir xil bo\'lmasin'; return; }
+
+  const dist = DIST[`${from}-${to}`] || DIST[`${to}-${from}`] || 400;
+  const rate = RATES[ct]?.r || 1200;
+  const price = Math.round(dist * rate * Math.max(1, wt/10));
+  el.innerHTML = `<strong style="color:var(--accent);font-size:16px">${fmtPrice(price)}</strong><span style="color:var(--text3)"> · ${dist} km · ${rate} so'm/km</span>`;
+  document.getElementById('f_price').value = price;
+}
+
+function submitOrder(){
+  const from  = document.getElementById('f_from').value;
+  const to    = document.getElementById('f_to').value;
+  const cargo = document.getElementById('f_cargo').value.trim();
+  const price = parseInt(document.getElementById('f_price').value) || 0;
+  const wt    = parseFloat(document.getElementById('f_weight').value) || 1;
+  const ct    = document.getElementById('f_cartype').value;
+  const date  = document.getElementById('f_date').value;
+  const note  = document.getElementById('f_note').value.trim();
+
+  if(!from||!to||!cargo){ toast('Maydonlarni to\'ldiring','error'); return; }
+
+  const id = 'ORD-'+(100+DB.orders.length+1);
+  DB.orders.unshift({id,from,to,cargo,weight:wt,cartype:ct,status:'pending',price,date,driver:null,progress:0,note});
+  saveDB();
+  closeNewOrder();
+  toast(`✅ ${id} yaratildi`,'success');
+  renderPage(currentPage);
+}
+
+// ═══════════════════════════════════════════
+// KOMPANIYA SOZLAMALARI
+// ═══════════════════════════════════════════
+function openCompanyModal(){
+  const co = DB.company;
+  document.getElementById('edit_name').value = co.name||'';
+  document.getElementById('edit_industry').value = co.industry||'';
+  document.getElementById('edit_address').value = co.address||'';
+  document.getElementById('edit_phone').value = co.phone||'';
+  document.getElementById('edit_inn').value = co.inn||'';
+  document.getElementById('companyModal').classList.add('open');
+}
+function closeCompanyModal(){ document.getElementById('companyModal').classList.remove('open'); }
+
+function saveCompany(){
+  DB.company.name     = document.getElementById('edit_name').value.trim() || DB.company.name;
+  DB.company.industry = document.getElementById('edit_industry').value;
+  DB.company.address  = document.getElementById('edit_address').value.trim();
+  DB.company.phone    = document.getElementById('edit_phone').value.trim();
+  DB.company.inn      = document.getElementById('edit_inn').value.trim();
+  DB.company.initials = DB.company.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  saveDB();
+  closeCompanyModal();
+  renderPage(currentPage);
+  updateTopbar();
+  toast('✅ Saqlandi','success');
+}
+
+function uploadLogo(e){
+  const file = e.target.files[0]; if(!file) return;
+  if(file.size > 2*1024*1024){ toast('Rasm 2MB dan kichik bo\'lsin','error'); return; }
+  const r = new FileReader();
+  r.onload = ev => {
+    DB.company.logo = ev.target.result;
+    saveDB(); renderPage(currentPage); updateTopbar();
+    toast('✅ Logo yangilandi','success');
+  };
+  r.readAsDataURL(file);
+}
+
+function updateTopbar(){
+  const co = DB.company;
+  const logoEl = document.getElementById('topLogo');
+  if(logoEl){
+    logoEl.innerHTML = co.logo ? `<img src="${co.logo}" style="width:100%;height:100%;object-fit:cover;border-radius:10px">` : co.initials;
+  }
+  const nameEl = document.getElementById('topCompanyName');
+  if(nameEl) nameEl.textContent = co.name;
+}
+
+// ═══════════════════════════════════════════
+// BILDIRISHNOMALAR
+// ═══════════════════════════════════════════
+function showNotifs(){
+  const unread = DB.notifications.filter(n=>!n.read);
+  const list = document.getElementById('notifList');
+  list.innerHTML = DB.notifications.length ? DB.notifications.map(n=>`
+  <div style="display:flex;gap:12px;padding:12px;background:var(--bg);box-shadow:var(--raised-s);border-radius:var(--r2);margin-bottom:8px;${!n.read?'border-left:3px solid var(--accent)':''}">
+    <div style="font-size:20px">${n.type==='success'?'✅':n.type==='warn'?'⚠️':'ℹ️'}</div>
+    <div style="flex:1">
+      <div style="font-size:13px;font-weight:600;color:var(--text)">${n.text}</div>
+      <div style="font-size:11px;color:var(--text3);margin-top:3px">${n.time}</div>
+    </div>
+  </div>`).join('') : '<div class="empty-state"><div class="empty-state-title">Bildirishnomalar yo\'q</div></div>';
+
+  DB.notifications.forEach(n=>n.read=true);
+  document.getElementById('notifBadge').style.display='none';
+  saveDB();
+  document.getElementById('notifModal').classList.add('open');
+}
+function closeNotifModal(){ document.getElementById('notifModal').classList.remove('open'); }
+
+// ═══════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════
+function fmtPrice(n){ return n.toLocaleString('uz-UZ')+' so\'m'; }
+
+function toast(msg, type=''){
+  const w = document.getElementById('toastWrap');
+  const t = document.createElement('div');
+  t.className = `toast${type?' '+type:''}`;
+  t.textContent = msg;
+  w.appendChild(t);
+  setTimeout(()=>t.remove(), 2500);
+}
+
+function exportFinance(){ toast('Export funksiyasi tez orada','warn'); }
+function confirmLogout(){
+  if(confirm('Chiqishni tasdiqlaysizmi?')){
+    localStorage.removeItem('kv_cargo');
+    toast('Chiqildi');
+  }
+}
+
+function toggleTheme(){
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme')==='dark';
+  html.setAttribute('data-theme', isDark?'light':'dark');
+  const ico = document.getElementById('themeIco');
+  ico.innerHTML = isDark
+    ? '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>'
+    : '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>';
+  localStorage.setItem('kv_theme', isDark?'light':'dark');
+}
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+(function(){
+  const saved = localStorage.getItem('kv_theme');
+  if(saved) document.documentElement.setAttribute('data-theme', saved);
+  updateTopbar();
+  renderPage('home');
+  // Telegram WebApp
+  if(window.Telegram?.WebApp){
+    window.Telegram.WebApp.ready();
+    window.Telegram.WebApp.expand();
+  }
+  // Calc listeners (defer)
+  setTimeout(()=>{
+    ['f_from','f_to','f_cartype','f_weight'].forEach(id=>{
+      const el = document.getElementById(id);
+      if(el) el.addEventListener('change', updateCalc);
+    });
+  }, 300);
+})();
+</script>
+</body>
+</html>
