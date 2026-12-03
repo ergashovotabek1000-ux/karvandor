@@ -686,6 +686,74 @@ img{display:block;max-width:100%}
 
 <script>
 // ═══════════════════════════════════════════
+// SUPABASE CONFIG
+// ═══════════════════════════════════════════
+const SUPABASE_URL = 'https://czbizummypynvaztttmb.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_-VYVkXSVsBmx7REzgyHOBQ_g1CzFXcC';
+
+async function sbFetch(path, options = {}) {
+  const url = SUPABASE_URL + '/rest/v1/' + path;
+  const res = await fetch(url, {
+    ...options,
+    headers: {
+      'apikey': SUPABASE_KEY,
+      'Authorization': 'Bearer ' + SUPABASE_KEY,
+      'Content-Type': 'application/json',
+      'Prefer': options.prefer || 'return=representation',
+      ...(options.headers || {})
+    }
+  });
+  if (!res.ok) {
+    const err = await res.text();
+    console.error('Supabase error:', err);
+    return null;
+  }
+  return res.json().catch(() => null);
+}
+
+async function loadOrdersFromDB() {
+  const data = await sbFetch('orders?select=*&order=created_at.desc&limit=50');
+  if (data && data.length >= 0) {
+    DB.orders = data.map(o => ({
+      id: o.id?.slice(0,8).toUpperCase() || 'ORD',
+      from: o.from_city,
+      to: o.to_city,
+      cargo: o.cargo_name,
+      weight: o.cargo_weight || 1,
+      cartype: o.car_type_needed || 'fura',
+      status: o.status,
+      price: o.price || 0,
+      date: o.created_at?.slice(0,10) || '',
+      driver: o.customer_name || null,
+      progress: o.status === 'delivered' ? 100 : o.status === 'on_road' ? 60 : o.status === 'loading' ? 10 : 0,
+      note: o.notes || '',
+      _dbId: o.id
+    }));
+    renderPage(currentPage);
+  }
+}
+
+async function saveOrderToDB(order) {
+  return sbFetch('orders', {
+    method: 'POST',
+    prefer: 'return=representation',
+    body: JSON.stringify({
+      company_id: '11111111-0000-0000-0000-000000000001',
+      from_city: order.from,
+      to_city: order.to,
+      cargo_name: order.cargo,
+      cargo_weight: order.weight,
+      car_type_needed: order.cartype,
+      price: order.price,
+      currency: 'UZS',
+      status: 'pending',
+      notes: order.note,
+      pickup_date: order.date ? new Date(order.date).toISOString() : null
+    })
+  });
+}
+
+// ═══════════════════════════════════════════
 // DATA
 // ═══════════════════════════════════════════
 const DIST = {
@@ -1269,7 +1337,7 @@ function updateCalc(){
   document.getElementById('f_price').value = price;
 }
 
-function submitOrder(){
+async function submitOrder(){
   const from  = document.getElementById('f_from').value;
   const to    = document.getElementById('f_to').value;
   const cargo = document.getElementById('f_cargo').value.trim();
@@ -1281,11 +1349,24 @@ function submitOrder(){
 
   if(!from||!to||!cargo){ toast('Maydonlarni to\'ldiring','error'); return; }
 
-  const id = 'ORD-'+(100+DB.orders.length+1);
-  DB.orders.unshift({id,from,to,cargo,weight:wt,cartype:ct,status:'pending',price,date,driver:null,progress:0,note});
-  saveDB();
+  const newOrder = {from,to,cargo,weight:wt,cartype:ct,status:'pending',price,date,driver:null,progress:0,note};
   closeNewOrder();
-  toast(`✅ ${id} yaratildi`,'success');
+  toast('⏳ Saqlanmoqda...','');
+
+  const saved = await saveOrderToDB(newOrder);
+  if (saved && saved[0]) {
+    const o = saved[0];
+    const id = o.id.slice(0,8).toUpperCase();
+    DB.orders.unshift({...newOrder, id, _dbId: o.id});
+    saveDB();
+    toast(`✅ ${id} yaratildi`,'success');
+  } else {
+    // offline fallback
+    const id = 'ORD-'+(100+DB.orders.length+1);
+    DB.orders.unshift({...newOrder, id});
+    saveDB();
+    toast(`✅ ${id} yaratildi (offline)`,'success');
+  }
   renderPage(currentPage);
 }
 
@@ -1402,6 +1483,8 @@ function toggleTheme(){
   if(saved) document.documentElement.setAttribute('data-theme', saved);
   updateTopbar();
   renderPage('home');
+  // Supabase dan yuklash
+  loadOrdersFromDB();
   // Telegram WebApp
   if(window.Telegram?.WebApp){
     window.Telegram.WebApp.ready();
