@@ -10,6 +10,7 @@ const express = require('express');
 const { requireAuth } = require('../../middleware/auth');
 const { requireCompany } = require('../../lib/tenant');
 const { call } = require('./rpc');
+const { demoToolsEnabled } = require('../../lib/env');
 
 const router = express.Router();
 router.use(requireAuth, requireCompany);
@@ -66,7 +67,8 @@ router.get('/dashboard', h(async (req, res) => {
 // ── Ma'lumotnomalar ───────────────────────────
 // Kompaniya sozlamalari: cross-docking maqsadli vaqti va ogohlantirish chegarasi
 router.get('/settings', h(async (req, res) => {
-  send(res)(await call('sd_settings_get', { p_ctx: ctx(req) }));
+  const st = await call('sd_settings_get', { p_ctx: ctx(req) });
+  send(res)({ ...st, demo_tools: demoToolsEnabled() });
 }));
 router.put('/settings', h(async (req, res) => {
   const b = req.body || {};
@@ -74,6 +76,18 @@ router.put('/settings', h(async (req, res) => {
     crossdock_target_minutes: int(b.crossdock_target_minutes, 'crossdock_target_minutes', { min: 1, optional: true }),
     crossdock_warn_minutes: int(b.crossdock_warn_minutes, 'crossdock_warn_minutes', { min: 1, optional: true }),
   } }));
+}));
+
+// ── Demo vositalari: faqat lokal demo (SD_DEMO_TOOLS=true + NODE_ENV development/test) ──
+// Production'da bu yo'llar mavjud emasdek 404 qaytaradi.
+const demoOnly = (req, res, next) => (demoToolsEnabled() ? next() : res.status(404).json({ error: 'Topilmadi' }));
+router.post('/demo/close', demoOnly, h(async (req, res) => {
+  send(res)(await call('sd_demo_close', { p_ctx: ctx(req), p_reason: text(req.body?.reason, 'reason', { max: 200 }) }));
+}));
+router.post('/demo/shipments/:id/shift-time', demoOnly, h(async (req, res) => {
+  send(res)(await call('sd_demo_shift_time', {
+    p_ctx: ctx(req), p_shipment_id: req.params.id, p_minutes: int(req.body?.minutes, 'minutes', { min: 1 }),
+  }));
 }));
 
 router.get('/master-data', h(async (req, res) => {

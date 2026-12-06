@@ -240,6 +240,7 @@
       <select class="finput" onchange="SD.setDemo('${r}', this.value)" aria-label="Demo foydalanuvchi">${users.map((u) =>
         `<option value="${u.tg}"${state.demo[r] === u.tg ? ' selected' : ''}>${esc(u.name)}</option>`).join('')}</select>
       <span class="sd-spacer"></span>
+      ${manager && state.settings?.demo_tools ? '<button class="sd-btn sm" onclick="SD.closeDemo()">Faol demo jo\'natmalarni yopish</button>' : ''}
       ${manager ? '<button class="sd-btn sm" onclick="SD.createDemo()">375 qoplik demo jo\'natmani tayyorlash</button>' : ''}
       <span class="sd-dim sd-mono">${esc(BASE)}</span></div>`;
   }
@@ -651,7 +652,8 @@
         ${eff === 'in_transit' && !sess ? `<button class="sd-btn primary" onclick="SD.arrive('${x.id}')">Transport keldi</button>` : ''}
         ${sess && sess.status === 'arrived' && x.status !== 'exception' ? `<button class="sd-btn primary" onclick="SD.unloading('${x.id}')">Tushirishni boshlash</button>` : ''}
         ${sess && sess.status === 'unloading' && x.status !== 'exception' ? `<button class="sd-btn primary" onclick="SD.verify('${x.id}', ${sess.expected_qty})">Qabulni tekshirish</button>` : ''}
-        ${pend.length && ['planned', 'dispatched', 'in_transit', 'arrived_at_crossdock', 'unloading'].includes(eff) ? `<button class="sd-btn" onclick="SD.newRun('${x.id}')">+ Kichik transport</button>` : ''}</div>`;
+        ${pend.length && ['planned', 'dispatched', 'in_transit', 'arrived_at_crossdock', 'unloading'].includes(eff) ? `<button class="sd-btn" onclick="SD.newRun('${x.id}')">+ Kichik transport</button>` : ''}
+        ${sess && !done && state.settings?.demo_tools && isDemo(s.notes) ? '<button class="sd-btn" title="Faqat demo: taymerni oldinga suradi" onclick="SD.shiftTime()">Simulyatsiya: vaqtni surish</button>' : ''}</div>`;
 
       return panel(`${x.seq}. ${esc(x.city)} · ${esc(x.crossdock?.name)}`, `
         <div class="sd-grid" style="gap:18px"><div>
@@ -805,6 +807,15 @@
     if (!veh(DEMO_PLAN.linehaul)) missing.push(DEMO_PLAN.linehaul);
     if (missing.length) { toast(`Demo ma'lumotlari topilmadi: ${missing.slice(0, 3).join(', ')}`, 'danger'); return; }
 
+    // Oldingi faol demo jo'natmalar transportlarni band qiladi: demo vositalari yoqiq bo'lsa avval yopamiz
+    const tools = Boolean(state.settings?.demo_tools);
+    let activeDemos = [];
+    if (tools) {
+      try {
+        activeDemos = (await api('GET', '/shipments')).filter((x) => isDemo(x.notes) && !['delivered', 'cancelled'].includes(x.status));
+      } catch (e) { toast(e.message, 'danger'); return; }
+    }
+
     openForm({
       title: 'Demo jo\'natmani tayyorlash', submit: 'Tayyorlash',
       fields: [{ type: 'info', html: `Test ma'lumotlari bilan quyidagilar yaratiladi (jo'natma <b>DEMO</b> deb belgilanadi):
@@ -813,7 +824,8 @@
           <li>Samarqand <b>150</b> (4 do'kon) va Qarshi <b>225</b> (4 do'kon)</li>
           <li>Katta transport <b>${DEMO_PLAN.linehaul}</b>, reja tasdiqlanadi</li>
           <li>4 ta kichik transport reysi: ${DEMO_PLAN.destinations.flatMap((x) => x.runs.map((r) => r.plate)).join(', ')}</li></ul>
-        <div style="margin-top:8px">Keyingi bosqichlar (zavodda yuklash, cross-docking, do'konga topshirish) tugmalar orqali qo'lda bajariladi.</div>` }],
+        <div style="margin-top:8px">Keyingi bosqichlar (zavodda yuklash, cross-docking, do'konga topshirish) tugmalar orqali qo'lda bajariladi.</div>
+        ${activeDemos.length ? `<div class="sd-note warn" style="margin-top:10px">${activeDemos.length} ta faol demo jo'natma (${activeDemos.map((x) => esc(x.shipment_no)).join(', ')}) avval yopiladi — ular transportlarni band qilib turibdi.</div>` : ''}` }],
       // Ikki marta bosilsa ham demo bir marta yaratiladi
       onSubmit: async () => {
         if (state.demoRunning) return;
@@ -823,6 +835,7 @@
     });
 
     async function runDemo() {
+        if (activeDemos.length) await api('POST', '/demo/close', { reason: 'Yangi demo boshlandi' });
         const created = await api('POST', '/shipments', {
           product_id: product.id, origin_location_id: plant.id, total_qty: 375, notes: DEMO_NOTE,
           destinations: DEMO_PLAN.destinations.map((x) => ({ city: x.city, crossdock_location_id: loc('cross_dock', (l) => l.city === x.city).id, planned_qty: x.qty })),
@@ -834,7 +847,7 @@
           // Yarim tayyor demo qolmasin: jo'natmani sababi bilan bekor qilamiz (audit'da qoladi)
           await api('POST', `/shipments/${id}/status`, { action: 'cancelled', reason: `Demo tayyorlanmadi: ${e.message}` }).catch(() => {});
           reload();
-          throw new Error(`${e.message}. Demo jo'natma bekor qilindi. Avvalgi demo jo'natmani yakunlang yoki demo bazani qayta tiklang (docs/smart-distribution.md).`);
+          throw new Error(`${e.message}. Demo jo'natma bekor qilindi. ${tools ? '«Faol demo jo\'natmalarni yopish» tugmasini bosing yoki' : 'Avvalgi demo jo\'natmani yakunlang yoki'} demo bazani qayta tiklang (docs/smart-distribution.md).`);
         }
         toast(`${created.shipment.shipment_no}: demo jo'natma tayyor`, 'success');
         state.view = { mode: 'detail', id, tab: 'overview' };
@@ -1131,6 +1144,30 @@
     jump(id) { document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
     setDemo(r, tg) { state.demo[r] = Number(tg); delete state.tokens[r]; state.master = null; state.view = { mode: 'dash', id: null, tab: 'overview' }; reload(); },
     settings: settingsForm,
+    closeDemo() {
+      openForm({
+        title: 'Faol demo jo\'natmalarni yopish', submit: 'Yopish', danger: true,
+        fields: [{ type: 'info', html: 'Faqat <b>DEMO</b> belgili, yakunlanmagan jo\'natmalar bekor qilinadi: reyslar va ochiq cross-docking yopiladi, transportlar bo\'shaydi. Tarix va audit saqlanadi. Boshqa jo\'natmalarga ta\'sir qilmaydi.' }],
+        onSubmit: async () => {
+          const r = await api('POST', '/demo/close', { reason: 'Demo qo\'lda yopildi' });
+          toast(r.closed.length ? `Yopildi: ${r.closed.join(', ')}` : 'Faol demo jo\'natma yo\'q', 'success');
+          state.view = { mode: 'dash', id: null, tab: 'overview' };
+          reload();
+        },
+      });
+    },
+    shiftTime() {
+      openForm({
+        title: 'Simulyatsiya: cross-docking vaqtini surish', submit: 'Surish',
+        fields: [{ type: 'info', html: 'Faqat demo uchun: ochiq cross-docking jarayonlari xuddi shuncha daqiqa oldin boshlangandek hisoblanadi. Audit\'ga «simulyatsiya» deb yoziladi. Production\'da bu tugma yo\'q.' },
+          { name: 'minutes', label: 'Necha daqiqa', type: 'number', min: 1, max: 240, value: 60, required: true }],
+        onSubmit: async (v) => {
+          await api('POST', `/demo/shipments/${sid()}/shift-time`, v);
+          toast(`Vaqt ${v.minutes} daqiqaga surildi (simulyatsiya)`, 'warn');
+          reload();
+        },
+      });
+    },
     newShipment, createDemo, editDestinations, editStoreOrders, assignLinehaul, plan, dispatch, depart, statusAction,
     arrive, unloading, verify, newRun, cancelRun, loadRun, runDepart, deliver, adjustOrder, audit, quick,
     taskDepart, taskArrive,

@@ -572,4 +572,62 @@ test('Smart Distribution demo senariy', { skip: SKIP }, async (t) => {
     b = expect(await disp.get('/crossdock/board'), 200);
     assert.strictEqual(row(b).target_minutes, 120);
   });
+
+  await t.test('16. Demo vositalari: faqat yoqilganda, faqat DEMO jo\'natmalar, transportlar bo\'shaydi', async () => {
+    delete process.env.SD_DEMO_TOOLS;
+    expect(await disp.post('/demo/close'), 404);
+    assert.strictEqual(expect(await disp.get('/settings'), 200).demo_tools, false);
+    process.env.SD_DEMO_TOOLS = 'true';
+    t.after(() => { delete process.env.SD_DEMO_TOOLS; });
+    assert.strictEqual(expect(await disp.get('/settings'), 200).demo_tools, true);
+
+    // Yarim yo'lda qolgan demo: cross-dockda turibdi, kichik transport rejada
+    const demo = expect(await disp.post('/shipments', {
+      product_id: PRODUCT, origin_location_id: L(1), total_qty: 10, notes: 'DEMO: test',
+      destinations: [{ crossdock_location_id: L(2), planned_qty: 10 }] }), 201);
+    const dd = demo.destinations[0];
+    expect(await disp.put(`/destinations/${dd.id}/store-orders`, { orders: [{ shop_location_id: L(13), qty: 10 }] }), 200);
+    expect(await disp.post(`/shipments/${demo.shipment.id}/linehaul`, { vehicle_id: V(4) }), 200);
+    expect(await disp.post(`/shipments/${demo.shipment.id}/plan`), 200);
+    let det = expect(await disp.get(`/shipments/${demo.shipment.id}`), 200);
+    expect(await disp.post(`/destinations/${dd.id}/runs`, { vehicle_id: V(3), store_order_ids: [det.destinations[0].store_orders[0].id] }), 201);
+    expect(await disp.post(`/shipments/${demo.shipment.id}/dispatch`, { loaded_qty: 10 }), 200);
+    expect(await disp.post(`/shipments/${demo.shipment.id}/depart`), 200);
+    expect(await disp.post(`/destinations/${dd.id}/arrive`), 200);
+
+    // Vaqtni surish: faqat DEMO, 1–240 daqiqa, faqat o'z kompaniyasi
+    const nonDemo = (await db.pool.query(`SELECT id FROM sd_shipments WHERE notes IS NULL AND status NOT IN ('delivered','cancelled') LIMIT 1`)).rows[0].id;
+    expect(await disp.post(`/demo/shipments/${nonDemo}/shift-time`, { minutes: 60 }), 403);
+    expect(await disp.post(`/demo/shipments/${demo.shipment.id}/shift-time`, { minutes: 500 }), 400);
+    expect(await api('outsider').post(`/demo/shipments/${demo.shipment.id}/shift-time`, { minutes: 60 }), 404);
+    det = expect(await disp.post(`/demo/shipments/${demo.shipment.id}/shift-time`, { minutes: 100 }), 200);
+    assert.ok(det.destinations[0].session.elapsed_minutes >= 100);
+
+    // Yangi jo'natmaga shu transportlar band
+    const other = expect(await disp.post('/shipments', {
+      product_id: PRODUCT, origin_location_id: L(1), total_qty: 10,
+      destinations: [{ crossdock_location_id: L(3), planned_qty: 10 }] }), 201);
+    expect(await disp.post(`/shipments/${other.shipment.id}/linehaul`, { vehicle_id: V(3) }), 409);
+
+    // Yopish: haydovchi mumkin emas; boshqa kompaniya demosiga ta'sir qilmaydi
+    expect(await api('vanDriver').post('/demo/close'), 403);
+    assert.deepStrictEqual(expect(await api('outsider').post('/demo/close'), 200).closed, []);
+    const activeBefore = (await db.pool.query(`SELECT id, status FROM sd_shipments WHERE notes IS NULL AND status NOT IN ('delivered','cancelled')`)).rows;
+    const res = expect(await disp.post('/demo/close', { reason: 'Hackathon: qayta boshlash' }), 200);
+    assert.deepStrictEqual(res.closed, [demo.shipment.shipment_no]);
+    det = expect(await disp.get(`/shipments/${demo.shipment.id}`), 200);
+    assert.strictEqual(det.shipment.status, 'cancelled');
+    assert.ok(det.destinations[0].runs.every((r) => r.status === 'cancelled'));
+    assert.ok(det.destinations[0].session.completed_at);
+    assert.ok(!expect(await disp.get('/crossdock/board'), 200).some((b) => b.shipment_id === demo.shipment.id));
+    // DEMO bo'lmagan jo'natmalar o'zgarmadi
+    const activeAfter = (await db.pool.query(`SELECT id, status FROM sd_shipments WHERE notes IS NULL AND status NOT IN ('delivered','cancelled')`)).rows;
+    assert.deepStrictEqual(activeAfter, activeBefore);
+    // Transportlar bo'shadi
+    expect(await disp.post(`/shipments/${other.shipment.id}/linehaul`, { vehicle_id: V(3) }), 200);
+    // Takroriy yopish: hech narsa qolmagan
+    assert.deepStrictEqual(expect(await disp.post('/demo/close'), 200).closed, []);
+    const audit = (await db.pool.query(`SELECT action FROM audit_logs WHERE action LIKE 'sd.demo.%' ORDER BY id`)).rows.map((r) => r.action);
+    assert.deepStrictEqual(audit, ['sd.demo.time_shift', 'sd.demo.close']);
+  });
 });

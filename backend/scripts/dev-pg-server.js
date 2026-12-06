@@ -14,6 +14,8 @@ const { Pool } = require('pg');
 
 // Lokal demo server: NODE_ENV berilmasa development deb olinadi; production'da ishlamaydi
 process.env.NODE_ENV = process.env.NODE_ENV || 'development';
+// Lokal demo serverda demo vositalari standart yoqiq (o'chirish: SD_DEMO_TOOLS=false)
+process.env.SD_DEMO_TOOLS = process.env.SD_DEMO_TOOLS || 'true';
 if (process.env.NODE_ENV === 'production') {
   console.error('dev-pg-server production uchun emas');
   process.exit(1);
