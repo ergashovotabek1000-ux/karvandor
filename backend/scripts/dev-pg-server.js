@@ -12,10 +12,16 @@ const express = require('express');
 const jwt     = require('jsonwebtoken');
 const { Pool } = require('pg');
 
+// Lokal demo server: NODE_ENV berilmasa development deb olinadi; production'da ishlamaydi
+process.env.NODE_ENV = process.env.NODE_ENV || 'development';
 if (process.env.NODE_ENV === 'production') {
   console.error('dev-pg-server production uchun emas');
   process.exit(1);
 }
+const env = require('../src/lib/env');
+// Supabase va bot sozlamalari bu serverda ishlatilmaydi
+env.checkEnv().warnings.filter((w) => !/SUPABASE|BOT_TOKEN/.test(w)).forEach((w) => console.warn(`⚠️  ${w}`));
+if (env.insecureDevAuthAllowed()) console.warn('⚠️  ALLOW_INSECURE_DEV_AUTH: Telegram imzosi tekshirilmaydi (faqat lokal demo)');
 for (const k of ['DATABASE_URL', 'JWT_SECRET']) {
   if (!process.env[k]) { console.error(`${k} kerak`); process.exit(1); }
 }
@@ -52,7 +58,7 @@ outer.post('/api/auth/telegram', express.json(), async (req, res) => {
     const { initData, botType } = req.body || {};
     if (!initData) return res.status(400).json({ error: 'initData kerak' });
     const botToken = { admin: process.env.ADMIN_BOT_TOKEN, driver: process.env.DRIVER_BOT_TOKEN, cargo: process.env.CARGO_BOT_TOKEN }[botType];
-    if (process.env.ALLOW_INSECURE_DEV_AUTH !== 'true' && !verifyInitData(initData, botToken)) {
+    if (!env.insecureDevAuthAllowed() && !verifyInitData(initData, botToken)) {
       return res.status(401).json({ error: "initData noto'g'ri" });
     }
     const tgUser = JSON.parse(new URLSearchParams(initData).get('user') || '{}');

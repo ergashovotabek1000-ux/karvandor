@@ -3,6 +3,13 @@
  * Barcha botlar va Mini Applar shu serverga ulanadi
  */
 require('dotenv').config({ path: require('path').join(__dirname, '../../.env') });
+// Xavfsiz bo'lmagan sozlama bilan (masalan production'da ALLOW_INSECURE_DEV_AUTH=true) ishga tushmaydi
+try {
+  require('./lib/env').assertSafeEnv();
+} catch (e) {
+  console.error(`❌ ${e.message}`);
+  process.exit(1);
+}
 const cron = require('node-cron');
 const app  = require('./app');
 

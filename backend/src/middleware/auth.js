@@ -6,6 +6,7 @@
  * Keyingi requestlarda JWT token ishlatiladi.
  */
 const crypto = require('crypto');
+const { insecureDevAuthAllowed } = require('../lib/env');
 const jwt    = require('jsonwebtoken');
 const supabase = require('../db/supabase');
 
@@ -54,9 +55,9 @@ async function telegramAuth(req, res) {
     const botToken = botTokenMap[botType];
     if (!botToken) return res.status(400).json({ error: 'Noto\'g\'ri botType' });
 
-    // Imzo har doim tekshiriladi. Faqat lokal ishlab chiqishda, aniq
-    // ALLOW_INSECURE_DEV_AUTH=true qo'yilsa va production bo'lmasa o'tkazib yuboriladi.
-    const skipCheck = process.env.ALLOW_INSECURE_DEV_AUTH === 'true' && process.env.NODE_ENV !== 'production';
+    // Imzo har doim tekshiriladi. Faqat lokal demoda: ALLOW_INSECURE_DEV_AUTH=true VA
+    // NODE_ENV aniq development/test bo'lsa o'tkazib yuboriladi (src/lib/env.js).
+    const skipCheck = insecureDevAuthAllowed();
     if (skipCheck) {
       console.log('⚠️  Dev mode: Telegram imzo tekshiruvi o\'tkazib yuborildi (ALLOW_INSECURE_DEV_AUTH)');
     } else {
