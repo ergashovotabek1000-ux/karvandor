@@ -32,9 +32,28 @@ Telegram'dan tashqarida panel yuqorisida demo foydalanuvchini tanlash mumkin
 (zavod rahbari, dispetcher, hamkor, hamkor bo'lmagan kompaniya, 5 ta haydovchi).
 `ALLOW_INSECURE_DEV_AUTH=true` faqat lokal demo uchun; production'da Telegram imzosi har doim tekshiriladi.
 
+### Ekranlar (dispetcher / zavod rahbari)
+
+- **Umumiy ko'rinish** — 7 ta ko'rsatkich (faol jo'natmalar, yo'ldagi transport, cross-docking,
+  kutilayotgan topshirish, yetkazilmoqda, yetkazildi, kechikish) va har biri uchun ish jadvali.
+  "Yuklandi", "Topshirildi", "Qabul qilindi" tugmalari shu yerning o'zida ishlaydi.
+- **Jo'natma → Pasport** — marshrut sxemasi (Navoiy → Samarqand 150 → Qarshi 225), 7 savolga javob
+  (qayerdan, qayerga/qancha, katta transport, cross-dock, kichik transportlar, do'konlar, topshirildi/qoldiq),
+  yuk balansi (har bir qop hozir qayerda) va katta transport kartasi.
+- **Cross-docking** — kelish, qabul (sifatli/shikast/yetishmadi), qayta yuklash, kichik transportlar,
+  1–3 soatlik maqsadga nisbatan taymer va kechikish ogohlantirishi.
+- **Mahalliy yetkazish** — har bir kichik transport, do'konlar navbati, har do'kon holati va qabulni tasdiqlash.
+- **Timeline** — yo'nalishlar bo'yicha bosqichlar jadvali, xronologiya, topshirish dalolatlari va audit log.
+- Har bir jo'natmada **"Keyingi qadam"** qatori navbatdagi amalni bitta tugma bilan ko'rsatadi.
+
+**Demo rejimi.** Brauzerda (Telegram'dan tashqarida) yuqorida `DEMO` belgili panel chiqadi: demo foydalanuvchini
+tanlash va "375 qoplik demo jo'natmani tayyorlash" tugmasi. Tugma oddiy API amallari orqali jo'natma, 8 ta do'kon
+buyurtmasi, katta transport, reja va 4 ta kichik transport reysini yaratadi. Bunday jo'natma `DEMO` deb belgilanadi.
+Telegram ichida demo panel ko'rinmaydi.
+
 ### Supabase bilan
 
-1. `supabase/migrations/002_*`, `003_*`, `004_*` fayllarini tartib bilan qo'llang.
+1. `supabase/migrations/002_*` … `005_*` fayllarini tartib bilan qo'llang.
 2. Demo kerak bo'lsa `supabase/seed/smart_distribution_demo.sql` ni ishga tushiring.
 3. Backend: `npm run dev:backend` (`/api/v1/distribution` avtomatik ulanadi).
 

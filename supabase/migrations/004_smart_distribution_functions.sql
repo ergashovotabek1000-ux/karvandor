@@ -392,7 +392,8 @@ CREATE OR REPLACE FUNCTION sd_list_shipments(p_ctx JSONB, p_limit INT DEFAULT 50
     SELECT jsonb_build_object(
       'id', s.id, 'shipment_no', s.shipment_no, 'status', s.status, 'status_reason', s.status_reason,
       'total_qty', s.total_qty, 'unit', p.unit, 'product_name', p.name, 'origin_city', o.city,
-      'created_at', s.created_at, 'vehicle', sd_vehicle_json(s.vehicle_id),
+      'created_at', s.created_at, 'vehicle', sd_vehicle_json(s.vehicle_id), 'notes', s.notes,
+      'delivered_qty', (SELECT COALESCE(SUM(o2.delivered_qty), 0) FROM sd_store_orders o2 WHERE o2.shipment_id = s.id),
       'is_balanced', (sd_allocation(s.id)->>'is_balanced')::BOOLEAN,
       'destinations', (SELECT jsonb_agg(jsonb_build_object('city', d.city, 'planned_qty', d.planned_qty, 'status', d.status) ORDER BY d.seq)
                        FROM sd_destinations d WHERE d.shipment_id = s.id),

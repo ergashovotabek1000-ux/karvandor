@@ -79,6 +79,7 @@ BEGIN
   -- Yetkazilayotgan do'kon buyurtmalari (transportda)
   SELECT COALESCE(jsonb_agg(x ORDER BY x->>'shipment_no', (x->>'run_no')::INT, (x->>'seq')::INT), '[]') INTO v_progress FROM (
     SELECT jsonb_build_object('shipment_id', s.id, 'shipment_no', s.shipment_no, 'city', d.city, 'shop', l.name,
+      'store_order_id', o.id, 'run_id', r.id,
       'qty', o.qty, 'seq', o.run_seq, 'run_no', r.run_no, 'run_status', r.status,
       'plate', (SELECT plate_number FROM vehicles WHERE id = r.vehicle_id)) AS x
     FROM sd_store_orders o JOIN sd_delivery_runs r ON r.id = o.delivery_run_id
