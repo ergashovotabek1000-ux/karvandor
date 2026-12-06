@@ -58,6 +58,11 @@ const h = (fn) => (req, res, next) => {
 };
 const send = (res, status = 200) => (data) => res.status(status).json(data);
 
+// ── Operatsion dashboard ──────────────────────
+router.get('/dashboard', h(async (req, res) => {
+  send(res)(await call('sd_dashboard', { p_ctx: ctx(req) }));
+}));
+
 // ── Ma'lumotnomalar ───────────────────────────
 router.get('/master-data', h(async (req, res) => {
   send(res)(await call('sd_master_data', { p_ctx: ctx(req) }));

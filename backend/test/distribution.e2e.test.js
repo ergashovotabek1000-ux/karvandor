@@ -196,6 +196,19 @@ test('Smart Distribution demo senariy', { skip: SKIP }, async (t) => {
     expect(await api('truckDriver').post(`/shipments/${id}/depart`), 409);
     await refresh();
     assert.strictEqual(shipment.shipment.status, 'in_transit');
+
+    // Dashboard: fura yo'lda, 4 reys yuklashni kutmoqda (hali cross-dockda qabul yo'q)
+    const dash = expect(await disp.get('/dashboard'), 200);
+    assert.strictEqual(dash.kpis.active_shipments, 1);
+    assert.strictEqual(dash.kpis.vehicles_on_route, 1);
+    assert.strictEqual(dash.vehicles_on_route[0].kind, 'linehaul');
+    assert.strictEqual(dash.vehicles_on_route[0].route, 'Navoiy → Samarqand → Qarshi');
+    assert.strictEqual(dash.vehicles_on_route[0].next_stop, 'Samarqand');
+    assert.strictEqual(dash.vehicles_on_route[0].qty, 375);
+    assert.strictEqual(dash.kpis.pending_transfers, 4);
+    assert.ok(dash.pending_transfers.every((p) => p.kind === 'crossdock_to_vehicle' && p.ready === false));
+    expect(await api('vanDriver').get('/dashboard'), 403);
+    assert.strictEqual(expect(await api('outsider').get('/dashboard'), 200).kpis.active_shipments, 0);
   });
 
   await t.test('6. Hamkor faqat o\'ziga biriktirilgan topshiriqlarni ko\'radi', async () => {
@@ -273,6 +286,13 @@ test('Smart Distribution demo senariy', { skip: SKIP }, async (t) => {
     assert.ok(res.warnings[0].includes('navbati'));
     res = expect(await api('partner').post(`/store-orders/${stops2[0].id}/deliver`, { delivered_qty: 45, received_by: 'Farrux' }), 200);
     assert.strictEqual(res.remaining_qty, 0);
+
+    const mid = expect(await disp.get('/dashboard'), 200);
+    assert.strictEqual(mid.kpis.vehicles_on_route, 1);                 // reyslar tugadi, fura Qarshiga
+    assert.strictEqual(mid.kpis.deliveries_in_progress, 0);
+    assert.strictEqual(mid.kpis.completed_deliveries, 4);
+    assert.strictEqual(mid.kpis.completed_qty, 150);
+    assert.strictEqual(mid.vehicles_on_route.find((v) => v.kind === 'linehaul').qty, 225);
 
     await refresh();
     assert.strictEqual(sam.status, 'delivered');
@@ -386,6 +406,10 @@ test('Smart Distribution demo senariy', { skip: SKIP }, async (t) => {
     board = expect(await disp.get('/crossdock/board'), 200);
     assert.strictEqual(board[0].is_overdue, true);
     assert.ok(board[0].elapsed_minutes >= 190);
+    const dash = expect(await disp.get('/dashboard'), 200);
+    assert.strictEqual(dash.kpis.delayed_operations, 1);
+    assert.strictEqual(dash.delayed[0].kind, 'crossdock_overdue');
+    assert.strictEqual(dash.kpis.completed_qty, 371);
     assert.strictEqual(await rpc.call('sd_flag_crossdock_delays', {}), 1);
     assert.strictEqual(await rpc.call('sd_flag_crossdock_delays', {}), 0);  // bir marta
     const { rows } = await db.pool.query(`SELECT * FROM notifications WHERE type = 'crossdock_delay'`);
