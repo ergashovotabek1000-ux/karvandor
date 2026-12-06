@@ -120,6 +120,23 @@
     return data;
   }
 
+  // ── Ma'lumotnoma (transport, joylar, mahsulotlar) ────────────
+  // Sahifa ochilganda bir marta yuklanadi; «Yangilash» bosilganda yoki transport/do'kon
+  // tanlanadigan oyna ochilishidan oldin (1 daqiqadan eski bo'lsa) qayta yuklanadi.
+  // Xato bo'lsa eski ro'yxat saqlanadi — sahifa buzilmaydi.
+  const MASTER_FORM_TTL = 60 * 1000;
+  async function loadMaster(maxAge = Infinity) {
+    if (state.master && state.masterAt && Date.now() - state.masterAt < maxAge) return state.master;
+    try {
+      state.master = await api('GET', '/master-data');
+      state.masterAt = Date.now();
+    } catch (e) {
+      if (!state.master) throw e;
+      toast(`Ma'lumotnoma yangilanmadi: ${e.message}`, 'warn');
+    }
+    return state.master;
+  }
+
   // ── Modal forma ─────────────────────────────────────────────
   function ensureModal() {
     if (document.getElementById('sdModal')) return;
@@ -258,7 +275,7 @@
   async function renderManager(el, r, silent, useCache) {
     if (!silent || !el.innerHTML) el.innerHTML = `<div class="sd">${demoBar(r)}${empty('Yuklanmoqda…')}</div>`;
     try {
-      state.master = state.master || (await api('GET', '/master-data'));
+      await loadMaster();
       let body;
       if (state.view.mode === 'detail') body = await detailView(useCache);
       else {
@@ -703,7 +720,8 @@
   const sid = () => state.view.id;
   const dest = (id) => state.cache.destinations.find((x) => x.id === id);
 
-  function newShipment() {
+  async function newShipment() {
+    if (!(await loadMaster(MASTER_FORM_TTL))) return;
     const m = state.master;
     if (!m) return;
     const plants = m.locations.filter((l) => l.type === 'plant');
@@ -733,7 +751,9 @@
   }
 
   /** Demo: 375 qoplik jo'natmani API orqali (oddiy foydalanuvchi bosadigan amallar bilan) tayyorlaydi. */
-  function createDemo() {
+  async function createDemo() {
+    if (state.demoRunning) return;
+    if (!(await loadMaster(MASTER_FORM_TTL))) return;
     const m = state.master;
     if (!m) return;
     const loc = (type, pred) => m.locations.find((l) => l.type === type && pred(l));
@@ -759,7 +779,15 @@
           <li>Katta transport <b>${DEMO_PLAN.linehaul}</b>, reja tasdiqlanadi</li>
           <li>4 ta kichik transport reysi: ${DEMO_PLAN.destinations.flatMap((x) => x.runs.map((r) => r.plate)).join(', ')}</li></ul>
         <div style="margin-top:8px">Keyingi bosqichlar (zavodda yuklash, cross-docking, do'konga topshirish) tugmalar orqali qo'lda bajariladi.</div>` }],
+      // Ikki marta bosilsa ham demo bir marta yaratiladi
       onSubmit: async () => {
+        if (state.demoRunning) return;
+        state.demoRunning = true;
+        try { await runDemo(); } finally { state.demoRunning = false; }
+      },
+    });
+
+    async function runDemo() {
         const created = await api('POST', '/shipments', {
           product_id: product.id, origin_location_id: plant.id, total_qty: 375, notes: DEMO_NOTE,
           destinations: DEMO_PLAN.destinations.map((x) => ({ city: x.city, crossdock_location_id: loc('cross_dock', (l) => l.city === x.city).id, planned_qty: x.qty })),
@@ -776,8 +804,7 @@
         toast(`${created.shipment.shipment_no}: demo jo'natma tayyor`, 'success');
         state.view = { mode: 'detail', id, tab: 'overview' };
         reload();
-      },
-    });
+    }
 
     async function buildDemo(id) {
         let detail = await api('GET', `/shipments/${id}`);
@@ -799,7 +826,8 @@
     }
   }
 
-  function editDestinations() {
+  async function editDestinations() {
+    if (!(await loadMaster(MASTER_FORM_TTL))) return;
     const docks = state.master.locations.filter((l) => l.type === 'cross_dock');
     const cur = state.cache.destinations;
     openForm({
@@ -820,7 +848,8 @@
     });
   }
 
-  function editStoreOrders(destId) {
+  async function editStoreOrders(destId) {
+    if (!(await loadMaster(MASTER_FORM_TTL))) return;
     const x = dest(destId);
     const shops = state.master.locations.filter((l) => l.type === 'shop' && l.city === x.city);
     openForm({
@@ -838,7 +867,8 @@
     });
   }
 
-  function assignLinehaul() {
+  async function assignLinehaul() {
+    if (!(await loadMaster(MASTER_FORM_TTL))) return;
     const kg = Number(state.cache.shipment.total_weight_kg);
     openForm({
       title: 'Katta transportni biriktirish', submit: 'Biriktirish',
@@ -903,7 +933,8 @@
     });
   }
 
-  function newRun(destId) {
+  async function newRun(destId) {
+    if (!(await loadMaster(MASTER_FORM_TTL))) return;
     const x = dest(destId);
     const unitKg = Number(state.cache.shipment.product?.unit_weight_kg || 0);
     const pending = x.store_orders.filter((o) => o.status === 'pending');
@@ -1049,7 +1080,7 @@
 
   window.SD = {
     onPage(pid) { if (PAGES[pid]) reload(); },
-    reload: () => reload(),
+    reload: () => { state.masterAt = 0; return reload(); }, // «Yangilash» ma'lumotnomani ham yangilaydi
     go(mode) { state.view = { mode, id: null, tab: 'overview' }; reload(); },
     open(id, tab) { state.view = { mode: 'detail', id, tab: tab || 'overview' }; reload(); },
     tab(t) { // tab almashganda qayta so'rov yubormaymiz: ma'lumot keshdan chiziladi
