@@ -64,6 +64,18 @@ router.get('/dashboard', h(async (req, res) => {
 }));
 
 // ── Ma'lumotnomalar ───────────────────────────
+// Kompaniya sozlamalari: cross-docking maqsadli vaqti va ogohlantirish chegarasi
+router.get('/settings', h(async (req, res) => {
+  send(res)(await call('sd_settings_get', { p_ctx: ctx(req) }));
+}));
+router.put('/settings', h(async (req, res) => {
+  const b = req.body || {};
+  send(res)(await call('sd_settings_set', { p_ctx: ctx(req), p_data: {
+    crossdock_target_minutes: int(b.crossdock_target_minutes, 'crossdock_target_minutes', { min: 1, optional: true }),
+    crossdock_warn_minutes: int(b.crossdock_warn_minutes, 'crossdock_warn_minutes', { min: 1, optional: true }),
+  } }));
+}));
+
 router.get('/master-data', h(async (req, res) => {
   send(res)(await call('sd_master_data', { p_ctx: ctx(req) }));
 }));
@@ -202,7 +214,8 @@ router.post('/shipments/:id/status', h(async (req, res) => {
 router.post('/destinations/:id/arrive', h(async (req, res) => {
   send(res)(await call('sd_crossdock_arrive', {
     p_ctx: ctx(req), p_destination_id: req.params.id,
-    p_target_minutes: int(req.body?.target_minutes, 'target_minutes', { min: 15, optional: true }) || 180,
+    // berilmasa kompaniya sozlamasi ishlatiladi; oraliq (60–180) bazada tekshiriladi
+    p_target_minutes: int(req.body?.target_minutes, 'target_minutes', { min: 1, optional: true }),
   }));
 }));
 

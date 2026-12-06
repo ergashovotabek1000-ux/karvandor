@@ -523,4 +523,53 @@ test('Smart Distribution demo senariy', { skip: SKIP }, async (t) => {
     const res = expect(await disp.post(`/destinations/${d4.id}/runs`, { vehicle_id: V(4), store_order_ids: [det.destinations[0].store_orders[0].id] }), 400);
     assert.match(res.error, /Sig'im yetarli emas: 7500 kg/);
   });
+
+  await t.test('15. Cross-docking sozlamasi: maqsad 1–3 soat, ogohlantirish chegarasi', async () => {
+    const dir = api('director');
+    let st = expect(await disp.get('/settings'), 200);
+    assert.strictEqual(st.crossdock_target_minutes, 180);
+    assert.strictEqual(st.crossdock_warn_minutes, 120);
+    expect(await disp.put('/settings', { crossdock_target_minutes: 120 }), 403);               // faqat rahbar
+    expect(await api('vanDriver').get('/settings'), 403);
+    expect(await dir.put('/settings', { crossdock_target_minutes: 200 }), 400);               // 3 soatdan ko'p
+    expect(await dir.put('/settings', { crossdock_target_minutes: 45 }), 400);                // 1 soatdan kam
+    expect(await dir.put('/settings', { crossdock_target_minutes: 120, crossdock_warn_minutes: 120 }), 400); // chegara < maqsad
+    st = expect(await dir.put('/settings', { crossdock_target_minutes: 120, crossdock_warn_minutes: 90 }), 200);
+    assert.strictEqual(st.crossdock_target_minutes, 120);
+    // boshqa kompaniya sozlamasi o'zgarmaydi
+    assert.strictEqual(expect(await api('outsider').get('/settings'), 200).crossdock_target_minutes, 180);
+    const audit = await db.pool.query(`SELECT data FROM audit_logs WHERE action = 'sd.settings.update'`);
+    assert.strictEqual(audit.rows.length, 1);
+    assert.strictEqual(audit.rows[0].data.new.crossdock_target_minutes, 120);
+
+    // Yangi jo'natma: kelishda maqsad berilmasa sozlama ishlatiladi
+    const s5 = expect(await disp.post('/shipments', {
+      product_id: PRODUCT, origin_location_id: L(1), total_qty: 10,
+      destinations: [{ crossdock_location_id: L(3), planned_qty: 10 }] }), 201);
+    const d5 = s5.destinations[0];
+    expect(await disp.put(`/destinations/${d5.id}/store-orders`, { orders: [{ shop_location_id: L(24), qty: 10 }] }), 200);
+    expect(await disp.post(`/shipments/${s5.shipment.id}/linehaul`, { vehicle_id: V(5) }), 200);
+    expect(await disp.post(`/shipments/${s5.shipment.id}/plan`), 200);
+    expect(await disp.post(`/shipments/${s5.shipment.id}/dispatch`, { loaded_qty: 10 }), 200);
+    expect(await disp.post(`/shipments/${s5.shipment.id}/depart`), 200);
+    expect(await disp.post(`/destinations/${d5.id}/arrive`, { target_minutes: 30 }), 400);    // 1 soatdan kam
+    expect(await disp.post(`/destinations/${d5.id}/arrive`, { target_minutes: 240 }), 400);   // 3 soatdan ko'p
+    const det = expect(await disp.post(`/destinations/${d5.id}/arrive`), 200);
+    assert.strictEqual(det.destinations[0].session.target_minutes, 120);
+    assert.strictEqual(det.destinations[0].session.warn_minutes, 90);
+    const row = (b) => b.find((x) => x.destination_id === d5.id);
+    let b = expect(await disp.get('/crossdock/board'), 200);
+    assert.deepStrictEqual([row(b).is_warning, row(b).is_overdue], [false, false]);
+    const shift = (m) => db.pool.query(`UPDATE sd_crossdock_sessions SET arrived_at = NOW() - make_interval(mins => $2) WHERE destination_id = $1`, [d5.id, m]);
+    await shift(95);
+    b = expect(await disp.get('/crossdock/board'), 200);
+    assert.deepStrictEqual([row(b).is_warning, row(b).is_overdue, row(b).elapsed_minutes], [true, false, 95]);
+    await shift(125);
+    b = expect(await disp.get('/crossdock/board'), 200);
+    assert.deepStrictEqual([row(b).is_warning, row(b).is_overdue], [false, true]);
+    // eski sessiya qiymatlari keyingi sozlama o'zgarishidan ta'sirlanmaydi
+    expect(await dir.put('/settings', { crossdock_target_minutes: 180, crossdock_warn_minutes: 120 }), 200);
+    b = expect(await disp.get('/crossdock/board'), 200);
+    assert.strictEqual(row(b).target_minutes, 120);
+  });
 });

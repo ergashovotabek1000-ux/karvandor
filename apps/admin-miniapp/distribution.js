@@ -128,7 +128,8 @@
   async function loadMaster(maxAge = Infinity) {
     if (state.master && state.masterAt && Date.now() - state.masterAt < maxAge) return state.master;
     try {
-      state.master = await api('GET', '/master-data');
+      [state.master, state.settings] = await Promise.all([api('GET', '/master-data'),
+        api('GET', '/settings').catch(() => state.settings || null)]);
       state.masterAt = Date.now();
     } catch (e) {
       if (!state.master) throw e;
@@ -251,15 +252,18 @@
     ? `<div class="sd-scroll"><table class="sd-table"><thead><tr>${head.map((h) => (h.startsWith('#') ? `<th class="num">${h.slice(1)}</th>` : `<th>${h}</th>`)).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`
     : empty(emptyText));
 
-  function timer(minutes, target, done) {
+  const warnOf = (x) => x.warn_minutes ?? Math.floor((x.target_minutes * 2) / 3); // eski sessiyalar uchun
+  const hm = (m) => (m % 60 ? dur(m) : `${m / 60} soat`);
+  function timer(minutes, target, done, warn) {
     const scale = Math.max(240, target + 60);
     const pct = Math.min(100, (minutes / scale) * 100);
-    const cls = minutes > target ? 'bad' : minutes > target * 0.8 ? 'warn' : '';
+    const cls = minutes > target ? 'bad' : minutes > warn ? 'warn' : '';
     return `<div class="sd-timer">
       <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px">
         <span class="now">${dur(minutes)}</span>
-        <span class="sd-dim">${done ? 'jami davomiylik' : 'kelganidan beri'} · maqsad 1–${Math.round(target / 60)} soat</span></div>
-      <div class="bar"><div class="zone" style="left:${(60 / scale) * 100}%;width:${((target - 60) / scale) * 100}%"></div><div class="fill ${cls}" style="width:${pct}%"></div></div>
+        <span class="sd-dim">${done ? 'jami davomiylik' : 'kelganidan beri'} · ogohlantirish ${hm(warn)} · maqsad ${hm(target)}</span></div>
+      <div class="bar"><div class="zone" style="left:${(60 / scale) * 100}%;width:${((target - 60) / scale) * 100}%"></div><div class="fill ${cls}" style="width:${pct}%"></div>
+        <div class="mark" title="ogohlantirish" style="left:${(warn / scale) * 100}%"></div></div>
       <div class="ticks"><span>0</span><span>1 s</span><span>2 s</span><span>3 s</span><span>${Math.round(scale / 60)} s</span></div></div>`;
   }
 
@@ -333,7 +337,7 @@
         <td class="sd-b">${esc(x.next_stop || '—')}</td><td class="num">${n(x.qty)}</td><td class="sd-n">${fmtClock(x.since)}</td></tr>`),
       'Hozir yo\'lda transport yo\'q'), { id: 'sdOnRoute', flush: true, meta: `${dash.vehicles_on_route.length} ta` });
 
-    const docks = panel('Cross-docking jarayonlari', docksTable(dash.crossdock), { id: 'sdDocks', flush: true, meta: 'maqsad: 1–3 soat' });
+    const docks = panel('Cross-docking jarayonlari', docksTable(dash.crossdock), { id: 'sdDocks', flush: true, meta: settingsMeta() });
 
     const pending = panel('Kutilayotgan topshirishlar', table(['Topshirish', 'Transport', '#Miqdor', ''],
       dash.pending_transfers.map((x) => `<tr>
@@ -361,14 +365,41 @@
     return kpis + delayed + `<div class="sd-grid"><div>${onRoute}${docks}</div><div>${pending}${progress}</div></div>` + ships;
   }
 
+  const settingsMeta = () => {
+    const c = state.settings;
+    return c ? `maqsad ${hm(c.crossdock_target_minutes)} · ogohlantirish ${hm(c.crossdock_warn_minutes)}` : 'maqsad: 1–3 soat';
+  };
+
+  /** Cross-docking sozlamasi: hamma ko'radi, faqat rahbar saqlay oladi (server tekshiradi). */
+  function settingsForm() {
+    const c = state.settings || { crossdock_target_minutes: 180, crossdock_warn_minutes: 120 };
+    const director = currentRole() === 'director';
+    openForm({
+      title: 'Cross-docking sozlamalari', submit: director ? 'Saqlash' : 'Yopish',
+      fields: [
+        { type: 'info', html: `Maqsadli vaqt 1–3 soat (60–180 daqiqa). Ogohlantirish chegarasidan o'tgan jarayon sariq, maqsaddan oshgani qizil bo'ladi va dispetcherga xabar yuboriladi.
+          Yangi qiymat keyingi kelishlardan boshlab qo'llanadi.${director ? '' : '<br><b>Faqat kompaniya rahbari o\'zgartira oladi.</b>'}` },
+        { name: 'crossdock_target_minutes', label: 'Maqsadli vaqt (daqiqa)', type: 'number', min: 60, max: 180, value: c.crossdock_target_minutes, required: true },
+        { name: 'crossdock_warn_minutes', label: 'Ogohlantirish chegarasi (daqiqa)', type: 'number', min: 15, value: c.crossdock_warn_minutes, required: true },
+      ],
+      onSubmit: async (v) => {
+        if (!director) return;
+        state.settings = await api('PUT', '/settings', v);
+        toast('Sozlamalar saqlandi', 'success');
+        reload();
+      },
+    });
+  }
+
   function docksTable(list) {
     return table(['Jo\'natma / hub', 'Holat', '#Kutilgan', '#Qabul', '#Topshirildi', '#Qoldiq', 'Vaqt'],
       list.map((b) => `<tr class="click" onclick="SD.open('${b.shipment_id}','crossdock')">
         <td><div class="sd-b">${esc(b.city)}</div><div class="sd-dim">${esc(b.crossdock)} · <span class="sd-mono">${esc(b.shipment_no)}</span></div></td>
         <td>${st(SESSION_STATUS, b.status)}</td>
         <td class="num">${n(b.expected_qty)}</td><td class="num">${n(b.received_qty)}</td><td class="num">${n(b.transferred_qty)}</td><td class="num sd-b">${n(b.remaining_qty)}</td>
-        <td style="min-width:120px"><span class="sd-n" style="${b.is_overdue ? 'color:var(--sd-bad);font-weight:700' : ''}">${dur(b.elapsed_minutes)}</span>
-          <div class="sd-prog" style="margin-top:4px"><i style="width:${Math.min(100, (b.elapsed_minutes / b.target_minutes) * 100)}%;${b.is_overdue ? 'background:var(--sd-bad)' : ''}"></i></div></td></tr>`),
+        <td style="min-width:120px"><span class="sd-n" style="${b.is_overdue ? 'color:var(--sd-bad);font-weight:700' : b.is_warning ? 'color:var(--sd-warn);font-weight:700' : ''}">${dur(b.elapsed_minutes)}</span>
+          <span class="sd-dim"> / ${hm(b.target_minutes)}</span>
+          <div class="sd-prog" style="margin-top:4px"><i style="width:${Math.min(100, (b.elapsed_minutes / b.target_minutes) * 100)}%;${b.is_overdue ? 'background:var(--sd-bad)' : b.is_warning ? 'background:var(--sd-warn)' : ''}"></i></div></td></tr>`),
       'Hozir cross-docking jarayoni yo\'q');
   }
 
@@ -394,8 +425,11 @@
 
   function docksView(dash) {
     const over = dash.crossdock.filter((b) => b.is_overdue);
+    const near = dash.crossdock.filter((b) => b.is_warning);
     return (over.length ? `<div class="sd-note bad">${over.length} ta cross-docking jarayoni maqsadli vaqtdan oshdi. Dispetcher aralashuvi kerak.</div>` : '')
-      + panel('Faol cross-docking jarayonlari', docksTable(dash.crossdock), { flush: true, meta: 'qatorni bosing — boshqaruv ochiladi' })
+      + (near.length ? `<div class="sd-note warn">${near.length} ta jarayon ogohlantirish chegarasidan o'tdi — maqsadli vaqt yaqinlashmoqda.</div>` : '')
+      + panel('Faol cross-docking jarayonlari', docksTable(dash.crossdock), { flush: true, meta: `${settingsMeta()} · qatorni bosing — boshqaruv ochiladi`,
+        actions: '<button class="sd-btn sm" onclick="SD.settings()">Sozlamalar</button>' })
       + panel('Cross-dockka yaqinlashayotgan transport', table(['Transport', 'Marshrut', 'Keyingi hub', '#Yuk'],
         dash.vehicles_on_route.filter((x) => x.kind === 'linehaul').map((x) => `<tr class="click" onclick="SD.open('${x.shipment_id}','crossdock')">
           <td>${plate(x.vehicle)}</td><td>${esc(x.route)}</td><td class="sd-b">${esc(x.next_stop)}</td><td class="num">${n(x.qty)}</td></tr>`),
@@ -622,11 +656,12 @@
       return panel(`${x.seq}. ${esc(x.city)} · ${esc(x.crossdock?.name)}`, `
         <div class="sd-grid" style="gap:18px"><div>
           ${arrival}${nums}
+          ${sess && !done && !late && elapsed > warnOf(sess) ? `<div class="sd-note warn">Ogohlantirish: cross-docking ${dur(elapsed)} davom etmoqda, maqsadgacha ${dur(sess.target_minutes - elapsed)} qoldi.</div>` : ''}
           ${late ? `<div class="sd-note bad">Cross-docking ${dur(elapsed)} davom etmoqda — ${Math.round(sess.target_minutes / 60)} soatlik maqsaddan oshdi. Sababini aniqlang va kichik transportlarni tezlashtiring.</div>` : ''}
           ${pend.length && sess ? `<div class="sd-note warn">${pend.length} ta do'kon buyurtmasi (${n(sum(pend, (o) => o.qty))} birlik) hali kichik transportga biriktirilmagan.</div>` : ''}
         </div><div>
           <div class="k sd-dim" style="text-transform:uppercase;font-weight:700;letter-spacing:.45px;font-size:10.5px;margin-bottom:8px">Jarayon vaqti</div>
-          ${sess ? timer(elapsed, sess.target_minutes, done) : '<div class="sd-dim">Taymer transport kelganda boshlanadi. Maqsad: 1–3 soat.</div>'}
+          ${sess ? timer(elapsed, sess.target_minutes, done, warnOf(sess)) : `<div class="sd-dim">Taymer transport kelganda boshlanadi. ${settingsMeta()}.</div>`}
           <div style="margin-top:12px">${actions}</div>
         </div></div>
         <div style="margin:14px -16px -14px;border-top:1px solid var(--sd-line2)">
@@ -908,10 +943,13 @@
     });
   }
 
-  function arrive(destId) {
+  async function arrive(destId) {
+    const cfg = state.settings || {};
     openForm({
       title: `${dest(destId).city}: transport keldi`, submit: 'Qayd etish',
-      fields: [{ name: 'target_minutes', label: 'Maqsadli cross-docking vaqti (daqiqa)', type: 'number', min: 60, max: 180, value: 180, hint: 'Maqsad: 1–3 soat. Oshib ketsa dispetcherga ogohlantirish chiqadi.' }],
+      fields: [{ name: 'target_minutes', label: 'Maqsadli cross-docking vaqti (daqiqa)', type: 'number', min: 60, max: 180,
+        value: cfg.crossdock_target_minutes ?? 180,
+        hint: `Kompaniya sozlamasi: maqsad ${hm(cfg.crossdock_target_minutes ?? 180)}, ogohlantirish ${hm(cfg.crossdock_warn_minutes ?? 120)}. Ruxsat etilgan oraliq: 60–180 daqiqa.` }],
       onSubmit: async (v) => { await api('POST', `/destinations/${destId}/arrive`, v); toast('Kelish qayd etildi', 'success'); reload(); },
     });
   }
@@ -1092,6 +1130,7 @@
     back() { state.view = { mode: 'dash', id: null, tab: 'overview' }; reload(); },
     jump(id) { document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
     setDemo(r, tg) { state.demo[r] = Number(tg); delete state.tokens[r]; state.master = null; state.view = { mode: 'dash', id: null, tab: 'overview' }; reload(); },
+    settings: settingsForm,
     newShipment, createDemo, editDestinations, editStoreOrders, assignLinehaul, plan, dispatch, depart, statusAction,
     arrive, unloading, verify, newRun, cancelRun, loadRun, runDepart, deliver, adjustOrder, audit, quick,
     taskDepart, taskArrive,
