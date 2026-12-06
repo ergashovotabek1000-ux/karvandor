@@ -1246,6 +1246,10 @@ $$ LANGUAGE sql STABLE;
 CREATE OR REPLACE FUNCTION sd_audit_list(p_ctx JSONB, p_entity_id UUID DEFAULT NULL, p_limit INT DEFAULT 100) RETURNS JSONB AS $$
 BEGIN
   PERFORM sd_require_manager(p_ctx);
+  -- Boshqa kompaniya jo'natmasi: bo'sh ro'yxat emas, boshqa endpointlar kabi 404
+  IF p_entity_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM sd_shipments WHERE id = p_entity_id AND company_id = sd_company(p_ctx)) THEN
+    PERFORM sd_err('SD404', 'Jo''natma topilmadi');
+  END IF;
   RETURN COALESCE((
     SELECT jsonb_agg(to_jsonb(a) || jsonb_build_object('actor_name', u.full_name) ORDER BY a.id DESC)
     FROM (SELECT * FROM audit_logs

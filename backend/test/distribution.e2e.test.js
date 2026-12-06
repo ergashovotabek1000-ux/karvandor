@@ -405,7 +405,7 @@ test('Smart Distribution demo senariy', { skip: SKIP }, async (t) => {
     await db.pool.query(`UPDATE sd_crossdock_sessions SET arrived_at = NOW() - INTERVAL '190 minutes' WHERE destination_id = $1`, [d.id]);
     board = expect(await disp.get('/crossdock/board'), 200);
     assert.strictEqual(board[0].is_overdue, true);
-    assert.ok(board[0].elapsed_minutes >= 190);
+    assert.ok(board[0].elapsed_minutes >= 190 && board[0].elapsed_minutes <= 191, `elapsed ${board[0].elapsed_minutes}`);
     const dash = expect(await disp.get('/dashboard'), 200);
     assert.strictEqual(dash.kpis.delayed_operations, 1);
     assert.strictEqual(dash.delayed[0].kind, 'crossdock_overdue');
@@ -447,5 +447,80 @@ test('Smart Distribution demo senariy', { skip: SKIP }, async (t) => {
     const md = expect(await disp.get('/master-data'), 200);
     assert.ok(md.vehicles.some((v) => v.plate_number === '80 G 444 HI'));   // endi hamkor transporti ko'rinadi
     assert.ok(!md.vehicles.some((v) => v.plate_number === '01 F 333 GH')); // tasdiqlanmagan ko'rinmaydi
+  });
+
+  await t.test('14. Yaxlitlik: yuk balansi, takroriy taqsimlash, sig\'im va kompaniyalar izolyatsiyasi', async () => {
+    // Birinchi (yakunlangan) jo'natma bo'yicha yuk hisobi: har bir qop qayerga ketgani yopiladi
+    await refresh();
+    const tr = shipment.transfers;
+    const sumKind = (kind, destId) => tr.filter((x) => x.kind === kind && (!destId || x.destination_id === destId)).reduce((a, x) => a + x.qty, 0);
+    assert.strictEqual(sumKind('plant_loading'), 375);
+    assert.strictEqual(shipment.destinations.reduce((a, d) => a + d.planned_qty, 0), 375);
+    for (const d of shipment.destinations) {
+      const sess = d.session;
+      // qabul + shikast + yetishmadi = kutilgan (yo'nalish rejasi)
+      assert.strictEqual(sumKind('crossdock_receipt', d.id) + sess.damaged_qty + sess.missing_qty, d.planned_qty, d.city);
+      assert.strictEqual(sess.received_qty + sess.damaged_qty + sess.missing_qty, sess.expected_qty);
+      // hubdan chiqqan = qabul qilingan, qoldiq 0
+      assert.strictEqual(sumKind('crossdock_to_vehicle', d.id), sess.received_qty);
+      assert.strictEqual(sess.transferred_qty, sess.received_qty);
+      assert.strictEqual(sess.remaining_qty, 0);
+      // do'konlar qabul qilgani = transferlar = yo'nalish yetkazildi
+      const delivered = d.store_orders.reduce((a, o) => a + o.delivered_qty, 0);
+      assert.strictEqual(sumKind('shop_delivery', d.id), delivered);
+      assert.strictEqual(d.delivered_qty, delivered);
+      for (const r of d.runs) {
+        const orders = d.store_orders.filter((o) => o.delivery_run_id === r.id);
+        assert.ok(r.loaded_qty >= orders.reduce((a, o) => a + o.delivered_qty, 0));
+        assert.ok(r.loaded_qty * 50 <= r.vehicle.capacity_kg, `${r.vehicle.plate_number} sig'imdan oshgan`);
+        // har bir do'kon tasdig'i kim qabul qilgani va vaqti bilan saqlangan
+        for (const o of orders) assert.ok(o.delivered_at && o.received_by_name, o.shop.name);
+      }
+    }
+    assert.strictEqual(sam.delivered_qty + qar.delivered_qty, 371); // 150 + 221 (2 shikast, 2 qaytarildi)
+    // bitta do'kon buyurtmasi faqat bir marta topshirilgan
+    const shopIds = tr.filter((x) => x.kind === 'shop_delivery').map((x) => x.store_order_id);
+    assert.strictEqual(new Set(shopIds).size, shopIds.length);
+    const { rows: dup } = await db.pool.query(
+      `SELECT store_order_id FROM sd_transfers WHERE kind = 'shop_delivery' GROUP BY store_order_id HAVING COUNT(*) > 1`);
+    assert.strictEqual(dup.length, 0);
+
+    // Boshqa kompaniya (Buxoro Logistik) hech bir obyektga yeta olmaydi
+    const out = api('outsider');
+    const run = sam.runs[0];
+    const order = sam.store_orders[0];
+    const denied = [
+      await out.get(`/shipments/${shipment.shipment.id}/audit`),
+      await out.put(`/shipments/${shipment.shipment.id}/destinations`, { destinations: [] }),
+      await out.put(`/destinations/${qar.id}/store-orders`, { orders: [] }),
+      await out.post(`/destinations/${qar.id}/arrive`),
+      await out.post(`/destinations/${qar.id}/unloading`),
+      await out.post(`/destinations/${qar.id}/verify`, { received_qty: 1, condition: 'good' }),
+      await out.post(`/destinations/${qar.id}/runs`, { vehicle_id: V(7), store_order_ids: [order.id] }),
+      await out.post(`/runs/${run.id}/load`, { qty: 1 }),
+      await out.post(`/runs/${run.id}/depart`),
+      await out.del(`/runs/${run.id}`),
+      await out.post(`/store-orders/${order.id}/deliver`, { delivered_qty: 1 }),
+      await out.patch(`/store-orders/${order.id}`, { qty: 1, reason: 'x' }),
+      await out.post(`/shipments/${shipment.shipment.id}/status`, { action: 'delayed', reason: 'x' }),
+    ];
+    denied.forEach((res) => assert.ok([403, 404].includes(res.status), `${res.req.method} ${res.req.path} -> ${res.status}`));
+    const board = expect(await out.get('/crossdock/board'), 200);
+    assert.strictEqual(board.length, 0);
+    const outMd = expect(await out.get('/master-data'), 200);
+    assert.ok(!outMd.locations.some((l) => l.company_id === M));
+
+    // Sig'im: 150 qop (7 500 kg) 5 t transportga sig'maydi
+    const s4 = expect(await disp.post('/shipments', {
+      product_id: PRODUCT, origin_location_id: L(1), total_qty: 150,
+      destinations: [{ crossdock_location_id: L(2), planned_qty: 150 }] }), 201);
+    const d4 = s4.destinations[0];
+    const al = expect(await disp.put(`/destinations/${d4.id}/store-orders`, { orders: [{ shop_location_id: L(12), qty: 150 }] }), 200);
+    assert.ok(al);
+    expect(await disp.post(`/shipments/${s4.shipment.id}/linehaul`, { vehicle_id: V(1) }), 200);
+    expect(await disp.post(`/shipments/${s4.shipment.id}/plan`), 200);
+    const det = expect(await disp.get(`/shipments/${s4.shipment.id}`), 200);
+    const res = expect(await disp.post(`/destinations/${d4.id}/runs`, { vehicle_id: V(4), store_order_ids: [det.destinations[0].store_orders[0].id] }), 400);
+    assert.match(res.error, /Sig'im yetarli emas: 7500 kg/);
   });
 });

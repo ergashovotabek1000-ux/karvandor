@@ -51,6 +51,40 @@ tanlash va "375 qoplik demo jo'natmani tayyorlash" tugmasi. Tugma oddiy API amal
 buyurtmasi, katta transport, reja va 4 ta kichik transport reysini yaratadi. Bunday jo'natma `DEMO` deb belgilanadi.
 Telegram ichida demo panel ko'rinmaydi.
 
+### Demo bazani qayta tiklash (namoyish oldidan)
+
+```bash
+DATABASE_URL=postgres://postgres@localhost:5432/karvandor_demo npm run db:reset-local -w backend -- --yes
+```
+
+Bazadagi barcha ma'lumot o'chadi va seed qayta yuklanadi (faqat lokal baza, production'da ishlamaydi).
+Demo jo'natma yarim yo'lda qolsa, transportlar band bo'ladi va yangi demo yaratilmaydi — shunda bazani tiklang.
+
+### Demo foydalanuvchilar (faqat lokal, `ALLOW_INSECURE_DEV_AUTH=true`)
+
+Parol yo'q: Mini App yuqorisidagi `DEMO` panelidan tanlanadi (Telegram ID seed'da).
+
+| Rol (Mini App'da) | Foydalanuvchi | Telegram ID | Nimani ko'radi |
+|---|---|---|---|
+| Dispetcher | Malika Karimova — Navoiy Un Zavodi | 900000002 | Barcha ekranlar, barcha amallar |
+| Rahbar | Dilshod Rahimov — Navoiy Un Zavodi | 900000001 | Dispetcher bilan bir xil ekranlar (hamkorni tasdiqlash hozircha faqat API orqali) |
+| Logistika kompaniyasi | Sardor Aliyev — Navoiy Trans (hamkor) | 900000003 | Faqat o'z transportlari topshiriqlari |
+| Logistika kompaniyasi | Bobur Toshev — Buxoro Logistik (hamkor emas) | 900000004 | Hech narsa (izolyatsiya namoyishi) |
+| Haydovchi | Akmal Yusupov — 85 A 123 BC (fura) | 900000011 | Line-haul topshirig'i |
+| Haydovchi | Jasur Nazarov — 30 B 456 CD (Samarqand) | 900000012 | O'z reysi va do'konlari |
+
+### Tavsiya etilgan namoyish ketma-ketligi (~7 daqiqa)
+
+1. Bazani tiklang, serverlarni ishga tushiring, Dispetcher → Smart Distribution (bo'sh dashboard).
+2. "375 qoplik demo jo'natmani tayyorlash" → Pasport: 7 savolga javob, marshrut, yuk balansi (hammasi zavodda).
+3. "Keyingi qadam": Zavodda yuklandi → Yo'lga chiqdi. Umumiy ko'rinishga qayting: transport yo'lda.
+4. Samarqand: keldi → tushirish → qabul (150) → 2 ta kichik transportga topshirish → yo'lga chiqdi. Cross-docking tabida taymer.
+5. Mahalliy yetkazish: bitta do'konni to'liq, bittasini qisman (izoh bilan) tasdiqlang. Yuk balansida farq ko'rinadi.
+6. Qarshi (225) alohida kuzatilishini ko'rsating: o'z cross-dock sessiyasi, taymeri va reyslari. Kechikish ogohlantirishi
+   real vaqtda faqat 3 soatdan keyin chiqadi; namoyishda buni tushuntirib o'ting.
+7. Rol almashtiring: hamkor (Sardor) faqat o'z topshiriqlarini, Buxoro Logistik hech narsani ko'rmaydi; haydovchi "Yetib keldim".
+8. Timeline: bosqichlar, topshirish dalolatlari va audit log (kim, qachon).
+
 ### Supabase bilan
 
 1. `supabase/migrations/002_*` … `005_*` fayllarini tartib bilan qo'llang.

@@ -84,6 +84,8 @@
   const plate = (v) => (v ? `<span class="sd-plate">${esc(v.plate_number || v)}</span>` : '<span class="sd-dim">biriktirilmagan</span>');
   const isDemo = (notes) => typeof notes === 'string' && notes.startsWith('DEMO');
   const demoTag = (notes) => (isDemo(notes) ? ' <span class="sd-st idle" title="Demo ma\'lumot">DEMO</span>' : '');
+  // Bekor qilingan jo'natmada yo'nalishlar ham bekor bo'ladi: ularni yashirmaymiz
+  const liveDests = (d) => (d.shipment.status === 'cancelled' ? d.destinations : d.destinations.filter((x) => x.status !== 'cancelled'));
   const inTelegram = () => Boolean(window.Telegram?.WebApp?.initData);
   const TRUCK = '<svg class="truck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6h13v10H1z"/><path d="M14 9h4l4 4v3h-8z"/><circle cx="5.5" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/></svg>';
 
@@ -193,7 +195,10 @@
     document.getElementById('sdModal').classList.add('open');
   }
 
+  // To'g'ridan-to'g'ri amallar (modal'siz) ikki marta bosilsa ikkinchisi yuborilmaydi
   async function act(fn, okMsg) {
+    if (state.busy) return undefined;
+    state.busy = true;
     try {
       const res = await fn();
       if (okMsg) toast(okMsg, 'success');
@@ -201,7 +206,9 @@
       return res;
     } catch (e) {
       toast(e.message, 'danger');
-      throw e;
+      return undefined;
+    } finally {
+      state.busy = false;
     }
   }
 
@@ -248,12 +255,12 @@
   // ═══════════════════════════════════════════════════════════
   // ISHLAB CHIQARUVCHI
   // ═══════════════════════════════════════════════════════════
-  async function renderManager(el, r, silent) {
+  async function renderManager(el, r, silent, useCache) {
     if (!silent || !el.innerHTML) el.innerHTML = `<div class="sd">${demoBar(r)}${empty('Yuklanmoqda…')}</div>`;
     try {
       state.master = state.master || (await api('GET', '/master-data'));
       let body;
-      if (state.view.mode === 'detail') body = await detailView();
+      if (state.view.mode === 'detail') body = await detailView(useCache);
       else {
         const dash = await api('GET', '/dashboard');
         state.dash = dash;
@@ -263,7 +270,8 @@
     } catch (e) {
       el.innerHTML = `<div class="sd">${demoBar(r)}${panel('Ma\'lumotni yuklab bo\'lmadi', `<div class="sd-note bad">${esc(e.message)}</div>
         <div class="sd-dim" style="margin-bottom:10px">Backend ishlayotganini (${esc(BASE)}) tekshiring. Lokal demo uchun backend'da ALLOW_INSECURE_DEV_AUTH=true bo'lishi kerak.</div>
-        <button class="sd-btn" onclick="SD.reload()">Qayta urinish</button>`)}</div>`;
+        <div class="sd-actions"><button class="sd-btn" onclick="SD.reload()">Qayta urinish</button>
+        ${state.view.mode === 'detail' ? '<button class="sd-btn" onclick="SD.go(\'dash\')">Umumiy ko\'rinishga qaytish</button>' : ''}</div>`)}</div>`;
     }
   }
 
@@ -378,12 +386,12 @@
   }
 
   // ── 2–5. Jo'natma ───────────────────────────────────────────
-  async function detailView() {
-    const d = await api('GET', `/shipments/${state.view.id}`);
+  async function detailView(useCache) {
+    const d = useCache && state.cache?.shipment?.id === state.view.id ? state.cache : await api('GET', `/shipments/${state.view.id}`);
     state.cache = d;
     const s = d.shipment;
     const unit = s.product?.unit || 'qop';
-    const route = [s.origin?.city, ...d.destinations.filter((x) => x.status !== 'cancelled').map((x) => x.city)].join(' → ');
+    const route = [s.origin?.city, ...liveDests(d).map((x) => x.city)].join(' → ');
     const anyHeld = ['delayed', 'exception'].includes(s.status) || d.destinations.some((x) => ['delayed', 'exception'].includes(x.status));
     const active = !['delivered', 'cancelled'].includes(s.status);
     const tab = (t, label) => `<button class="sd-tab${state.view.tab === t ? ' on' : ''}" onclick="SD.tab('${t}')">${label}</button>`;
@@ -466,7 +474,7 @@
 
   function overviewTab(d, unit) {
     const s = d.shipment;
-    const dests = d.destinations.filter((x) => x.status !== 'cancelled');
+    const dests = liveDests(d);
     const runs = dests.flatMap((x) => x.runs.filter((r) => r.status !== 'cancelled'));
     const shops = dests.flatMap((x) => x.store_orders.filter((o) => o.status !== 'cancelled'));
     const bal = balance(d);
@@ -551,7 +559,7 @@
 
   function crossdockTab(d, unit) {
     const s = d.shipment;
-    return d.destinations.filter((x) => x.status !== 'cancelled').map((x) => {
+    return liveDests(d).map((x) => {
       const sess = x.session;
       const eff = x.status === 'delayed' ? x.previous_status : x.status;
       const runs = x.runs.filter((r) => r.status !== 'cancelled');
@@ -612,7 +620,7 @@
 
   function deliveryTab(d, unit) {
     const s = d.shipment;
-    return d.destinations.filter((x) => x.status !== 'cancelled').map((x) => {
+    return liveDests(d).map((x) => {
       const runs = x.runs.filter((r) => r.status !== 'cancelled');
       const loose = x.store_orders.filter((o) => !o.delivery_run_id || !runs.some((r) => r.id === o.delivery_run_id));
       const stopRow = (o, run) => {
@@ -652,7 +660,7 @@
   function timelineTab(d, unit) {
     const s = d.shipment;
     const evFor = (destId, to) => d.events.find((e) => e.entity === 'destination' && e.destination_id === destId && e.to_status === to)?.created_at;
-    const dests = d.destinations.filter((x) => x.status !== 'cancelled');
+    const dests = liveDests(d);
     const matrix = dests.map((x) => {
       const t = {
         created: s.created_at,
@@ -757,6 +765,21 @@
           destinations: DEMO_PLAN.destinations.map((x) => ({ city: x.city, crossdock_location_id: loc('cross_dock', (l) => l.city === x.city).id, planned_qty: x.qty })),
         });
         const id = created.shipment.id;
+        try {
+          await buildDemo(id);
+        } catch (e) {
+          // Yarim tayyor demo qolmasin: jo'natmani sababi bilan bekor qilamiz (audit'da qoladi)
+          await api('POST', `/shipments/${id}/status`, { action: 'cancelled', reason: `Demo tayyorlanmadi: ${e.message}` }).catch(() => {});
+          reload();
+          throw new Error(`${e.message}. Demo jo'natma bekor qilindi. Avvalgi demo jo'natmani yakunlang yoki demo bazani qayta tiklang (docs/smart-distribution.md).`);
+        }
+        toast(`${created.shipment.shipment_no}: demo jo'natma tayyor`, 'success');
+        state.view = { mode: 'detail', id, tab: 'overview' };
+        reload();
+      },
+    });
+
+    async function buildDemo(id) {
         let detail = await api('GET', `/shipments/${id}`);
         for (const dd of DEMO_PLAN.destinations) {
           const target = detail.destinations.find((x) => x.city === dd.city);
@@ -773,11 +796,7 @@
             await api('POST', `/destinations/${target.id}/runs`, { vehicle_id: veh(r.plate).id, store_order_ids: ids });
           }
         }
-        toast(`${created.shipment.shipment_no}: demo jo'natma tayyor`, 'success');
-        state.view = { mode: 'detail', id, tab: 'overview' };
-        reload();
-      },
-    });
+    }
   }
 
   function editDestinations() {
@@ -829,7 +848,7 @@
     });
   }
 
-  async function plan() { await act(() => api('POST', `/shipments/${sid()}/plan`), 'Reja tasdiqlandi'); reload(); }
+  async function plan() { if (await act(() => api('POST', `/shipments/${sid()}/plan`), 'Reja tasdiqlandi')) reload(); }
 
   function dispatch() {
     const s = state.cache.shipment;
@@ -841,7 +860,7 @@
     });
   }
 
-  async function depart() { await act(() => api('POST', `/shipments/${sid()}/depart`), 'Transport yo\'lga chiqdi'); reload(); }
+  async function depart() { if (await act(() => api('POST', `/shipments/${sid()}/depart`), 'Transport yo\'lga chiqdi')) reload(); }
 
   function statusAction(action) {
     const titles = { delayed: 'Kechikishni qayd etish', exception: 'Muammoni qayd etish', cancelled: 'Jo\'natmani bekor qilish', resume: 'Davom ettirish' };
@@ -867,7 +886,7 @@
     });
   }
 
-  async function unloading(destId) { await act(() => api('POST', `/destinations/${destId}/unloading`), 'Tushirish boshlandi'); reload(); }
+  async function unloading(destId) { if (await act(() => api('POST', `/destinations/${destId}/unloading`), 'Tushirish boshlandi')) reload(); }
 
   function verify(destId, expected) {
     openForm({
@@ -902,7 +921,7 @@
     });
   }
 
-  async function cancelRun(runId) { await act(() => api('DELETE', `/runs/${runId}`), 'Reys bekor qilindi'); reload(); }
+  async function cancelRun(runId) { if (await act(() => api('DELETE', `/runs/${runId}`), 'Reys bekor qilindi')) reload(); }
 
   function loadRun(runId, qty, plateNo) {
     openForm({
@@ -917,7 +936,7 @@
     });
   }
 
-  async function runDepart(runId) { await act(() => api('POST', `/runs/${runId}/depart`), 'Reys yo\'lga chiqdi'); reload(); }
+  async function runDepart(runId) { if (await act(() => api('POST', `/runs/${runId}/depart`), 'Reys yo\'lga chiqdi')) reload(); }
 
   function deliver(orderId, qty, shop) {
     openForm({
@@ -946,6 +965,7 @@
 
   async function audit() {
     const list = await act(() => api('GET', `/shipments/${sid()}/audit`));
+    if (!list) return;
     document.getElementById('sdAudit').innerHTML = table(['Vaqt', 'Amal', 'Kim'],
       list.map((a) => `<tr><td class="sd-n" style="white-space:nowrap">${fmtTime(a.created_at)}</td><td class="sd-mono" style="font-size:11px">${esc(a.action)}</td><td>${esc(a.actor_name || a.actor_role || '')}</td></tr>`),
       'Audit yozuvi yo\'q');
@@ -998,8 +1018,8 @@
     }
   }
 
-  async function taskDepart(id) { await act(() => api('POST', `/shipments/${id}/depart`), 'Yo\'lga chiqish qayd etildi'); reload(); }
-  async function taskArrive(destId) { await act(() => api('POST', `/destinations/${destId}/arrive`, {}), 'Yetib kelish qayd etildi'); reload(); }
+  async function taskDepart(id) { if (await act(() => api('POST', `/shipments/${id}/depart`), 'Yo\'lga chiqish qayd etildi')) reload(); }
+  async function taskArrive(destId) { if (await act(() => api('POST', `/destinations/${destId}/arrive`, {}), 'Yetib kelish qayd etildi')) reload(); }
 
   // ═══════════════════════════════════════════════════════════
   // Kirish nuqtalari
@@ -1032,7 +1052,12 @@
     reload: () => reload(),
     go(mode) { state.view = { mode, id: null, tab: 'overview' }; reload(); },
     open(id, tab) { state.view = { mode: 'detail', id, tab: tab || 'overview' }; reload(); },
-    tab(t) { state.view.tab = t; reload(true); },
+    tab(t) { // tab almashganda qayta so'rov yubormaymiz: ma'lumot keshdan chiziladi
+      state.view.tab = t;
+      const pid = typeof page !== 'undefined' ? page : null;
+      const el = document.getElementById(`sd-${pid}`);
+      if (el && PAGES[pid] === renderManager) renderManager(el, pid.split('-')[0], true, true); else reload(true);
+    },
     back() { state.view = { mode: 'dash', id: null, tab: 'overview' }; reload(); },
     jump(id) { document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
     setDemo(r, tg) { state.demo[r] = Number(tg); delete state.tokens[r]; state.master = null; state.view = { mode: 'dash', id: null, tab: 'overview' }; reload(); },
