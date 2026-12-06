@@ -10,11 +10,12 @@
  * PATCH  /api/drivers/:id/status   — holat o'zgartirish
  */
 const router  = require('express').Router();
-const supabase = require('../db/supabase');
-const { requireAuth, requireRole } = require('../middleware/auth');
+const supabase = require('../../db/supabase');
+const { requireAuth, requireRole } = require('../../middleware/auth');
+const { requireCompany, scoped } = require('../../lib/tenant');
 
-// Barcha routelar autentifikatsiya talab qiladi
-router.use(requireAuth);
+// Barcha routelar autentifikatsiya va kompaniya talab qiladi
+router.use(requireAuth, requireCompany);
 
 // ── Kompaniya haydovchilari ───────────────────
 router.get('/', async (req, res) => {
@@ -56,12 +57,13 @@ router.get('/pending', requireRole('dispatcher','director','logcompany','superad
 // ── Bitta haydovchi ───────────────────────────
 router.get('/:id', async (req, res) => {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await scoped(supabase
       .from('drivers')
-      .select('*, users(*), vehicles(*), documents(*)')
-      .eq('id', req.params.id)
-      .single();
+      .select('*, users(*), vehicles(*)')
+      .eq('id', req.params.id), req)
+      .maybeSingle();
     if (error) throw error;
+    if (!data) return res.status(404).json({ error: 'Topilmadi' });
     res.json(data);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -133,11 +135,12 @@ router.patch('/:id/reject', requireRole('dispatcher','director','logcompany','su
     const { reason } = req.body;
 
     // Haydovchi user ma'lumotini olish
-    const { data: driver } = await supabase
+    const { data: driver } = await scoped(supabase
       .from('drivers')
       .select('*, users(*)')
-      .eq('id', req.params.id)
-      .single();
+      .eq('id', req.params.id), req)
+      .maybeSingle();
+    if (!driver) return res.status(404).json({ error: 'Topilmadi' });
 
     await notifyDriver(driver, `Afsuski, arizangiz rad etildi. Sabab: ${reason || 'ko\'rsatilmagan'}`);
 
@@ -159,12 +162,12 @@ router.patch('/:id/status', async (req, res) => {
     if (!allowed.includes(status)) {
       return res.status(400).json({ error: 'Noto\'g\'ri status' });
     }
-    const { data, error } = await supabase
-      .from('drivers')
-      .update({ status })
-      .eq('id', req.params.id)
-      .select().single();
+    // Haydovchi faqat o'z statusini, dispetcher esa kompaniya haydovchilarini o'zgartiradi
+    let q = scoped(supabase.from('drivers').update({ status }).eq('id', req.params.id), req);
+    if (req.user.role === 'driver') q = q.eq('user_id', req.user.userId);
+    const { data, error } = await q.select().maybeSingle();
     if (error) throw error;
+    if (!data) return res.status(404).json({ error: 'Topilmadi' });
     res.json(data);
   } catch (err) {
     res.status(500).json({ error: err.message });

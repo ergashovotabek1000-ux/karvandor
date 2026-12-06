@@ -28,7 +28,8 @@ function verifyTelegramInitData(initData, botToken) {
   const secretKey = crypto.createHmac('sha256', 'WebAppData').update(botToken).digest();
   const computedHash = crypto.createHmac('sha256', secretKey).update(dataCheckString).digest('hex');
 
-  return computedHash === hash;
+  if (!hash || hash.length !== computedHash.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(computedHash), Buffer.from(hash));
 }
 
 /**
@@ -53,9 +54,11 @@ async function telegramAuth(req, res) {
     const botToken = botTokenMap[botType];
     if (!botToken) return res.status(400).json({ error: 'Noto\'g\'ri botType' });
 
-    // Development da tekshirmaslik (test uchun)
-    if (process.env.NODE_ENV !== 'production') {
-      console.log('⚠️  Dev mode: Telegram auth o\'tkazib yuborildi');
+    // Imzo har doim tekshiriladi. Faqat lokal ishlab chiqishda, aniq
+    // ALLOW_INSECURE_DEV_AUTH=true qo'yilsa va production bo'lmasa o'tkazib yuboriladi.
+    const skipCheck = process.env.ALLOW_INSECURE_DEV_AUTH === 'true' && process.env.NODE_ENV !== 'production';
+    if (skipCheck) {
+      console.log('⚠️  Dev mode: Telegram imzo tekshiruvi o\'tkazib yuborildi (ALLOW_INSECURE_DEV_AUTH)');
     } else {
       const isValid = verifyTelegramInitData(initData, botToken);
       if (!isValid) return res.status(401).json({ error: 'initData noto\'g\'ri' });

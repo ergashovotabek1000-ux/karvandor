@@ -1,32 +1,36 @@
+/** Notifications API — kompaniya bildirishnomalari */
 const router   = require('express').Router();
-const supabase  = require('../db/supabase');
-const { requireAuth } = require('../middleware/auth');
-router.use(requireAuth);
+const supabase = require('../../db/supabase');
+const { requireAuth } = require('../../middleware/auth');
+const { requireCompany, scoped } = require('../../lib/tenant');
 
-const TABLE = '${route}';
-router.get('/', async (req, res) => {
-  const { data, error } = await supabase.from(TABLE).select('*').order('created_at', { ascending: false });
-  if (error) return res.status(500).json({ error: error.message });
-  res.json(data);
+router.use(requireAuth, requireCompany);
+
+// Foydalanuvchiga yoki uning roliga (yoki hammaga) tegishli bildirishnomalar
+router.get('/', async (req, res, next) => {
+  try {
+    const { data, error } = await scoped(
+      supabase.from('notifications').select('*')
+        .or(`target_user_id.eq.${req.user.userId},target_role.eq.${req.user.role},and(target_user_id.is.null,target_role.is.null)`)
+        .order('created_at', { ascending: false })
+        .limit(100),
+      req,
+    );
+    if (error) throw error;
+    res.json(data);
+  } catch (err) { next(err); }
 });
-router.get('/:id', async (req, res) => {
-  const { data, error } = await supabase.from(TABLE).select('*').eq('id', req.params.id).single();
-  if (error) return res.status(404).json({ error: 'Topilmadi' });
-  res.json(data);
+
+router.patch('/:id/read', async (req, res, next) => {
+  try {
+    const { data, error } = await scoped(
+      supabase.from('notifications').update({ is_read: true }).eq('id', req.params.id),
+      req,
+    ).select().maybeSingle();
+    if (error) throw error;
+    if (!data) return res.status(404).json({ error: 'Topilmadi' });
+    res.json(data);
+  } catch (err) { next(err); }
 });
-router.post('/', async (req, res) => {
-  const { data, error } = await supabase.from(TABLE).insert(req.body).select().single();
-  if (error) return res.status(500).json({ error: error.message });
-  res.status(201).json(data);
-});
-router.patch('/:id', async (req, res) => {
-  const { data, error } = await supabase.from(TABLE).update(req.body).eq('id', req.params.id).select().single();
-  if (error) return res.status(500).json({ error: error.message });
-  res.json(data);
-});
-router.delete('/:id', async (req, res) => {
-  const { error } = await supabase.from(TABLE).delete().eq('id', req.params.id);
-  if (error) return res.status(500).json({ error: error.message });
-  res.json({ success: true });
-});
+
 module.exports = router;

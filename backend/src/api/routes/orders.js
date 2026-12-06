@@ -2,15 +2,23 @@
  * Orders API (Buyurtmalar)
  */
 const router   = require('express').Router();
-const supabase  = require('../db/supabase');
-const { requireAuth, requireRole } = require('../middleware/auth');
+const supabase  = require('../../db/supabase');
+const { requireAuth, requireRole } = require('../../middleware/auth');
+const { requireCompany, scoped, pick } = require('../../lib/tenant');
 
-router.use(requireAuth);
+const ORDER_FIELDS = ['cargo_name', 'cargo_weight', 'car_type_needed', 'from_city', 'to_city',
+  'from_address', 'to_address', 'customer_name', 'customer_phone', 'customer_company',
+  'price', 'currency', 'notes', 'driver_id', 'vehicle_id'];
+const ORDER_STATUSES = ['pending', 'loading', 'on_road', 'delivered', 'cancelled'];
+
+router.use(requireAuth, requireCompany);
 
 // ── Barcha buyurtmalar ────────────────────────
 router.get('/', async (req, res) => {
   try {
-    const { status, page = 1, limit = 20 } = req.query;
+    const { status } = req.query;
+    const page  = Math.max(parseInt(req.query.page, 10) || 1, 1);
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 100);
     let query = supabase
       .from('orders')
       .select('*, drivers(*, users(full_name)), vehicles(plate_number, model)', { count: 'exact' })
@@ -33,12 +41,13 @@ router.get('/', async (req, res) => {
 // ── Bitta buyurtma ────────────────────────────
 router.get('/:id', async (req, res) => {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await scoped(supabase
       .from('orders')
       .select('*, drivers(*, users(full_name, phone)), vehicles(*)')
-      .eq('id', req.params.id)
-      .single();
+      .eq('id', req.params.id), req)
+      .maybeSingle();
     if (error) throw error;
+    if (!data) return res.status(404).json({ error: 'Topilmadi' });
     res.json(data);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -51,7 +60,7 @@ router.post('/', requireRole('dispatcher','director','logcompany','superadmin'),
     const { data, error } = await supabase
       .from('orders')
       .insert({
-        ...req.body,
+        ...pick(req.body, ORDER_FIELDS),
         company_id: req.user.companyId,
         dispatcher_id: req.user.userId,
         status: 'pending',
@@ -68,18 +77,22 @@ router.post('/', requireRole('dispatcher','director','logcompany','superadmin'),
 router.patch('/:id/status', requireRole('dispatcher','director','superadmin'), async (req, res) => {
   try {
     const { status, driver_id, vehicle_id } = req.body;
+    if (!ORDER_STATUSES.includes(status)) {
+      return res.status(400).json({ error: "Noto'g'ri status" });
+    }
     const updates = { status };
     if (driver_id)  updates.driver_id  = driver_id;
     if (vehicle_id) updates.vehicle_id = vehicle_id;
     if (status === 'on_road') updates.pickup_date = new Date();
     if (status === 'delivered') updates.delivery_date = new Date();
 
-    const { data, error } = await supabase
+    const { data, error } = await scoped(supabase
       .from('orders')
       .update(updates)
-      .eq('id', req.params.id)
-      .select().single();
+      .eq('id', req.params.id), req)
+      .select().maybeSingle();
     if (error) throw error;
+    if (!data) return res.status(404).json({ error: 'Topilmadi' });
     res.json(data);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -87,11 +100,12 @@ router.patch('/:id/status', requireRole('dispatcher','director','superadmin'), a
 });
 
 // ── Contact log qo'shish ──────────────────────
-router.post('/:id/contact-log', requireAuth, async (req, res) => {
+router.post('/:id/contact-log', async (req, res) => {
   try {
     const { text, done = false } = req.body;
-    const { data: order } = await supabase
-      .from('orders').select('contact_log').eq('id', req.params.id).single();
+    const { data: order } = await scoped(supabase
+      .from('orders').select('contact_log, company_id').eq('id', req.params.id), req).maybeSingle();
+    if (!order) return res.status(404).json({ error: 'Topilmadi' });
 
     const newLog = [...(order.contact_log || []), {
       by: req.user.userId,
@@ -105,6 +119,7 @@ router.post('/:id/contact-log', requireAuth, async (req, res) => {
       .from('orders')
       .update({ contact_log: newLog })
       .eq('id', req.params.id)
+      .eq('company_id', order.company_id)
       .select().single();
     if (error) throw error;
     res.json(data);

@@ -1,0 +1,69 @@
+/**
+ * KARVANDOR — Express ilovasi (server ishga tushirilmaydi).
+ * index.js shu ilovani tinglashga qo'yadi; testlar esa to'g'ridan-to'g'ri import qiladi.
+ */
+const express   = require('express');
+const cors      = require('cors');
+const helmet    = require('helmet');
+const morgan    = require('morgan');
+const rateLimit = require('express-rate-limit');
+
+const app = express();
+
+// ── Middleware ────────────────────────────────
+app.use(helmet());
+app.use(cors({
+  origin: [
+    process.env.ADMIN_MINIAPP_URL,
+    process.env.DRIVER_MINIAPP_URL,
+    process.env.CARGO_MINIAPP_URL,
+    process.env.DISTRIBUTION_APP_URL,
+    'http://localhost:5173',  // Vite dev
+    'http://localhost:5174',
+    'http://localhost:5175',
+    'http://localhost:8080',  // statik Mini App lokal serveri
+  ].filter(Boolean),
+  credentials: true,
+}));
+app.use(express.json({ limit: '1mb' }));
+if (process.env.NODE_ENV !== 'test') app.use(morgan('dev'));
+
+// API so'rovlari uchun umumiy limit (IP bo'yicha, 1 daqiqada 300 ta)
+app.use('/api', rateLimit({ windowMs: 60 * 1000, limit: 300, standardHeaders: true, legacyHeaders: false }));
+
+// ── Routes ────────────────────────────────────
+app.use('/api/auth',          require('./api/routes/auth'));
+app.use('/api/companies',     require('./api/routes/companies'));
+app.use('/api/users',         require('./api/routes/users'));
+app.use('/api/drivers',       require('./api/routes/drivers'));
+app.use('/api/vehicles',      require('./api/routes/vehicles'));
+app.use('/api/orders',        require('./api/routes/orders'));
+app.use('/api/trips',         require('./api/routes/trips'));
+app.use('/api/listings',      require('./api/routes/listings'));
+app.use('/api/documents',     require('./api/routes/documents'));
+app.use('/api/notifications', require('./api/routes/notifications'));
+app.use('/api/smart-match',   require('./api/routes/smartMatch'));
+
+// ── Webhook (Telegram botlar shu yerga yuboradi) ──
+app.use('/webhook', require('./api/routes/webhook'));
+
+// ── Health check ──────────────────────────────
+app.get('/health', (req, res) => {
+  res.json({ status: 'ok', version: '1.0.0', time: new Date().toISOString() });
+});
+
+// ── 404 ───────────────────────────────────────
+app.use((req, res) => {
+  res.status(404).json({ error: 'Not found' });
+});
+
+// ── Error handler ─────────────────────────────
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  if (process.env.NODE_ENV !== 'test') console.error(err.stack || err);
+  const status = err.status || 500;
+  // 500 xatolarda ichki tafsilotlarni foydalanuvchiga chiqarmaymiz
+  res.status(status).json({ error: status >= 500 ? 'Server xatoligi' : err.message });
+});
+
+module.exports = app;
