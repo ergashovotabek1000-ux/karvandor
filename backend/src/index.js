@@ -10,6 +10,12 @@ const app  = require('./app');
 const { checkSmartTimers } = require('./services/smartMatch');
 cron.schedule('* * * * *', checkSmartTimers);
 
+// ── Smart Distribution: cross-docking kechikishi (har 1 daqiqada) ─
+const { call: sdCall } = require('./modules/distribution/rpc');
+cron.schedule('* * * * *', () => {
+  sdCall('sd_flag_crossdock_delays', {}).catch((e) => console.error('Crossdock delay check:', e.message));
+});
+
 // ── Server ────────────────────────────────────
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
