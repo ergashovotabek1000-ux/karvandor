@@ -1,0 +1,35 @@
+/* Smart Distribution ekranlari uchun qo'shimcha uslublar.
+   Faqat mavjud dizayn tokenlari (--bg, --raised, --inset, --accent ...) ishlatiladi. */
+.sd-steps{display:flex;gap:4px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none}
+.sd-steps::-webkit-scrollbar{display:none}
+.sd-step{flex:1;min-width:74px;text-align:center;font-size:9.5px;font-weight:700;color:var(--subtle);line-height:1.25}
+.sd-step i{display:block;height:6px;border-radius:3px;background:var(--bg);box-shadow:var(--inset);margin-bottom:5px}
+.sd-step.done{color:var(--muted)}
+.sd-step.done i{background:linear-gradient(90deg,var(--accent),var(--accent2));box-shadow:none}
+.sd-step.cur{color:var(--primary)}
+.sd-step.cur i{background:linear-gradient(90deg,var(--gold),var(--gold2));box-shadow:none}
+.sd-warn{display:flex;gap:7px;align-items:flex-start;font-size:12px;color:var(--warn);font-weight:600;padding:6px 0}
+.sd-warn.ok{color:var(--accent)}
+.sd-warn.bad{color:var(--danger)}
+.sd-kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin:8px 0 4px}
+.sd-kv div{background:var(--bg);box-shadow:var(--inset);border-radius:10px;padding:8px 10px}
+.sd-kv b{display:block;font-family:var(--ff-mono);font-size:16px;color:var(--primary)}
+.sd-kv span{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;font-weight:700}
+.sd-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sd-row .grow{flex:1;min-width:120px}
+.sd-muted{font-size:11px;color:var(--muted)}
+.sd-mono{font-family:var(--ff-mono)}
+.sd-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.sd-dest{border-left:3px solid var(--accent)}
+.sd-dest.late{border-left-color:var(--danger)}
+.sd-timer{font-family:var(--ff-mono);font-weight:800}
+.sd-timer.late{color:var(--danger)}
+.sd-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.sd-item{background:var(--bg);box-shadow:var(--raised-xs);border-radius:10px;padding:9px 11px;font-size:12px}
+.sd-hist{font-size:11px;border-left:2px solid var(--nm-s);padding:4px 0 4px 10px;margin-left:4px;color:var(--muted)}
+.sd-hist strong{color:var(--primary)}
+.sd-demo{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-bottom:12px}
+.sd-demo select{width:auto;padding:6px 10px;font-size:12px}
+.sd-err{color:var(--danger);font-size:12px;font-weight:600;margin:6px 0;display:none}
+.sd-check{display:flex;align-items:center;gap:8px;font-size:12px;padding:6px 0;cursor:pointer}
+.sd-empty{text-align:center;color:var(--muted);font-size:12px;padding:18px}
