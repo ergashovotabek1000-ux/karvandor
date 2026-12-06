@@ -60,6 +60,17 @@ DATABASE_URL=postgres://postgres@localhost:5432/karvandor_demo npm run db:reset-
 Bazadagi barcha ma'lumot o'chadi va seed qayta yuklanadi (faqat lokal baza, production'da ishlamaydi).
 Demo jo'natma yarim yo'lda qolsa, transportlar band bo'ladi va yangi demo yaratilmaydi — shunda bazani tiklang.
 
+### Demo vositalari (faqat lokal)
+
+`dev-pg-server` da standart yoqiq (`SD_DEMO_TOOLS=true`, `NODE_ENV=development`); production'da endpointlar 404.
+- **Faol demo jo'natmalarni yopish** — yarim yo'lda qolgan DEMO jo'natmalar bekor qilinadi, transportlar bo'shaydi
+  (bazani tiklash shart emas). Yangi demo yaratilganda oldingi faol demo avtomatik yopiladi.
+- **Simulyatsiya: vaqtni surish** — DEMO jo'natmaning ochiq cross-docking taymerini oldinga suradi, kechikish
+  ogohlantirishini sahnada ko'rsatish uchun. Audit'ga «simulyatsiya» deb yoziladi.
+- Cross-docking maqsadli vaqti va ogohlantirish chegarasi: «Cross-docking nazorati» → «Sozlamalar» (rahbar).
+
+Batafsil: [hackathon-hardening.md](hackathon-hardening.md) (o'zgarishlar, Telegram auth test rejasi, haydovchi/do'kon rejasi).
+
 ### Demo foydalanuvchilar (faqat lokal, `ALLOW_INSECURE_DEV_AUTH=true`)
 
 Parol yo'q: Mini App yuqorisidagi `DEMO` panelidan tanlanadi (Telegram ID seed'da).
@@ -80,14 +91,14 @@ Parol yo'q: Mini App yuqorisidagi `DEMO` panelidan tanlanadi (Telegram ID seed'd
 3. "Keyingi qadam": Zavodda yuklandi → Yo'lga chiqdi. Umumiy ko'rinishga qayting: transport yo'lda.
 4. Samarqand: keldi → tushirish → qabul (150) → 2 ta kichik transportga topshirish → yo'lga chiqdi. Cross-docking tabida taymer.
 5. Mahalliy yetkazish: bitta do'konni to'liq, bittasini qisman (izoh bilan) tasdiqlang. Yuk balansida farq ko'rinadi.
-6. Qarshi (225) alohida kuzatilishini ko'rsating: o'z cross-dock sessiyasi, taymeri va reyslari. Kechikish ogohlantirishi
-   real vaqtda faqat 3 soatdan keyin chiqadi; namoyishda buni tushuntirib o'ting.
+6. Qarshi (225) alohida kuzatilishini ko'rsating: o'z cross-dock sessiyasi, taymeri va reyslari. Kechikishni ko'rsatish uchun
+   Cross-docking tabida «Simulyatsiya: vaqtni surish» (masalan 130 daqiqa) — sariq, so'ng qizil ogohlantirish chiqadi.
 7. Rol almashtiring: hamkor (Sardor) faqat o'z topshiriqlarini, Buxoro Logistik hech narsani ko'rmaydi; haydovchi "Yetib keldim".
 8. Timeline: bosqichlar, topshirish dalolatlari va audit log (kim, qachon).
 
 ### Supabase bilan
 
-1. `supabase/migrations/002_*` … `005_*` fayllarini tartib bilan qo'llang.
+1. `supabase/migrations/002_*` … `007_*` fayllarini tartib bilan qo'llang.
 2. Demo kerak bo'lsa `supabase/seed/smart_distribution_demo.sql` ni ishga tushiring.
 3. Backend: `npm run dev:backend` (`/api/v1/distribution` avtomatik ulanadi).
 

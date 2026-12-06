@@ -63,6 +63,12 @@ async function telegramAuth(req, res) {
     } else {
       const isValid = verifyTelegramInitData(initData, botToken);
       if (!isValid) return res.status(401).json({ error: 'initData noto\'g\'ri' });
+      // Eski (ushlab qolingan) initData bilan qayta kirishning oldini olish
+      const authDate = Number(new URLSearchParams(initData).get('auth_date'));
+      const maxAge = Number(process.env.TELEGRAM_AUTH_MAX_AGE_SEC) || 24 * 3600;
+      if (!authDate || Date.now() / 1000 - authDate > maxAge) {
+        return res.status(401).json({ error: 'initData eskirgan, Mini App\'ni qayta oching' });
+      }
     }
 
     // initData dan user ma'lumotlarini olish

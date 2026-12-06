@@ -116,3 +116,21 @@ test('Telegram imzosi dev rejimida ham tekshiriladi', async () => {
     .send({ botType: 'admin', initData: 'user=%7B%22id%22%3A1%7D&hash=deadbeef' });
   assert.strictEqual(res.status, 401);
 });
+
+test('Telegram: to\'g\'ri imzo, lekin eskirgan auth_date rad etiladi', async () => {
+  const crypto = require('crypto');
+  process.env.ADMIN_BOT_TOKEN = '7000000001:AAHtesttokenvaluexxxxxxxxxxxxxxxxx';
+  const sign = (authDate) => {
+    const params = new URLSearchParams({ auth_date: String(authDate), user: JSON.stringify({ id: 42, first_name: 'Test' }) });
+    const dcs = [...params.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `${k}=${v}`).join('\n');
+    const secret = crypto.createHmac('sha256', 'WebAppData').update(process.env.ADMIN_BOT_TOKEN).digest();
+    params.set('hash', crypto.createHmac('sha256', secret).update(dcs).digest('hex'));
+    return params.toString();
+  };
+  const old = await request(app).post('/api/auth/telegram').send({ botType: 'admin', initData: sign(Math.floor(Date.now() / 1000) - 2 * 86400) });
+  assert.strictEqual(old.status, 401);
+  assert.match(old.body.error, /eskirgan/);
+  // Yangi initData imzo va muddat tekshiruvidan o'tadi (keyingi qadam — bazadan foydalanuvchini qidirish)
+  const fresh = await request(app).post('/api/auth/telegram').send({ botType: 'admin', initData: sign(Math.floor(Date.now() / 1000) - 60) });
+  assert.notStrictEqual(fresh.status, 401, JSON.stringify(fresh.body));
+});
