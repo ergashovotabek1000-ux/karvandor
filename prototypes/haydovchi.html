@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>LogIN — Haydovchi Mini App (prototip)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="proto.css">
+<style>
+/* Boshlash ekrani */
+.onb{flex-direction:column;height:100%;padding:0}.onb.on{display:flex}
+.onb .hero{flex:1;background:var(--bg2);display:flex;align-items:flex-end;justify-content:center;position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+.onb .hero svg{width:92%;margin-bottom:28px}
+.onb .hero .road{position:absolute;left:0;right:0;bottom:0;height:28px;background:#d3d9de}
+.onb .txt{padding:22px 22px 26px}
+.onb .dots{display:flex;gap:5px;margin-bottom:14px}.onb .dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.onb .dots i:first-child{width:20px;border-radius:4px;background:var(--graphite)}
+.onb h1{font-size:27px;line-height:1.15;letter-spacing:-.6px;font-weight:700}
+.onb p{color:var(--ink2);margin:10px 0 22px;font-size:14px}
+
+/* Transport surati */
+.veh-hero{background:var(--bg2);border-radius:14px;border:1px solid var(--line);height:178px;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+.veh-hero img{width:100%;height:100%;object-fit:cover}
+.veh-hero svg{width:86%}
+.veh-hero .cnt{position:absolute;right:8px;bottom:8px;font:600 10.5px var(--ff-mono);background:rgba(232,236,239,.92);padding:2px 7px;border-radius:5px}
+.thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.thumb{aspect-ratio:1;border-radius:10px;border:1px dashed rgba(27,34,40,.25);background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:9.5px;color:var(--ink3);font-weight:600;text-align:center;position:relative;overflow:hidden;cursor:pointer}
+.thumb svg{width:18px;height:18px}
+.thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.thumb.has{border-style:solid;border-color:var(--line)}
+.thumb.sel{outline:2px solid var(--graphite);outline-offset:1px}
+.thumb input{display:none}
+
+/* Reyslar ro'yxati (expandable) */
+.trip-row{border-bottom:1px solid var(--line2)}
+.trip-row:last-child{border-bottom:none}
+.trip-row .top{display:flex;align-items:center;gap:10px;padding:11px 14px;cursor:pointer}
+.trip-row .mini{width:40px;height:40px;border-radius:9px;overflow:hidden;border:1px solid var(--line);flex:none}
+.trip-row .mini svg{width:100%;height:100%}
+.trip-row .tt{font-weight:700;font-size:13px}
+.trip-row .ts{font-size:11.5px;color:var(--ink3)}
+.trip-row .dn{transition:transform .2s;color:var(--ink3);width:18px;height:18px}
+.trip-row.open .dn{transform:rotate(180deg)}
+.trip-row .more{display:none;padding:0 14px 12px 64px}
+.trip-row.open .more{display:block}
+
+/* Yuk olish */
+.load{display:flex;gap:10px;align-items:center;padding:11px 14px;border-bottom:1px solid var(--line2)}
+.load:last-child{border-bottom:none}
+.load .chk{width:24px;height:24px;border-radius:7px;border:1.5px solid rgba(27,34,40,.25);flex:none;display:flex;align-items:center;justify-content:center;color:#fff}
+.load.ok .chk{background:var(--ok);border-color:var(--ok)}
+.load .chk svg{width:15px;height:15px}
+.load .nm{font-weight:600;font-size:13px}
+.load .sub{font-size:11.5px;color:var(--ink3)}
+
+/* Skaner */
+.scan-view{position:relative;height:330px;border-radius:16px;background:#2b3238;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.scan-view .frame{width:200px;height:200px;position:relative}
+.scan-view .frame i{position:absolute;width:34px;height:34px;border:3px solid #f2f4f6}
+.scan-view .frame i:nth-child(1){top:0;left:0;border-right:none;border-bottom:none;border-radius:10px 0 0 0}
+.scan-view .frame i:nth-child(2){top:0;right:0;border-left:none;border-bottom:none;border-radius:0 10px 0 0}
+.scan-view .frame i:nth-child(3){bottom:0;left:0;border-right:none;border-top:none;border-radius:0 0 0 10px}
+.scan-view .frame i:nth-child(4){bottom:0;right:0;border-left:none;border-top:none;border-radius:0 0 10px 0}
+.scan-view .laser{position:absolute;left:10px;right:10px;height:2px;background:rgba(242,244,246,.8);top:10px;animation:laser 2s ease-in-out infinite}
+@keyframes laser{50%{top:188px}}
+.scan-view .cap{position:absolute;top:12px;left:0;right:0;text-align:center;color:#c9d0d6;font-size:12px}
+.scan-view .res{position:absolute;bottom:12px;left:12px;right:12px;border-radius:10px;padding:9px 12px;font-size:12.5px;font-weight:600;display:none}
+.scan-view .res.ok{display:block;background:#e6f0ea;color:var(--ok)}
+.scan-view .res.bad{display:block;background:#f5e3e1;color:var(--bad)}
+.scan-view.flash{box-shadow:inset 0 0 0 4px var(--ok)}
+
+/* Xarita ekrani */
+.map-full{height:330px;border-radius:14px;border:1px solid var(--line)}
+.next-stop{margin-top:-28px;position:relative;z-index:2;margin-left:10px;margin-right:10px}
+.steps{display:flex;gap:4px;margin:10px 0 2px}
+.steps i{flex:1;height:4px;border-radius:2px;background:var(--bg2);box-shadow:var(--inset)}
+.steps i.done{background:var(--ok);box-shadow:none}
+.steps i.cur{background:var(--graphite);box-shadow:none}
+.deliv-line{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line2)}
+.deliv-line:last-child{border-bottom:none}
+</style>
+</head>
+<body>
+<div class="device-stage">
+  <div class="device" id="device">
+    <div class="statusbar"><span>9:41</span><span class="r">●●●● ▮</span></div>
+    <div class="tg-head" id="tgHead">
+      <button class="close">Yopish</button>
+      <div class="t">LogIN Haydovchi<small>mini ilova</small></div>
+      <button class="dots">⋯</button>
+    </div>
+    <div class="app-body" id="body">
+
+      <!-- 0. Boshlash -->
+      <section class="screen onb" id="s-start" style="padding:0">
+        <div class="hero"><div class="road"></div><div id="heroTruck" style="width:100%;display:flex;justify-content:center;position:relative;z-index:1"></div></div>
+        <div class="txt">
+          <div class="dots"><i></i><i></i><i></i></div>
+          <h1>Yukni olishdan<br>topshirishgacha —<br>bir ilovada</h1>
+          <p>Reyslarni qabul qiling, yukni QR orqali tekshiring va do'konlarga ketma-ket yetkazing.</p>
+          <button class="btn primary block" onclick="App.finishOnboarding()">Boshlash</button>
+          <div class="hint" style="text-align:center;margin-top:10px">Kirish Telegram akkaunti orqali avtomatik</div>
+        </div>
+      </section>
+
+      <!-- 1. Bugun -->
+      <section class="screen" id="s-home">
+        <div class="row" style="margin-bottom:12px">
+          <div class="grow"><div class="muted" style="font-size:12px">Dushanba, 7 dekabr</div><div class="h1">Salom, Otabek</div></div>
+          <span class="demo-tag">DEMO</span>
+        </div>
+        <div class="card" id="curTrip"></div>
+        <div class="sec"><span class="h2">Bugungi ko'rsatkichlar</span></div>
+        <div class="stats" id="stats"></div>
+        <div class="card" style="margin-top:10px">
+          <div class="ch"><span class="h2">Marshrut xaritasi</span><span class="muted" style="font-size:11.5px">Navoiy shahri</span><button class="btn sm icon" onclick="App.go('map')" title="Kattalashtirish">⤢</button></div>
+          <div class="map" style="height:150px" id="homeMap"></div>
+        </div>
+        <div class="sec"><span class="h2">Reyslar</span><span class="muted" style="font-size:12px">bu hafta · 4 ta</span></div>
+        <div class="card" id="tripList"></div>
+      </section>
+
+      <!-- 2. Yuk olish -->
+      <section class="screen" id="s-pickup">
+        <div class="row" style="margin-bottom:4px"><div class="grow h1">Yuk olish</div><span class="plate">R-1042</span></div>
+        <div class="muted" style="font-size:12.5px;margin-bottom:12px">Karmana cross-dock · 3-darvoza · 08:30 gacha</div>
+        <div class="card"><div class="cb">
+          <div class="row"><div class="grow"><div class="k muted" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px">Skanerlangan joylar</div><div style="font:700 22px var(--ff)" class="tnum" id="pkCount">0 / 0</div></div>
+          <div style="text-align:right"><div class="muted" style="font-size:11px">Og'irlik</div><div class="mono" id="pkWeight">0 / 0 kg</div></div></div>
+          <div class="bar ok" style="margin-top:8px"><i id="pkBar" style="width:0"></i></div>
+          <div class="hint" id="pkHint">Kichik transport: faqat quyidagi ro'yxatdagi joylarni oling.</div>
+        </div></div>
+        <div class="sec"><span class="h2">Olinadigan yuklar</span><span class="muted" style="font-size:12px">yetkazish tartibida</span></div>
+        <div class="card" id="loads"></div>
+        <div class="btns" style="margin-top:14px">
+          <button class="btn" onclick="App.go('scan')"><span data-i="qr" style="display:flex;width:18px"></span>QR skanerlash</button>
+          <button class="btn primary" id="btnLoaded" onclick="App.confirmLoaded()" disabled>Yukni qabul qildim</button>
+        </div>
+        <button class="btn block" style="margin-top:8px;height:38px;font-size:12.5px" onclick="App.openShortage()">Kamomad / shikast haqida xabar berish</button>
+      </section>
+
+      <!-- 3. Skaner -->
+      <section class="screen" id="s-scan">
+        <div class="back"><button onclick="App.go(App.scanReturn||'pickup')" data-i="back"></button><div class="grow h1" style="font-size:17px">QR kodni skanerlang</div></div>
+        <div class="scan-view" id="scanView">
+          <div class="cap">Kamera · qutidagi QR yorliqni ramkaga tuting</div>
+          <div class="frame"><i></i><i></i><i></i><i></i><div class="laser"></div></div>
+          <div class="res" id="scanRes"></div>
+        </div>
+        <div class="btns" style="margin-top:12px">
+          <button class="btn primary" onclick="App.simScan()">Skanerlash (demo)</button>
+          <button class="btn" onclick="App.simScan(true)">Noto'g'ri kod (demo)</button>
+        </div>
+        <div class="field" style="margin-top:12px"><label>Kod o'qilmasa — qo'lda kiriting</label>
+          <div class="row"><input class="input grow mono" id="manualCode" placeholder="PK-1042-01"><button class="btn" onclick="App.manualScan()">Tekshirish</button></div></div>
+        <div class="sec"><span class="h2">Oxirgi skanerlar</span></div>
+        <div class="card"><ul class="list" id="scanLog"><li class="muted" style="font-size:12.5px">Hali skanerlanmagan</li></ul></div>
+        <div class="hint" style="margin-top:10px">MVP: Telegram <span class="mono">showScanQrPopup</span> orqali telefon kamerasi ishlatiladi. Prototipda kamera simulyatsiya qilingan.</div>
+      </section>
+
+      <!-- 4. Xarita / yetkazish -->
+      <section class="screen" id="s-map">
+        <div class="row" style="margin-bottom:10px"><div class="grow h1">Yetkazish</div><span class="st" id="mapState">—</span></div>
+        <div class="map map-full" id="bigMap"></div>
+        <div class="card next-stop" id="nextStop"></div>
+        <div class="sec"><span class="h2">Do'konlar ketma-ketligi</span><span class="muted" style="font-size:12px" id="stopsMeta"></span></div>
+        <div class="card"><ul class="list" id="stopList"></ul></div>
+      </section>
+
+      <!-- 5. Transportim -->
+      <section class="screen" id="s-vehicle">
+        <div class="row" style="margin-bottom:10px"><div class="grow"><div class="h1">Transportim</div><div class="muted" style="font-size:12px" id="vehSub"></div></div><button class="btn sm" onclick="App.openVehEdit()"><span data-i="edit" style="display:flex;width:14px"></span>Tahrirlash</button></div>
+        <div class="veh-hero" id="vehHero"></div>
+        <div class="thumbs" id="thumbs"></div>
+        <div class="hint">Suratlar dispetcherga ko'rinadi. Kamida old va yon tomondan surat talab qilinadi.</div>
+        <div class="card" style="margin-top:12px"><div class="cb"><div class="kv" id="vehKv"></div></div></div>
+        <div class="stats" style="margin-top:10px" id="vehStats"></div>
+        <div class="sec"><span class="h2">Hujjatlar</span></div>
+        <div class="card"><ul class="list" id="docs"></ul></div>
+      </section>
+    </div>
+
+    <nav class="bnav" id="bnav">
+      <button data-go="home" class="on"><span data-i="home" style="display:contents"></span>Bugun</button>
+      <button data-go="pickup"><span data-i="box" style="display:contents"></span>Yuk olish<span class="badge" id="pkBadge">9</span></button>
+      <button data-go="map"><span data-i="map" style="display:contents"></span>Xarita</button>
+      <button data-go="vehicle"><span data-i="truck" style="display:contents"></span>Transport</button>
+    </nav>
+
+    <div class="sheet-bg" id="sheetBg" onclick="App.closeSheet()"></div>
+    <div class="sheet" id="sheet"></div>
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <aside class="side-notes">
+    <div class="nav-proto"><a href="index.html">← Barcha prototiplar</a><a href="dokon.html">Do'kon</a><a href="superadmin-reklama.html">Superadmin</a></div>
+    <h3>Haydovchi Mini App · prototip</h3>
+    <p>Telegram Mini App o'lchamida (390 px). Statik HTML, server yo'q, ma'lumotlar DEMO.</p>
+    <h3>Sinab ko'rish tartibi</h3>
+    <ol>
+      <li><b>Bugun</b> — joriy reys kartasidagi tugma reysni bosqichma-bosqich olib boradi: qabul qilish → yuk olish joyiga yetib keldim.</li>
+      <li><b>Yuk olish</b> — kichik transport uchun olinadigan joylar ro'yxati. <b>QR skanerlash</b> orqali har bir joyni tasdiqlang.</li>
+      <li><b>Xarita</b> — do'konlar ketma-ketligi: «Yetib keldim» → «Topshirish» (miqdor, do'kon tasdig'i).</li>
+      <li><b>Transport</b> — o'z mashinangiz suratlarini yuklang (haqiqiy fayl tanlanadi).</li>
+    </ol>
+    <h3>Xarita</h3>
+    <p>Xarita o'rnida chizilgan placeholder. MVP'da Yandex Maps JS API (bepul tarif) shu blok o'rniga qo'yiladi; keyin ochiq manbali xaritaga almashtiriladi.</p>
+    <div class="demo-box">Demo holatini boshidan boshlash:<br><button class="btn sm" onclick="App.reset()">Qayta boshlash</button></div>
+  </aside>
+</div>
+
+<script src="proto.js"></script>
+<script>
+const P = Proto;
+const TRUCK_SVG = `<svg viewBox="0 0 320 130" fill="none">
+  <rect x="8" y="16" width="190" height="86" rx="4" fill="#f2f4f6" stroke="#7d8893" stroke-width="1.5"/>
+  <path d="M20 30h166M20 88h166" stroke="#d3d9de" stroke-width="1.5"/>
+  <text x="103" y="65" text-anchor="middle" font-family="DM Mono, monospace" font-size="13" fill="#7d8893" letter-spacing="2">LogIN</text>
+  <path d="M202 40h52c6 0 10 3 13 8l20 28c2 3 3 6 3 9v17h-88z" fill="#e3e8ec" stroke="#7d8893" stroke-width="1.5"/>
+  <path d="M212 48h38c3 0 5 1 7 4l14 20h-59z" fill="#c9d1d7" stroke="#7d8893" stroke-width="1.2"/>
+  <rect x="200" y="98" width="96" height="8" rx="2" fill="#5b6670"/><rect x="4" y="100" width="198" height="6" rx="2" fill="#5b6670"/>
+  <circle cx="52" cy="110" r="15" fill="#262d33"/><circle cx="52" cy="110" r="6" fill="#b9c2c9"/>
+  <circle cx="150" cy="110" r="15" fill="#262d33"/><circle cx="150" cy="110" r="6" fill="#b9c2c9"/>
+  <circle cx="252" cy="110" r="15" fill="#262d33"/><circle cx="252" cy="110" r="6" fill="#b9c2c9"/>
+</svg>`;
+
+/* ── DEMO ma'lumotlar ── */
+const STOPS = [
+  {id:1, name:'«Baraka» do\'koni', addr:'Navoiy sh., G\'alaba shoh ko\'chasi 12', x:92, y:60, phone:'+998 90 111 22 33', eta:'09:10'},
+  {id:2, name:'«Oila market»', addr:'Navoiy sh., Navoiy ko\'chasi 47', x:176, y:118, phone:'+998 91 222 33 44', eta:'09:35'},
+  {id:3, name:'«Nurafshon savdo»', addr:'Navoiy sh., Xalqlar do\'stligi 5', x:258, y:76, phone:'+998 93 333 44 55', eta:'10:05'},
+  {id:4, name:'«Dilnoza» do\'koni', addr:'Karmana, Mustaqillik 88', x:312, y:170, phone:'+998 94 444 55 66', eta:'10:40'},
+];
+const HUB = {x:34, y:180, name:'Karmana cross-dock'};
+const PACKAGES = [
+  {code:'PK-1042-01', what:'Un, oliy nav 50 kg', qty:'10 qop', kg:500, stop:1},
+  {code:'PK-1042-02', what:'Paxta yog\'i 5 L', qty:'1 quti (4 dona)', kg:19, stop:1},
+  {code:'PK-1042-03', what:'Un, oliy nav 50 kg', qty:'8 qop', kg:400, stop:2},
+  {code:'PK-1042-04', what:'Shakar 25 kg', qty:'6 qop', kg:150, stop:2},
+  {code:'PK-1042-05', what:'Makaron 400 g', qty:'2 quti (40 dona)', kg:32, stop:2},
+  {code:'PK-1042-06', what:'Un, 1-nav 25 kg', qty:'12 qop', kg:300, stop:3},
+  {code:'PK-1042-07', what:'Paxta yog\'i 5 L', qty:'2 quti (8 dona)', kg:38, stop:3},
+  {code:'PK-1042-08', what:'Shakar 25 kg', qty:'4 qop', kg:100, stop:4},
+  {code:'PK-1042-09', what:'Guruch 10 kg', qty:'10 qop', kg:100, stop:4},
+];
+const ROUTE = [[HUB.x,HUB.y],[60,140],[92,60],[140,96],[176,118],[220,90],[258,76],[290,120],[312,170]];
+const TRIP_STEPS = ['assigned','accepted','at_pickup','loaded','delivering','done'];
+
+const DEFAULT_STATE = {onboarded:false, step:'assigned', scanned:[], stopIdx:0, stopPhase:'driving', delivered:{}, log:[],
+  veh:{plate:'30 C 789 DE', model:'Isuzu NPR 75', type:'kichik', cap:5000, vol:22, year:2021, body:'Tent, yon ochiladigan'}, photos:[null,null,null,null], heroIdx:0};
+let S;
+try { S = Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), JSON.parse(localStorage.getItem('login-proto-driver')||'{}')); } catch(e){ S = JSON.parse(JSON.stringify(DEFAULT_STATE)); }
+const save = () => { try { localStorage.setItem('login-proto-driver', JSON.stringify(S)); } catch(e) { /* rasm katta bo'lsa — faqat xotirada qoladi */ const c = Object.assign({}, S, {photos:S.photos.map(()=>null)}); localStorage.setItem('login-proto-driver', JSON.stringify(c)); } };
+
+const App = {
+  cur:'home', scanReturn:'pickup',
+  go(id){
+    if (!S.onboarded) id = 'start';
+    document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === 's-'+id));
+    document.querySelectorAll('#bnav button').forEach(b => b.classList.toggle('on', b.dataset.go === id));
+    document.getElementById('bnav').classList.toggle('hidden', id === 'start');
+    document.getElementById('tgHead').classList.toggle('hidden', id === 'start');
+    this.cur = id; this.render(); document.getElementById('body').scrollTop = 0;
+  },
+  finishOnboarding(){ S.onboarded = true; save(); this.go('home'); },
+  reset(){ localStorage.removeItem('login-proto-driver'); location.reload(); },
+  log(t){ S.log.unshift({t:P.now(), m:t}); },
+
+  /* ── Reys bosqichlari ── */
+  advance(){
+    const i = TRIP_STEPS.indexOf(S.step);
+    if (S.step === 'assigned'){ S.step='accepted'; this.log('Reys qabul qilindi'); P.toast('Reys qabul qilindi. Dispetcher xabardor qilindi.'); }
+    else if (S.step === 'accepted'){ S.step='at_pickup'; this.log('Yuk olish joyiga yetib keldi'); save(); P.toast('Ombor xodimiga xabar yuborildi'); return this.go('pickup'); }
+    else if (S.step === 'at_pickup'){ return this.go('pickup'); }
+    else if (S.step === 'loaded' || S.step === 'delivering'){ S.step='delivering'; save(); return this.go('map'); }
+    save(); this.render();
+  },
+  confirmLoaded(){
+    if (S.step !== 'at_pickup'){ P.toast(S.step==='loaded'||S.step==='delivering'?'Yuk allaqachon qabul qilingan':'Avval reysni qabul qilib, yuk olish joyiga yetib keling'); return; }
+    S.step='loaded'; this.log(`Yuk qabul qilindi: ${S.scanned.length} joy`); save();
+    P.toast('Yuk qabul qilindi. Endi birinchi do\'konga yo\'l oling.');
+    S.step='delivering'; save(); this.go('map');
+  },
+
+  /* ── Skaner ── */
+  scanCode(code){
+    const res = document.getElementById('scanRes'), view = document.getElementById('scanView');
+    res.className = 'res';
+    const pk = PACKAGES.find(p => p.code === code.trim().toUpperCase());
+    let ok = false, msg;
+    if (S.step !== 'at_pickup' && S.step !== 'delivering') msg = 'Avval yuk olish joyiga yetib kelganingizni tasdiqlang';
+    else if (!pk) msg = `${code} — bu yuk sizning reysingizga tegishli emas`;
+    else if (S.step === 'delivering'){ ok = pk.stop === STOPS[S.stopIdx]?.id; msg = ok ? `${code} · ${pk.what} — shu do'kon uchun ✓` : `${code} — bu yuk ${pk.stop}-do'kon uchun, bu yerda tushirmang`; }
+    else if (S.scanned.includes(pk.code)) msg = `${code} allaqachon skanerlangan`;
+    else { ok = true; S.scanned.push(pk.code); msg = `${code} · ${pk.what}, ${pk.qty} ✓`; this.log(`QR: ${pk.code}`); save(); }
+    res.textContent = msg; res.classList.add(ok ? 'ok' : 'bad');
+    if (ok){ view.classList.add('flash'); setTimeout(()=>view.classList.remove('flash'),300); }
+    const lg = document.getElementById('scanLog');
+    if (lg.querySelector('.muted')) lg.innerHTML = '';
+    lg.insertAdjacentHTML('afterbegin', `<li><span class="st ${ok?'ok':'bad'}">${ok?'mos':'xato'}</span><span class="grow mono" style="font-size:12px">${P.esc(code)}</span><span class="muted" style="font-size:11px">${P.now()}</span></li>`);
+    this.render();
+    if (ok && S.step==='at_pickup' && S.scanned.length === PACKAGES.length) setTimeout(()=>P.toast('Barcha joylar skanerlandi — «Yukni qabul qildim» ni bosing'),600);
+  },
+  simScan(wrong){
+    if (wrong) return this.scanCode('PK-0977-03');
+    if (S.step === 'delivering'){ const pk = PACKAGES.find(p=>p.stop===STOPS[S.stopIdx]?.id); return this.scanCode(pk ? pk.code : 'PK-0000-00'); }
+    const next = PACKAGES.find(p => !S.scanned.includes(p.code));
+    this.scanCode(next ? next.code : PACKAGES[0].code);
+  },
+  manualScan(){ const v = document.getElementById('manualCode').value; if (v.trim()) this.scanCode(v); },
+
+  /* ── Yetkazish ── */
+  arrived(){ S.stopPhase='arrived'; this.log(`${STOPS[S.stopIdx].name}: yetib keldi`); save(); P.toast('Do\'konchiga «haydovchi yetib keldi» xabari yuborildi'); this.render(); },
+  openHandover(){
+    const st = STOPS[S.stopIdx], pks = PACKAGES.filter(p=>p.stop===st.id);
+    this.openSheet(`<div class="h2" style="margin-bottom:2px">Topshirish · ${P.esc(st.name)}</div>
+      <div class="muted" style="font-size:12px;margin-bottom:10px">Har bir joyni do'konchi bilan sanab tushiring. Do'konchi o'z ilovasida qabulni tasdiqlaydi.</div>
+      <div class="card"><div class="cb" style="padding:4px 14px">${pks.map(p=>`<div class="deliv-line"><span class="ic" style="width:30px;height:30px">${P.icon('box')}</span><div class="grow"><div style="font-weight:600;font-size:13px">${p.what}</div><div class="muted mono" style="font-size:11px">${p.code} · ${p.qty}</div></div><span class="st ok">yuklangan</span></div>`).join('')}</div></div>
+      <div class="field" style="margin-top:12px"><label>Do'konchi tasdiq kodi (do'kon ilovasida ko'rinadi)</label><input class="input mono" id="podCode" placeholder="4 xonali kod" value="7316"></div>
+      <div class="btns"><button class="btn" onclick="App.scanReturn='map';App.closeSheet();App.go('scan')">QR tekshirish</button><button class="btn primary" onclick="App.delivered()">Topshirdim</button></div>
+      <button class="btn block danger" style="margin-top:8px;height:38px;font-size:12.5px" onclick="App.closeSheet();P.toast('Muammo dispetcherga yuborildi (demo)')">Do'kon yopiq / qabul qilmadi</button>`);
+  },
+  delivered(){
+    const st = STOPS[S.stopIdx];
+    S.delivered[st.id] = P.now(); this.log(`${st.name}: topshirildi`);
+    this.closeSheet();
+    if (S.stopIdx < STOPS.length - 1){ S.stopIdx++; S.stopPhase='driving'; P.toast(`Topshirildi. Keyingi: ${STOPS[S.stopIdx].name}`); }
+    else { S.step='done'; S.stopPhase='done'; P.toast('Reys yakunlandi. Barcha do\'konlarga topshirildi.'); }
+    save(); this.render();
+  },
+  openShortage(){
+    this.openSheet(`<div class="h2" style="margin-bottom:10px">Kamomad yoki shikast</div>
+      <div class="field"><label>Qaysi joy</label><select class="input select">${PACKAGES.map(p=>`<option>${p.code} · ${p.what}</option>`).join('')}</select></div>
+      <div class="field"><label>Turi</label><div class="seg"><button class="on" onclick="this.parentNode.querySelectorAll('button').forEach(b=>b.classList.remove('on'));this.classList.add('on')">Kam</button><button onclick="this.parentNode.querySelectorAll('button').forEach(b=>b.classList.remove('on'));this.classList.add('on')">Shikastlangan</button><button onclick="this.parentNode.querySelectorAll('button').forEach(b=>b.classList.remove('on'));this.classList.add('on')">Yo'q</button></div></div>
+      <div class="field"><label>Izoh</label><textarea class="input" placeholder="Masalan: 2 ta qop yirtilgan"></textarea></div>
+      <button class="btn block" style="margin-bottom:8px"><span data-i="camera" style="display:flex;width:18px"></span>Surat biriktirish</button>
+      <button class="btn primary block" onclick="App.closeSheet();P.toast('Dalolatnoma ombor va dispetcherga yuborildi (demo)')">Yuborish</button>`);
+  },
+
+  /* ── Transport ── */
+  pickPhoto(i, input){
+    const f = input.files && input.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => { S.photos[i] = r.result; S.heroIdx = i; save(); this.renderVehicle(); P.toast('Surat yuklandi'); };
+    r.readAsDataURL(f);
+  },
+  openVehEdit(){
+    const v = S.veh;
+    this.openSheet(`<div class="h2" style="margin-bottom:12px">Transport ma'lumotlari</div>
+      <div class="field"><label>Davlat raqami</label><input class="input mono" id="vPlate" value="${P.esc(v.plate)}"></div>
+      <div class="field"><label>Marka va model</label><input class="input" id="vModel" value="${P.esc(v.model)}"></div>
+      <div class="field"><label>Turi</label><div class="seg" id="vType">${['kichik','o\'rta','katta'].map(t=>`<button class="${v.type===t?'on':''}" onclick="this.parentNode.querySelectorAll('button').forEach(b=>b.classList.remove('on'));this.classList.add('on')">${t}</button>`).join('')}</div><div class="hint">Kichik transport cross-dockdan do'konlarga tarqatadi.</div></div>
+      <div class="row" style="gap:10px"><div class="field grow"><label>Yuk ko'tarish, kg</label><input class="input mono" id="vCap" value="${v.cap}" inputmode="numeric"></div><div class="field grow"><label>Hajm, m³</label><input class="input mono" id="vVol" value="${v.vol}" inputmode="numeric"></div></div>
+      <div class="field"><label>Kuzov turi</label><input class="input" id="vBody" value="${P.esc(v.body)}"></div>
+      <button class="btn primary block" onclick="App.saveVeh()">Saqlash</button>`);
+  },
+  saveVeh(){
+    const g = id => document.getElementById(id).value.trim();
+    S.veh = {...S.veh, plate:g('vPlate')||S.veh.plate, model:g('vModel'), cap:+g('vCap')||S.veh.cap, vol:+g('vVol')||S.veh.vol, body:g('vBody'), type:document.querySelector('#vType .on').textContent};
+    save(); this.closeSheet(); this.render(); P.toast('Saqlandi. Dispetcher tasdiqlashi kerak.');
+  },
+
+  openSheet(html){ const s = document.getElementById('sheet'); s.innerHTML = '<div class="grab"></div>' + html; P.hydrateIcons(s); s.classList.add('on'); document.getElementById('sheetBg').classList.add('on'); },
+  closeSheet(){ document.getElementById('sheet').classList.remove('on'); document.getElementById('sheetBg').classList.remove('on'); },
+
+  /* ── Chizish ── */
+  render(){
+    this.renderHome(); this.renderPickup(); this.renderMap(); this.renderVehicle();
+    document.getElementById('pkBadge').textContent = PACKAGES.length - S.scanned.length;
+    document.getElementById('pkBadge').classList.toggle('hidden', S.step!=='at_pickup' || S.scanned.length===PACKAGES.length);
+  },
+  stepInfo(){
+    return {
+      assigned:{st:'warn', label:'Yangi reys', btn:'Reysni qabul qilish', note:'Dispetcher sizga reys biriktirdi'},
+      accepted:{st:'idle', label:'Qabul qilingan', btn:'Yuk olish joyiga yetib keldim', note:'Karmana cross-dock, 3-darvoza'},
+      at_pickup:{st:'warn', label:'Yuk olinmoqda', btn:'Yuk ro\'yxatini ochish', note:`${S.scanned.length} / ${PACKAGES.length} joy skanerlandi`},
+      loaded:{st:'ok', label:'Yuklangan', btn:'Yetkazishni boshlash', note:'Barcha joylar qabul qilindi'},
+      delivering:{st:'ok', label:'Yetkazilmoqda', btn:'Xaritani ochish', note:`${Object.keys(S.delivered).length} / ${STOPS.length} do'kon topshirildi`},
+      done:{st:'ok', label:'Yakunlangan', btn:'', note:'Barcha do\'konlarga topshirildi'},
+    }[S.step];
+  },
+  renderHome(){
+    const si = this.stepInfo(), idx = TRIP_STEPS.indexOf(S.step);
+    const labels = ['Biriktirildi','Qabul','Yuk olish','Yuklandi','Yetkazish'];
+    document.getElementById('curTrip').innerHTML = `
+      <div class="ch"><span class="h2">Joriy reys <span class="mono muted" style="font-weight:500;font-size:12px">R-1042</span></span><span class="st ${si.st}">${si.label}</span></div>
+      <div class="cb">
+        <div class="row"><div class="ic">${P.icon('route')}</div><div class="grow"><div style="font-weight:700">Karmana cross-dock → 4 ta do'kon</div><div class="muted" style="font-size:12px">${si.note}</div></div></div>
+        <div class="steps">${labels.map((l,i)=>`<i class="${i<idx?'done':i===idx?'cur':''}" title="${l}"></i>`).join('')}</div>
+        <div class="row muted" style="font-size:10.5px;justify-content:space-between">${labels.map(l=>`<span>${l}</span>`).join('')}</div>
+        <div class="kv" style="margin-top:12px"><div><div class="k">Yuk</div><div class="v tnum">${P.fmt(PACKAGES.reduce((a,p)=>a+p.kg,0))} kg</div></div><div><div class="k">Joylar</div><div class="v tnum">${PACKAGES.length} ta</div></div><div><div class="k">Masofa</div><div class="v tnum">38 km</div></div></div>
+        ${si.btn?`<button class="btn primary block" style="margin-top:12px" onclick="App.advance()">${si.btn}</button>`:'<div class="st ok" style="margin-top:12px">Reys yopildi · dispetcherga hisobot yuborildi</div>'}
+      </div>`;
+    const dl = Object.keys(S.delivered).length;
+    document.getElementById('stats').innerHTML = `
+      <div class="stat"><div class="l">Bugungi masofa</div><div class="v">${12 + dl*7}<small>km</small></div>${P.spark([4,9,7,12,10,15,12+dl*7])}</div>
+      <div class="stat"><div class="l">Yoqilg'i sarfi</div><div class="v">14,2<small>L/100</small></div>${P.spark([16,15,15.5,14.8,14.6,14.4,14.2],{bars:true})}</div>
+      <div class="stat"><div class="l">Topshirilgan</div><div class="v">${dl}<small>/ ${STOPS.length}</small></div><div class="bar ok" style="margin-top:12px"><i style="width:${dl/STOPS.length*100}%"></i></div><div class="f">do'kon</div></div>
+      <div class="stat"><div class="l">Ish vaqti</div><div class="v">2:${String(15+dl*20).padStart(2,'0')}<small>soat</small></div><div class="f" style="margin-top:12px">dam olish 0:20</div></div>`;
+    document.getElementById('homeMap').innerHTML = P.mapSVG({h:150, seed:11, route:ROUTE.map(([x,y])=>[x,y*0.75]), stops:[{x:HUB.x,y:HUB.y*.75,label:'H',kind:'hub',state:'done'},...STOPS.map((s,i)=>({x:s.x,y:s.y*.75,label:i+1,state:S.delivered[s.id]?'done':(S.step==='delivering'&&i===S.stopIdx?'cur':'')}))]}) + '<span class="map-label">YANDEX MAPS O\'RNI · DEMO</span>';
+    const trips = [
+      {id:'R-1042', t:'Karmana hub → 4 do\'kon', d:'Bugun', km:'38 km', dur:'2 s 40 daq', st:S.step==='done'?'ok':'warn', stl:S.step==='done'?'Yakunlangan':'Jarayonda', cur:true},
+      {id:'R-1036', t:'Karmana hub → 6 do\'kon', d:'Kecha', km:'52 km', dur:'3 s 15 daq', st:'ok', stl:'Yakunlangan'},
+      {id:'R-1029', t:'Navoiy Un Zavodi → Karmana hub', d:'5 dek', km:'14 km', dur:'0 s 50 daq', st:'ok', stl:'Yakunlangan'},
+      {id:'R-1021', t:'Karmana hub → 5 do\'kon', d:'4 dek', km:'47 km', dur:'3 s 05 daq', st:'bad', stl:'1 ta qaytarildi'},
+    ];
+    document.getElementById('tripList').innerHTML = trips.map((t,i)=>`
+      <div class="trip-row ${i===0?'':''}" onclick="this.classList.toggle('open')">
+        <div class="top"><div class="mini">${P.mapSVG({h:360,seed:20+i,route:[[60,300],[150,170],[300,60]],dashed:false})}</div>
+          <div class="grow"><div class="tt">${t.t}</div><div class="ts"><span class="mono">${t.id}</span> · ${t.d}</div></div>
+          <span class="st ${t.st}">${t.stl}</span><span class="dn">${P.icon('down')}</span></div>
+        <div class="more"><div class="kv"><div><div class="k">Masofa</div><div class="v">${t.km}</div></div><div><div class="k">Davomiylik</div><div class="v">${t.dur}</div></div><div><div class="k">Do'konlar</div><div class="v">${t.t.match(/(\d) do/)?.[1]||'—'}</div></div></div>
+        ${t.cur?`<button class="btn sm" style="margin-top:10px" onclick="event.stopPropagation();App.go('map')">Xaritada ochish</button>`:''}</div>
+      </div>`).join('');
+  },
+  renderPickup(){
+    const n = S.scanned.length, total = PACKAGES.length;
+    const kgS = PACKAGES.filter(p=>S.scanned.includes(p.code)).reduce((a,p)=>a+p.kg,0), kgT = PACKAGES.reduce((a,p)=>a+p.kg,0);
+    document.getElementById('pkCount').textContent = `${n} / ${total}`;
+    document.getElementById('pkWeight').textContent = `${P.fmt(kgS)} / ${P.fmt(kgT)} kg`;
+    document.getElementById('pkBar').style.width = (n/total*100)+'%';
+    const btn = document.getElementById('btnLoaded');
+    btn.disabled = !(S.step==='at_pickup' && n===total);
+    document.getElementById('pkHint').textContent = S.step==='assigned'||S.step==='accepted' ? 'Avval «Bugun» ekranida reysni qabul qilib, yuk olish joyiga yetib keldim deb belgilang.' : S.step==='at_pickup' ? (n===total ? 'Hammasi mos. Yukni qabul qilishni tasdiqlang.' : `Kichik transport (${S.veh.cap/1000} t): faqat quyidagi joylarni oling. Qolgan: ${total-n}`) : 'Yuk qabul qilingan.';
+    document.getElementById('loads').innerHTML = STOPS.map(st => {
+      const pks = PACKAGES.filter(p=>p.stop===st.id);
+      return `<div style="padding:8px 14px 4px;font-size:11px;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.4px;border-bottom:1px solid var(--line2);background:var(--bg2)">${st.id}-do'kon · ${P.esc(st.name)}</div>` +
+        pks.map(p=>`<div class="load ${S.scanned.includes(p.code)?'ok':''}"><span class="chk">${S.scanned.includes(p.code)?P.icon('check'):''}</span><div class="grow"><div class="nm">${p.what}</div><div class="sub"><span class="mono">${p.code}</span> · ${p.qty}</div></div><span class="mono muted" style="font-size:12px">${p.kg} kg</span></div>`).join('');
+    }).join('');
+  },
+  renderMap(){
+    const st = STOPS[S.stopIdx], dl = S.delivered;
+    const doneUpTo = S.step==='done' ? ROUTE.length : (S.step==='delivering' ? ROUTE.findIndex(([x,y])=>x===STOPS[S.stopIdx].x && y===STOPS[S.stopIdx].y) : 0);
+    let me = [HUB.x+8,HUB.y-6];
+    if (S.step==='delivering'){ const prev = S.stopIdx===0?[HUB.x,HUB.y]:[STOPS[S.stopIdx-1].x,STOPS[S.stopIdx-1].y]; me = S.stopPhase==='arrived'?[st.x,st.y+14]:[(prev[0]+st.x)/2,(prev[1]+st.y)/2]; }
+    if (S.step==='done') me = [STOPS.at(-1).x, STOPS.at(-1).y+14];
+    document.getElementById('bigMap').innerHTML = P.mapSVG({h:330, seed:5, route:ROUTE.map(([x,y])=>[x,y*1.5]), doneRoute: ROUTE.slice(0, Math.max(0,doneUpTo)).map(([x,y])=>[x,y*1.5]), me:[me[0],me[1]*1.5],
+      stops:[{x:HUB.x,y:HUB.y*1.5,label:'H',kind:'hub',state:'done'},...STOPS.map((s,i)=>({x:s.x,y:s.y*1.5,label:i+1,state:dl[s.id]?'done':(S.step==='delivering'&&i===S.stopIdx?'cur':'')}))]}) + '<span class="map-label">YANDEX MAPS O\'RNI · DEMO</span>';
+    const ms = document.getElementById('mapState');
+    const ns = document.getElementById('nextStop');
+    if (S.step==='done'){ ms.className='st ok'; ms.textContent='Yakunlangan'; ns.innerHTML = `<div class="cb"><div class="row"><div class="ic" style="color:var(--ok)">${P.icon('check')}</div><div class="grow"><div style="font-weight:700">Reys yakunlandi</div><div class="muted" style="font-size:12px">${STOPS.length} ta do'konga topshirildi. Hubga qayting.</div></div></div></div>`; }
+    else if (S.step!=='delivering'){ ms.className='st idle'; ms.textContent='Boshlanmagan'; ns.innerHTML = `<div class="cb"><div style="font-weight:700">Yetkazish hali boshlanmagan</div><div class="muted" style="font-size:12px;margin-bottom:10px">Avval yukni olib, QR orqali tasdiqlang.</div><button class="btn block" onclick="App.go('pickup')">Yuk olishga o'tish</button></div>`; }
+    else {
+      ms.className='st ok'; ms.textContent=`${S.stopIdx+1}-to'xtash`;
+      const pks = PACKAGES.filter(p=>p.stop===st.id);
+      ns.innerHTML = `<div class="cb">
+        <div class="row"><span class="no cur">${S.stopIdx+1}</span><div class="grow"><div style="font-weight:700">${P.esc(st.name)}</div><div class="muted" style="font-size:12px">${P.esc(st.addr)}</div></div>
+        <div style="text-align:right"><div class="mono" style="font-weight:600">${S.stopPhase==='arrived'?'shu yerda':st.eta}</div><div class="muted" style="font-size:11px">${S.stopPhase==='arrived'?'':'taxminiy'}</div></div></div>
+        <div class="muted" style="font-size:12px;margin:8px 0 10px">${pks.length} joy · ${pks.map(p=>p.what.split(',')[0]).join(', ')}</div>
+        ${S.stopPhase==='arrived'
+          ? `<div class="btns"><button class="btn" onclick="App.scanReturn='map';App.go('scan')">QR</button><button class="btn primary" style="flex:3" onclick="App.openHandover()">Topshirish</button></div>`
+          : `<div class="btns"><button class="btn" onclick="P.toast('Yandex Navigator ochiladi (MVP)')">${P.icon('nav','') .replace('<svg','<svg style=\"width:16px\"')}Navigator</button><button class="btn icon" onclick="P.toast('Qo\\'ng\\'iroq: ${st.phone}')" title="Qo'ng'iroq">${P.icon('phone').replace('<svg','<svg style=\"width:16px\"')}</button><button class="btn primary" style="flex:2" onclick="App.arrived()">Yetib keldim</button></div>`}
+      </div>`;
+    }
+    document.getElementById('stopsMeta').textContent = `${Object.keys(dl).length} / ${STOPS.length} topshirildi`;
+    document.getElementById('stopList').innerHTML = `<li><span class="no done" style="border-radius:6px">H</span><div class="grow"><div style="font-weight:600;font-size:13px">${HUB.name}</div><div class="muted" style="font-size:11.5px">Yuk olish · 3-darvoza</div></div><span class="st ${['loaded','delivering','done'].includes(S.step)?'ok':'idle'}">${['loaded','delivering','done'].includes(S.step)?'olindi':'kutilmoqda'}</span></li>` +
+      STOPS.map((s,i)=>{ const d = dl[s.id], cur = S.step==='delivering'&&i===S.stopIdx;
+        return `<li><span class="no ${d?'done':cur?'cur':''}">${i+1}</span><div class="grow"><div style="font-weight:600;font-size:13px">${P.esc(s.name)}</div><div class="muted" style="font-size:11.5px">${P.esc(s.addr)}</div></div>${d?`<span class="st ok">${d}</span>`:cur?`<span class="st warn">${S.stopPhase==='arrived'?'topshirilmoqda':'yo\'lda'}</span>`:`<span class="mono muted" style="font-size:12px">${s.eta}</span>`}</li>`; }).join('');
+  },
+  renderVehicle(){
+    const v = S.veh, slots = ['Old tomon','Yon tomon','Kuzov ichi','Kabina'];
+    document.getElementById('vehSub').innerHTML = `<span class="plate">${P.esc(v.plate)}</span> · ${P.esc(v.model)}`;
+    const hero = S.photos[S.heroIdx] || S.photos.find(Boolean);
+    document.getElementById('vehHero').innerHTML = (hero ? `<img src="${hero}" alt="Transport surati">` : TRUCK_SVG) + `<span class="cnt">${S.photos.filter(Boolean).length} / 4 surat</span>`;
+    document.getElementById('thumbs').innerHTML = slots.map((l,i)=>`<label class="thumb ${S.photos[i]?'has':''} ${S.photos[i]&&S.heroIdx===i?'sel':''}" ${S.photos[i]?`onclick="event.preventDefault();S.heroIdx=${i};save();App.renderVehicle()"`:''}>${S.photos[i]?`<img src="${S.photos[i]}" alt="${l}">`:P.icon('camera')+l}<input type="file" accept="image/*" capture="environment" onchange="App.pickPhoto(${i},this)"></label>`).join('');
+    document.getElementById('vehKv').innerHTML = `<div><div class="k">Turi</div><div class="v">${P.esc(v.type)}</div></div><div><div class="k">Sig'im</div><div class="v tnum">${P.fmt(v.cap)} kg</div></div><div><div class="k">Hajm</div><div class="v tnum">${v.vol} m³</div></div><div><div class="k">Yil</div><div class="v">${v.year}</div></div><div style="grid-column:span 2"><div class="k">Kuzov</div><div class="v">${P.esc(v.body)}</div></div>`;
+    document.getElementById('vehStats').innerHTML = `
+      <div class="stat"><div class="l">1 km xarajat</div><div class="v">1 850<small>so'm</small></div>${P.spark([2100,2050,1990,1960,1900,1880,1850])}</div>
+      <div class="stat"><div class="l">Yoqilg'i sarfi</div><div class="v">14,2<small>L/100</small></div>${P.spark([15,16,14,15,14.5,14.8,14.2],{bars:true})}</div>`;
+    const docs = [['Texnik pasport','2027-03 gacha','ok','tasdiqlangan'],['Sug\'urta (OSAGO)','2026-12-28 gacha','warn','21 kun qoldi'],['Texnik ko\'rik','2027-06 gacha','ok','tasdiqlangan'],['Haydovchilik guvohnomasi (C)','2031-05 gacha','ok','tasdiqlangan']];
+    document.getElementById('docs').innerHTML = docs.map(d=>`<li><span class="ic">${P.icon('doc')}</span><div class="grow"><div style="font-weight:600;font-size:13px">${d[0]}</div><div class="muted" style="font-size:11.5px">${d[1]}</div></div><span class="st ${d[2]}">${d[3]}</span></li>`).join('');
+  },
+};
+window.App = App; window.S = S; window.save = save;
+
+document.getElementById('heroTruck').innerHTML = TRUCK_SVG.replace('<svg','<svg style="width:90%"');
+document.querySelectorAll('#bnav button').forEach(b => b.onclick = () => App.go(b.dataset.go));
+P.hydrateIcons();
+document.querySelectorAll('#bnav [data-i] svg').forEach(s=>s.setAttribute('class',''));
+App.go(new URLSearchParams(location.search).get('s') || 'home');
+</script>
+</body>
+</html>

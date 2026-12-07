@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LogIN Superadmin — Hududiy reklama (prototip)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="proto.css">
+<style>
+body{font-size:13px}
+.layout{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
+.side{border-right:1px solid var(--line);padding:16px 12px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:9px;padding:2px 6px 14px}
+.brand .lg{width:32px;height:32px;border-radius:9px;background:var(--graphite);color:#f2f4f6;display:flex;align-items:center;justify-content:center;font:700 13px var(--ff)}
+.brand b{font-size:15px}.brand small{display:block;font-size:11px;color:var(--ink3);margin-top:-2px}
+.side .grp{font-size:10.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--ink3);padding:12px 8px 6px}
+.nitem{display:flex;align-items:center;gap:9px;padding:8px 9px;border-radius:9px;border:none;background:none;text-align:left;font-size:13px;color:var(--ink2);font-weight:500;width:100%}
+.nitem svg{width:17px;height:17px;flex:none}
+.nitem:hover{background:var(--hover)}
+.nitem.on{background:var(--bg);box-shadow:var(--raised-xs);color:var(--ink);font-weight:600}
+.nitem .cnt{margin-left:auto;font:600 10.5px var(--ff-mono);color:var(--ink3)}
+.side .foot{margin-top:auto;border-top:1px solid var(--line);padding-top:12px;display:flex;align-items:center;gap:9px}
+.side .foot .av{width:32px;height:32px;border-radius:50%;background:var(--bg2);display:flex;align-items:center;justify-content:center;font:700 11px var(--ff);border:1px solid var(--line)}
+.main{padding:18px 24px 40px;min-width:0}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.top .crumb{font-size:12px;color:var(--ink3)}
+.top h1{font-size:20px;font-weight:700;letter-spacing:-.3px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border:1px solid var(--line);border-radius:14px;background:var(--bg);box-shadow:var(--raised-xs);margin-bottom:16px}
+.kpi{padding:13px 16px;border-right:1px solid var(--line2)}
+.kpi:last-child{border-right:none}
+.kpi .l{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink2);font-weight:500}
+.kpi .l svg{width:15px;height:15px;color:var(--ink3)}
+.kpi .v{font:700 24px var(--ff);letter-spacing:-.5px;margin-top:8px;font-variant-numeric:tabular-nums}
+.kpi .f{font-size:11px;color:var(--ink3)}
+.toolbar{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.toolbar .h2{flex:1;font-size:14px}
+.toolbar .input,.toolbar .select{height:34px;font-size:12.5px;width:auto}
+.adgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.adc{background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:var(--raised-xs);overflow:hidden;display:flex;flex-direction:column}
+.adc .prev{padding:12px;border-bottom:1px solid var(--line2);background:var(--bg2)}
+.banner{border-radius:12px;padding:12px 13px;min-height:108px;display:flex;gap:10px;position:relative;overflow:hidden;border:1px solid var(--line)}
+.banner .adv{font-size:9.5px;font-weight:600;opacity:.75;text-transform:uppercase;letter-spacing:.5px}
+.banner .ttl{font-size:15px;font-weight:700;letter-spacing:-.2px;line-height:1.2;margin:3px 0}
+.banner .txt{font-size:11px;opacity:.82;line-height:1.35}
+.banner .cta{display:inline-block;margin-top:8px;padding:3px 9px;border-radius:6px;font-size:10.5px;font-weight:700;border:1px solid currentColor}
+.banner .lbl{position:absolute;top:8px;right:9px;font:600 8.5px var(--ff-mono);letter-spacing:.5px;opacity:.6}
+.banner .im{width:84px;flex:none;border-radius:9px;overflow:hidden}.banner .im img{width:100%;height:100%;object-fit:cover}
+.adc .body{padding:11px 13px;display:flex;flex-direction:column;gap:8px;flex:1}
+.adc .regs{display:flex;flex-wrap:wrap;gap:4px}
+.adc .meta{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:11px;color:var(--ink3)}
+.adc .meta b{display:block;font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums}
+.adc .acts{display:flex;gap:6px;border-top:1px solid var(--line2);padding:9px 13px}
+/* Drawer */
+.drawer-bg{position:fixed;inset:0;background:rgba(27,34,40,.3);display:none;z-index:20}
+.drawer-bg.on{display:block}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(860px,96vw);background:var(--bg);border-left:1px solid var(--line);z-index:21;transform:translateX(102%);transition:transform .22s;display:grid;grid-template-columns:minmax(0,1fr) 300px}
+.drawer.on{transform:none}
+.drawer .form{padding:18px 20px;overflow-y:auto;border-right:1px solid var(--line2)}
+.drawer .pv{padding:18px 16px;overflow-y:auto;background:var(--bg2)}
+.regtree{border:1px solid var(--line);border-radius:10px;max-height:260px;overflow-y:auto}
+.regtree .prov{border-bottom:1px solid var(--line2)}
+.regtree .prov:last-child{border-bottom:none}
+.regtree label{display:flex;align-items:center;gap:8px;padding:7px 11px;font-size:12.5px;cursor:pointer}
+.regtree .prov > label{font-weight:700;background:var(--bg2)}
+.regtree .dists{display:grid;grid-template-columns:1fr 1fr;padding:2px 6px 6px 22px}
+.regtree .dists label{padding:4px 6px}
+.regtree input{accent-color:var(--graphite)}
+.tones{display:flex;gap:8px}
+.tones button{width:34px;height:34px;border-radius:9px;border:2px solid transparent}
+.tones button.on{border-color:var(--graphite);outline:2px solid var(--bg);outline-offset:-4px}
+.mini-phone{width:268px;margin:0 auto;border-radius:28px;border:7px solid #1b2228;background:var(--bg);padding:12px 10px;min-height:420px}
+.mini-phone .mtop{display:flex;gap:6px;align-items:center;margin-bottom:8px}
+.mini-phone .mtop i{width:24px;height:24px;border-radius:50%;background:var(--bg2);border:1px solid var(--line)}
+.mini-phone .mtop span{flex:1;height:24px;border-radius:8px;border:1px solid var(--line);box-shadow:var(--inset)}
+.mini-phone .ph{height:42px;border-radius:9px;background:var(--bg2);margin-top:7px}
+.check-reg{margin-top:14px}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl td{padding:6px 4px;border-bottom:1px solid var(--line2)}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="side">
+    <div class="brand"><div class="lg">L</div><div><b>LogIN</b><small>Superadmin</small></div></div>
+    <div class="grp">Asosiy</div>
+    <button class="nitem" data-i="chart">Boshqaruv paneli</button>
+    <button class="nitem" data-i="users">Kompaniyalar<span class="cnt">14</span></button>
+    <button class="nitem" data-i="user">Foydalanuvchilar</button>
+    <div class="grp">Marketplace</div>
+    <button class="nitem" data-i="box">Sotuvchilar<span class="cnt">6</span></button>
+    <button class="nitem" data-i="store">Do'konlar<span class="cnt" id="shopCnt"></span></button>
+    <button class="nitem on" data-i="megaphone">Reklama</button>
+    <button class="nitem" data-i="map">Hududlar</button>
+    <div class="grp">Tizim</div>
+    <button class="nitem" data-i="doc">Audit jurnali</button>
+    <button class="nitem" data-i="settings">Sozlamalar</button>
+    <div class="foot"><div class="av">SA</div><div class="grow"><div style="font-weight:600;font-size:12.5px">Superadmin</div><div class="muted" style="font-size:11px">platforma</div></div><span class="demo-tag">DEMO</span></div>
+  </aside>
+
+  <main class="main">
+    <div class="top">
+      <div class="grow"><div class="crumb">Marketplace / Reklama</div><h1>Hududiy reklama</h1></div>
+      <a class="btn sm" href="index.html">Prototiplar</a>
+      <a class="btn sm" href="dokon.html" target="_blank">Do'kon ilovasini ochish</a>
+      <button class="btn sm" onclick="Adm.resetAds()">Demo ma'lumotni tiklash</button>
+      <button class="btn primary sm" onclick="Adm.openForm()" style="height:34px"><span data-i="plus" style="display:contents"></span>Yangi reklama</button>
+    </div>
+
+    <div class="kpis" id="kpis"></div>
+
+    <div class="card" style="margin-bottom:16px"><div class="cb row" style="gap:12px;flex-wrap:wrap">
+      <span class="ic" data-i="eye"></span>
+      <div class="grow" style="min-width:220px"><div style="font-weight:700">Hudud bo'yicha tekshirish</div><div class="muted" style="font-size:12px">Tanlangan hududdagi do'konchi bannerda nimani ko'rishini tekshiring</div></div>
+      <select class="input select" id="chkProv" style="width:200px;height:36px" onchange="Adm.fillChk()"></select>
+      <select class="input select" id="chkDist" style="width:200px;height:36px" onchange="Adm.renderChk()"></select>
+      <div id="chkRes" style="font-size:12.5px;min-width:200px"></div>
+    </div></div>
+
+    <div class="toolbar">
+      <span class="h2">Reklamalar</span>
+      <input class="input" id="q" placeholder="Qidirish: reklama beruvchi, sarlavha" style="width:240px" oninput="Adm.render()">
+      <select class="select input" id="fSt" onchange="Adm.render()"><option value="">Barcha holatlar</option><option value="active">Faol</option><option value="scheduled">Rejalashtirilgan</option><option value="paused">To'xtatilgan</option><option value="ended">Tugagan</option></select>
+      <select class="select input" id="fProv" onchange="Adm.render()"><option value="">Barcha viloyatlar</option></select>
+    </div>
+    <div class="adgrid" id="grid"></div>
+  </main>
+</div>
+
+<div class="drawer-bg" id="dbg" onclick="Adm.closeForm()"></div>
+<div class="drawer" id="drawer">
+  <div class="form">
+    <div class="row" style="margin-bottom:14px"><div class="grow h1" style="font-size:18px" id="fTitle">Yangi reklama</div><button class="btn sm icon" onclick="Adm.closeForm()" data-i="x"></button></div>
+    <div class="row" style="gap:10px"><div class="field grow"><label>Reklama beruvchi (ishlab chiqaruvchi)</label><select class="input select" id="fAdv"></select></div>
+      <div class="field" style="width:160px"><label>Holat</label><select class="input select" id="fStatus"><option value="active">Faol</option><option value="scheduled">Rejalashtirilgan</option><option value="paused">To'xtatilgan</option></select></div></div>
+    <div class="field"><label>Sarlavha <span class="muted" id="cTitle"></span></label><input class="input" id="fTtl" maxlength="40" oninput="Adm.preview()"></div>
+    <div class="field"><label>Matn <span class="muted" id="cText"></span></label><textarea class="input" id="fTxt" maxlength="110" oninput="Adm.preview()"></textarea></div>
+    <div class="row" style="gap:10px"><div class="field grow"><label>Tugma matni</label><input class="input" id="fCta" maxlength="22" oninput="Adm.preview()"></div>
+      <div class="field grow"><label>Tugma ochadi</label><select class="input select" id="fSup"></select></div></div>
+    <div class="row" style="gap:10px;align-items:flex-start">
+      <div class="field"><label>Fon</label><div class="tones" id="fTone"></div></div>
+      <div class="field grow"><label>Rasm (ixtiyoriy)</label><div class="row"><label class="btn sm"><span data-i="camera" style="display:contents"></span>Tanlash<input type="file" accept="image/*" class="hidden" onchange="Adm.pickImg(this)"></label><button class="btn sm" onclick="Adm.form.img='';Adm.preview()">Olib tashlash</button></div><div class="hint">Tavsiya: 600×600, 300 KB gacha</div></div>
+    </div>
+    <div class="row" style="gap:10px"><div class="field grow"><label>Boshlanish</label><input type="date" class="input" id="fStart"></div><div class="field grow"><label>Tugash</label><input type="date" class="input" id="fEnd"></div></div>
+    <div class="field"><label>Hududlar — reklama faqat shu hududlardagi do'konlarga ko'rinadi</label>
+      <div class="regtree" id="regtree"></div>
+      <div class="hint" id="regSum"></div></div>
+    <div class="btns" style="margin-top:6px"><button class="btn" onclick="Adm.closeForm()">Bekor qilish</button><button class="btn primary" style="flex:2" onclick="Adm.saveForm()">Saqlash</button></div>
+    <div class="hint" style="margin-top:8px">Har bir saqlash audit jurnaliga yoziladi (MVP).</div>
+  </div>
+  <div class="pv">
+    <div class="h2" style="font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--ink2);margin-bottom:10px">Do'kon ilovasida ko'rinishi</div>
+    <div class="mini-phone"><div class="mtop"><i></i><span></span><i></i></div><div class="muted" style="font-size:9.5px;font-weight:700;letter-spacing:.5px;margin-bottom:5px">MAXSUS TAKLIFLAR</div><div id="pvBanner"></div><div class="ph"></div><div class="ph"></div><div class="ph" style="height:80px"></div></div>
+    <div class="hint" style="text-align:center;margin-top:8px">Rang palitrasi LogIN tizimidan: 3 ta neytral fon</div>
+  </div>
+</div>
+<div class="toast" id="toast" style="position:fixed;left:auto;right:24px;bottom:24px;width:340px"></div>
+
+<script src="proto.js"></script>
+<script>
+const P = Proto;
+const ADVERTISERS = ['Navoiy Un Zavodi','Zarafshon Sut','Kogon Yog\' Kombinati','Qiziltepa Non','Samarqand Choy Fabrikasi','Buxoro Shakar Savdo'];
+/* Do'konlar soni hudud bo'yicha (DEMO) */
+const SHOPS = {'Navoiy shahri':84,'Karmana tumani':31,'Qiziltepa tumani':18,'Xatirchi tumani':12,'Navbahor tumani':9,'Nurota tumani':11,'Konimex tumani':6,'Zarafshon shahri':22,'Uchquduq tumani':7,'Tomdi tumani':3,'Buxoro shahri':26,'Kogon shahri':9,'G\'ijduvon tumani':6,'Vobkent tumani':4,'Samarqand shahri':14,'Kattaqo\'rg\'on shahri':5,'Urgut tumani':3,'Pastdarg\'om tumani':2};
+const TOTAL_SHOPS = Object.values(SHOPS).reduce((a,b)=>a+b,0);
+const shopsIn = regs => { const set = new Set(); regs.forEach(r => (r.district ? [r.district] : P.REGIONS[r.province]).forEach(d => set.add(d))); return [...set].reduce((a,d)=>a+(SHOPS[d]||0),0); };
+const ST = {active:['ok','Faol'],scheduled:['warn','Rejalashtirilgan'],paused:['idle','To\'xtatilgan'],ended:['idle','Tugagan']};
+
+const bannerHTML = a => { const [bg,fg] = P.TONES[a.tone]||P.TONES.graphite;
+  return `<div class="banner" style="background:${bg};color:${fg}"><span class="lbl">REKLAMA</span><div class="grow"><div class="adv">${P.esc(a.advertiser)}</div><div class="ttl">${P.esc(a.title||'Sarlavha')}</div><div class="txt">${P.esc(a.text||'')}</div><span class="cta">${P.esc(a.cta||'Ko\'rish')}</span></div>${a.img?`<div class="im"><img src="${a.img}" alt=""></div>`:''}</div>`; };
+
+const Adm = {
+  ads: P.getAds(), form:null, editId:null,
+  resetAds(){ P.resetAds(); this.ads = P.getAds(); this.render(); P.toast('Demo reklamalar tiklandi'); },
+  persist(){ P.saveAds(this.ads); },
+  render(){
+    const a = this.ads, act = a.filter(x=>x.status==='active');
+    const reach = shopsIn(act.flatMap(x=>x.regions)), views = a.reduce((s,x)=>s+x.views,0), clicks = a.reduce((s,x)=>s+x.clicks,0);
+    document.getElementById('kpis').innerHTML = `
+      <div class="kpi"><div class="l">${P.icon('megaphone')}Faol reklamalar</div><div class="v">${act.length}</div><div class="f">jami ${a.length} ta</div></div>
+      <div class="kpi"><div class="l">${P.icon('store')}Qamrab olingan do'konlar</div><div class="v">${reach}</div><div class="f">platformadagi ${TOTAL_SHOPS} tadan</div></div>
+      <div class="kpi"><div class="l">${P.icon('eye')}Ko'rishlar (dekabr)</div><div class="v">${P.fmt(views)}</div><div class="f">banner ko'rsatilgan</div></div>
+      <div class="kpi"><div class="l">${P.icon('chart')}Bosishlar / CTR</div><div class="v">${clicks} <span style="font-size:14px;color:var(--ink3)">${views?(clicks/views*100).toFixed(1):0}%</span></div><div class="f">tugma bosilgan</div></div>`;
+    const q = document.getElementById('q').value.toLowerCase(), fs = document.getElementById('fSt').value, fp = document.getElementById('fProv').value;
+    const list = a.filter(x => (!q || (x.advertiser+' '+x.title).toLowerCase().includes(q)) && (!fs || x.status===fs) && (!fp || x.regions.some(r=>r.province===fp)));
+    document.getElementById('grid').innerHTML = list.map(x=>`<div class="adc"><div class="prev">${bannerHTML(x)}</div>
+      <div class="body"><div class="row"><span class="mono muted" style="font-size:11px">${x.id}</span><span class="grow"></span><span class="st ${ST[x.status][0]}">${ST[x.status][1]}</span></div>
+        <div class="regs">${x.regions.map(r=>`<span class="tag">${P.esc(P.regionLabel(r))}</span>`).join('')}</div>
+        <div class="meta"><div>Davr<b style="font-size:11.5px">${x.start.slice(5).split('-').reverse().join('.')} – ${x.end.slice(5).split('-').reverse().join('.')}</b></div><div>Do'konlar<b>${shopsIn(x.regions)}</b></div><div>Ko'rish / bosish<b>${P.fmt(x.views)} / ${x.clicks}</b></div></div></div>
+      <div class="acts"><button class="btn sm" onclick="Adm.openForm('${x.id}')">${P.icon('edit')}Tahrirlash</button>
+        <button class="btn sm" onclick="Adm.toggle('${x.id}')">${x.status==='active'?'To\'xtatish':'Faollashtirish'}</button><span class="grow"></span>
+        <button class="btn sm icon danger" title="O'chirish" onclick="Adm.del('${x.id}')">${P.icon('trash')}</button></div></div>`).join('') || '<div class="muted">Topilmadi</div>';
+    this.renderChk();
+  },
+  toggle(id){ const x = this.ads.find(a=>a.id===id); x.status = x.status==='active'?'paused':'active'; this.persist(); this.render(); P.toast(`${id}: ${ST[x.status][1].toLowerCase()}`); },
+  del(id){ this.ads = this.ads.filter(a=>a.id!==id); this.persist(); this.render(); P.toast(`${id} o'chirildi (demo)`); },
+  fillChk(){ const p = document.getElementById('chkProv').value; document.getElementById('chkDist').innerHTML = P.REGIONS[p].map(d=>`<option>${d}</option>`).join(''); this.renderChk(); },
+  renderChk(){ const shop = {province:document.getElementById('chkProv').value, district:document.getElementById('chkDist').value};
+    if (!shop.district) return; const m = this.ads.filter(a=>a.status==='active'&&P.adMatches(a,shop));
+    document.getElementById('chkRes').innerHTML = m.length ? `<b>${m.length} ta banner:</b> ${m.map(a=>P.esc(a.advertiser)).join(', ')}` : '<span class="muted">Bu hududda banner ko\'rinmaydi</span>'; },
+
+  /* ── Forma ── */
+  openForm(id){
+    this.editId = id || null;
+    const x = id ? this.ads.find(a=>a.id===id) : {advertiser:ADVERTISERS[0], title:'', text:'', cta:'Ko\'rish', supplier:ADVERTISERS[0], regions:[{province:'Navoiy viloyati',district:'Navoiy shahri'}], start:'2026-12-08', end:'2026-12-31', status:'active', img:'', tone:'graphite', views:0, clicks:0};
+    this.form = JSON.parse(JSON.stringify(x));
+    document.getElementById('fTitle').textContent = id ? `Tahrirlash · ${id}` : 'Yangi reklama';
+    const opt = (v,cur) => `<option ${v===cur?'selected':''}>${P.esc(v)}</option>`;
+    document.getElementById('fAdv').innerHTML = ADVERTISERS.map(a=>opt(a,x.advertiser)).join('');
+    document.getElementById('fSup').innerHTML = ADVERTISERS.map(a=>opt(a,x.supplier)).join('');
+    document.getElementById('fStatus').value = x.status==='ended'?'paused':x.status;
+    document.getElementById('fTtl').value = x.title; document.getElementById('fTxt').value = x.text; document.getElementById('fCta').value = x.cta;
+    document.getElementById('fStart').value = x.start; document.getElementById('fEnd').value = x.end;
+    document.getElementById('fAdv').onchange = e => { this.form.advertiser = e.target.value; document.getElementById('fSup').value = e.target.value; this.preview(); };
+    this.renderTree(); this.preview();
+    document.getElementById('drawer').classList.add('on'); document.getElementById('dbg').classList.add('on');
+  },
+  closeForm(){ document.getElementById('drawer').classList.remove('on'); document.getElementById('dbg').classList.remove('on'); },
+  renderTree(){
+    const r = this.form.regions;
+    document.getElementById('regtree').innerHTML = Object.entries(P.REGIONS).map(([p, ds])=>{
+      const whole = r.some(x=>x.province===p && !x.district);
+      return `<div class="prov"><label><input type="checkbox" ${whole?'checked':''} onchange="Adm.togProv('${p}',this.checked)">${p} — butun viloyat</label>
+        <div class="dists">${ds.map(d=>`<label><input type="checkbox" ${whole||r.some(x=>x.district===d)?'checked':''} ${whole?'disabled':''} onchange="Adm.togDist('${p}','${d.replace(/'/g,"\\'")}',this.checked)">${d} <span class="muted mono" style="font-size:10.5px">${SHOPS[d]||0}</span></label>`).join('')}</div></div>`; }).join('');
+    document.getElementById('regSum').textContent = r.length ? `Tanlangan: ${r.map(P.regionLabel).join(', ')} · ${shopsIn(r)} ta do'kon` : 'Kamida bitta hudud tanlang';
+  },
+  togProv(p, on){ this.form.regions = this.form.regions.filter(x=>x.province!==p); if (on) this.form.regions.push({province:p,district:''}); this.renderTree(); },
+  togDist(p, d, on){ this.form.regions = this.form.regions.filter(x=>x.district!==d); if (on) this.form.regions.push({province:p,district:d}); this.renderTree(); },
+  pickImg(inp){ const f = inp.files[0]; if (!f) return; if (f.size > 1.5e6) return P.toast('Rasm juda katta (1,5 MB gacha)'); const r = new FileReader(); r.onload = () => { this.form.img = r.result; this.preview(); }; r.readAsDataURL(f); },
+  preview(){
+    const f = this.form; f.title = document.getElementById('fTtl').value; f.text = document.getElementById('fTxt').value; f.cta = document.getElementById('fCta').value;
+    document.getElementById('cTitle').textContent = `${f.title.length}/40`; document.getElementById('cText').textContent = `${f.text.length}/110`;
+    document.getElementById('fTone').innerHTML = Object.entries(P.TONES).map(([k,[bg]])=>`<button class="${f.tone===k?'on':''}" style="background:${bg}" title="${k}" onclick="Adm.form.tone='${k}';Adm.preview()"></button>`).join('');
+    document.getElementById('pvBanner').innerHTML = bannerHTML(f);
+  },
+  saveForm(){
+    const f = this.form;
+    f.supplier = document.getElementById('fSup').value; f.status = document.getElementById('fStatus').value;
+    f.start = document.getElementById('fStart').value; f.end = document.getElementById('fEnd').value;
+    if (!f.title.trim()) return P.toast('Sarlavha kiriting');
+    if (!f.regions.length) return P.toast('Kamida bitta hudud tanlang');
+    if (f.end < f.start) return P.toast('Tugash sanasi boshlanishdan oldin bo\'lmasin');
+    if (this.editId){ const i = this.ads.findIndex(a=>a.id===this.editId); this.ads[i] = f; }
+    else { f.id = 'AD-' + String(11 + this.ads.length).padStart(4,'0'); this.ads.unshift(f); }
+    try { this.persist(); } catch(e){ return P.toast('Rasm brauzer xotirasiga sig\'madi — kichikroq rasm tanlang'); }
+    this.closeForm(); this.render(); P.toast(`${f.id} saqlandi · ${shopsIn(f.regions)} ta do'konga ko'rinadi`);
+  },
+};
+window.Adm = Adm;
+P.hydrateIcons();
+document.getElementById('fProv').innerHTML += Object.keys(P.REGIONS).map(p=>`<option>${p}</option>`).join('');
+document.getElementById('chkProv').innerHTML = Object.keys(P.REGIONS).map(p=>`<option>${p}</option>`).join('');
+document.getElementById('shopCnt').textContent = TOTAL_SHOPS;
+Adm.fillChk(); Adm.render();
+window.addEventListener('storage', e => { if (e.key && e.key.startsWith('login-proto-ads')) { Adm.ads = P.getAds(); Adm.render(); } });
+</script>
+</body>
+</html>
