@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<title>Karvandor v2 — Avtopark & Haydovchi</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F3F4F6; --surface:#FFFFFF; --surface-2:#F8FAFC; --border:#E6E8EC; --border-2:#EEF0F3;
+  --text:#0F172A; --text-2:#64748B; --text-3:#94A3B8;
+  --brand:#1F8A3B; --brand-strong:#166534; --brand-soft:#EAF6ED; --brand-line:#BFE3C8;
+  --warning:#F59E0B; --warning-soft:#FEF3C7; --danger:#E5484D; --danger-soft:#FDECEC; --info:#2563EB; --info-soft:#E0EBFF;
+  --shadow:0 1px 2px rgba(15,23,42,.04);
+  --shadow-lg:0 1px 2px rgba(15,23,42,.04),0 12px 32px -4px rgba(15,23,42,.08);
+  --ff:'DM Sans',system-ui,sans-serif; --mono:'DM Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--ff);color:var(--text);background:#D9DEE3;-webkit-font-smoothing:antialiased}
+.kv-board{display:flex;flex-wrap:wrap;gap:80px;padding:80px;align-items:flex-start}
+.kv-screen{position:relative;overflow:hidden;background:var(--bg)}
+.desk{width:1440px;height:1024px;display:flex}
+.mob{width:390px;height:844px;border-radius:44px;box-shadow:0 30px 60px -20px rgba(15,23,42,.35)}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.row{display:flex;align-items:center}
+.muted{color:var(--text-2)} .faint{color:var(--text-3)}
+.mono{font-family:var(--mono)}
+
+/* ===== Sidebar ===== */
+.sb{width:256px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:16px 14px}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 6px 14px}
+.logo{width:32px;height:32px;border-radius:9px;background:linear-gradient(145deg,#25A046,#145C2A);display:flex;align-items:center;justify-content:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 2px 6px rgba(22,101,52,.35)}
+.logo svg{width:18px;height:18px;stroke:#fff;stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.brand b{font-size:16px;font-weight:700;letter-spacing:-.01em}
+.brand .collapse{margin-left:auto;color:var(--text-3)}
+.search{display:flex;align-items:center;gap:8px;height:36px;padding:0 10px;border:1px solid var(--border);border-radius:10px;color:var(--text-3);font-size:13px;margin-bottom:18px}
+.kbd{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--text-2);background:var(--surface-2);border:1px solid var(--border);border-radius:5px;padding:1px 5px}
+.grp{font-size:10.5px;font-weight:600;letter-spacing:.08em;color:var(--text-3);text-transform:uppercase;padding:0 8px;margin:8px 0 6px}
+.nav{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:8px;font-size:13px;font-weight:500;color:var(--text-2)}
+.nav .badge{margin-left:auto;min-width:18px;height:18px;border-radius:9px;background:var(--text);color:#fff;font-size:10.5px;font-weight:600;display:flex;align-items:center;justify-content:center;padding:0 5px}
+.nav.open{color:var(--text)} .nav .chev{margin-left:auto}
+.nav.active{background:var(--brand-soft);color:var(--brand-strong);font-weight:600}
+.sub{margin:2px 0 4px 18px;padding-left:12px;border-left:1px solid var(--border)}
+.sub .nav{height:30px;font-size:12.5px}
+.sub .nav.active{background:none;color:var(--brand-strong);position:relative}
+.sub .nav.active::before{content:"";position:absolute;left:-13px;top:7px;bottom:7px;width:2px;border-radius:2px;background:var(--brand)}
+.plan{margin-top:auto;border-radius:14px;border:1px solid var(--border);overflow:hidden;background:var(--surface)}
+.plan-top{height:64px;background:radial-gradient(120% 140% at 0% 0%,#2FB457 0%,#1F8A3B 45%,#0F4D22 100%);position:relative;overflow:hidden}
+.plan-top::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(255,255,255,.08) 0 2px,transparent 2px 14px)}
+.plan-ic{position:absolute;left:12px;bottom:-14px;width:34px;height:34px;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;color:var(--brand);box-shadow:var(--shadow-lg);z-index:2}
+.plan-b{padding:22px 12px 12px}
+.plan-b b{font-size:13px} .plan-b p{font-size:11.5px;color:var(--text-2);margin:2px 0 10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:34px;padding:0 13px;border-radius:9px;font-size:12.5px;font-weight:600;border:1px solid var(--border);background:var(--surface);color:var(--text);box-shadow:var(--shadow);white-space:nowrap}
+.btn.primary{background:var(--brand);border-color:var(--brand-strong);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 1px 2px rgba(22,101,52,.4)}
+.btn.icon{width:34px;padding:0}
+.btn.w{width:100%}
+.sb-foot{margin-top:10px}
+.toggle{margin-left:auto;width:28px;height:16px;border-radius:8px;background:var(--border);position:relative}
+.toggle::after{content:"";position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+
+/* ===== Main ===== */
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.top{height:60px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:8px}
+.top h1{font-size:16px;font-weight:700;letter-spacing:-.01em;margin-right:auto}
+.crumb{font-size:13px;color:var(--text-2);display:flex;align-items:center;gap:8px;margin-right:auto}
+.crumb b{color:var(--brand-strong);background:var(--brand-soft);padding:3px 9px;border-radius:7px;font-weight:600}
+.dot-n{position:relative}.dot-n::after{content:"";position:absolute;top:7px;right:8px;width:6px;height:6px;border-radius:50%;background:var(--danger);border:1.5px solid #fff}
+.avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#DCEFE1,#BFE3C8);color:var(--brand-strong);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 0 0 1px var(--border)}
+.content{flex:1;padding:16px;display:flex;flex-direction:column;gap:14px;overflow:hidden}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow)}
+.card-h{display:flex;align-items:center;gap:8px;padding:14px 18px}
+.card-h h2{font-size:15px;font-weight:700;letter-spacing:-.01em;margin-right:auto}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--border-2)}
+.kpi{padding:14px 18px 16px;border-right:1px solid var(--border-2)}
+.kpi:last-child{border-right:none}
+.kpi .l{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:500;color:var(--text-2)}
+.kpi .v{font-size:28px;font-weight:600;letter-spacing:-.02em;margin:14px 0 2px;display:flex;align-items:baseline;gap:8px}
+.kpi .v small{font-size:12px;font-weight:600;color:var(--brand);background:var(--brand-soft);padding:2px 6px;border-radius:6px;letter-spacing:0}
+.kpi .v small.w{color:#B45309;background:var(--warning-soft)}
+.kpi .c{font-size:12px;color:var(--text-3)}
+.mini-bar{display:flex;gap:3px;margin-top:8px}.mini-bar i{flex:1;height:4px;border-radius:2px;background:var(--border)}.mini-bar i.on{background:var(--brand)}
+.field{display:flex;align-items:center;gap:8px;height:34px;padding:0 10px;border:1px solid var(--border);border-radius:9px;font-size:12.5px;color:var(--text-3);width:240px}
+.seg{display:flex;padding:3px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;gap:2px}
+.seg span{font-size:12px;font-weight:600;color:var(--text-2);padding:5px 10px;border-radius:7px;display:flex;gap:6px;align-items:center}
+.seg span.on{background:#fff;color:var(--text);box-shadow:var(--shadow),0 0 0 1px var(--border)}
+.seg span em{font-style:normal;font-size:10.5px;color:var(--text-3)}
+
+/* Truck card */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:0 14px 14px}
+.tc{border:1px solid var(--border);border-radius:16px;background:var(--surface-2);padding:5px}
+.tc-media{position:relative;height:150px;background:#fff;border-radius:12px 12px 10px 10px;overflow:hidden}
+.tc-media img{position:absolute;right:-18px;top:6px;height:156px}
+.tc-media .bg-grid{position:absolute;inset:0;background-image:linear-gradient(var(--border-2) 1px,transparent 1px),linear-gradient(90deg,var(--border-2) 1px,transparent 1px);background-size:22px 22px;opacity:.55;mask-image:linear-gradient(90deg,#000,transparent 60%)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px 0 8px;border-radius:999px;background:#fff;border:1px solid var(--border);font-size:11.5px;font-weight:600;color:var(--text);box-shadow:var(--shadow)}
+.chip i{width:6px;height:6px;border-radius:50%;background:var(--info)}
+.chip.load i{background:var(--warning)} .chip.free i{background:var(--brand)} .chip.fix i{background:var(--danger)} .chip.off i{background:var(--text-3)}
+.tc-media .chip{position:absolute;left:10px;top:10px;z-index:2}
+.tc-id{position:absolute;left:12px;bottom:14px;z-index:2}
+.plate{display:inline-flex;align-items:stretch;height:24px;border:1.5px solid var(--text);border-radius:5px;background:#fff;font-family:var(--mono);font-weight:500;font-size:13px;overflow:hidden;letter-spacing:.02em}
+.plate .rg{padding:0 6px;display:flex;align-items:center;border-right:1.5px solid var(--text)}
+.plate .nm{padding:0 7px;display:flex;align-items:center}
+.plate .uz{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:0 4px 0 3px;gap:1px;font-size:7px;font-family:var(--ff);font-weight:700;color:#1D4ED8}
+.plate .uz s{display:block;width:10px;height:7px;background:linear-gradient(#1EB2E8 0 33%,#fff 33% 66%,#1EB53A 66%);border-radius:1px;text-decoration:none;box-shadow:0 0 0 .5px #cbd5e1}
+.tc-id .spec{font-size:12px;color:var(--text-2);margin-top:7px;background:rgba(255,255,255,.9);border-radius:6px;padding:1px 4px 1px 0;display:inline-block;position:relative}
+.tc-id .spec b{color:var(--text);font-weight:600}
+.tc-body{background:#fff;border:1px solid var(--border);border-radius:11px;margin-top:5px;padding:12px 13px 13px}
+.route{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700}
+.route .arr{color:var(--text-3);font-weight:500}
+.route .who{margin-left:auto;font-size:12px;font-weight:500;color:var(--text-2);display:flex;gap:6px;align-items:center}
+.route .who em{font-style:normal;color:var(--text-3)}
+.pl{display:flex;justify-content:space-between;font-size:12px;color:var(--text-2);margin:12px 0 7px}
+.pl b{color:var(--text);font-weight:600}
+.track{height:6px;border-radius:3px;background:repeating-linear-gradient(115deg,#EEF0F3 0 3px,#F7F8FA 3px 6px);overflow:hidden}
+.track i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#1F8A3B,#2FB457)}
+.track.w i{background:linear-gradient(90deg,#D97706,#F59E0B)}
+
+/* ===== Detail ===== */
+.det{display:grid;grid-template-columns:330px 1fr;gap:14px;flex:1;min-height:0}
+.col{display:flex;flex-direction:column;gap:14px;min-height:0}
+.sec-t{font-size:14px;font-weight:700;padding:14px 16px 0}
+.drv{display:flex;align-items:center;gap:10px;padding:14px 16px}
+.drv .ph{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#1F8A3B,#0F4D22);color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
+.drv small{display:block;font-size:11.5px;color:var(--text-3)} .drv b{font-size:14px}
+.drv .btn{margin-left:auto} .drv .btn+.btn{margin-left:6px}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);margin:0 16px;border:1px solid var(--border-2);border-radius:10px;background:var(--surface-2)}
+.facts div{padding:9px 10px;text-align:center;border-right:1px solid var(--border-2)} .facts div:last-child{border:none}
+.facts small{display:block;font-size:11px;color:var(--text-3)} .facts b{font-size:13px;font-weight:600}
+.leg{display:flex;align-items:center;gap:10px;padding:14px 16px 4px;font-size:13px;font-weight:700}
+.leg .ln{flex:1;height:2px;background:repeating-linear-gradient(90deg,var(--brand) 0 6px,transparent 6px 10px);position:relative}
+.leg .ln::before{content:"";position:absolute;left:0;top:0;width:62%;height:2px;background:var(--brand)}
+.leg .ln span{position:absolute;left:62%;top:50%;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 4px var(--brand-soft)}
+.leg-s{display:flex;justify-content:space-between;padding:0 16px;font-size:11.5px;color:var(--text-3)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:14px 16px 16px}
+.cap{display:flex;align-items:center;gap:22px;padding:14px 18px 18px}
+.donut{width:128px;height:128px;border-radius:50%;background:conic-gradient(var(--brand) 0 76%,#EEF0F3 76% 100%);display:flex;align-items:center;justify-content:center;position:relative}
+.donut::before{content:"";position:absolute;inset:11px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 1px var(--border-2)}
+.donut div{position:relative;text-align:center}.donut b{font-size:26px;font-weight:600;letter-spacing:-.02em;display:block}.donut small{font-size:11.5px;color:var(--text-3)}
+.cap-n small{font-size:12px;color:var(--text-2)} .cap-n b{display:block;font-size:22px;font-weight:600;margin:2px 0 14px;letter-spacing:-.01em} .cap-n b em{font-style:normal;font-size:12px;color:var(--text-3);font-weight:500}
+.log{padding:6px 16px 10px;flex:1;overflow:hidden}
+.log-i{display:flex;gap:10px;position:relative;padding-bottom:12px}
+.log-i::before{content:"";position:absolute;left:13px;top:28px;bottom:2px;width:1px;background:var(--border)}
+.log-i .ic{width:27px;height:27px;border-radius:50%;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--text-2);background:#fff;flex-shrink:0}
+.log-i small{font-size:11px;color:var(--text-3)} .log-i p{font-size:12.5px;font-weight:500;line-height:1.4}
+.hero{position:relative;height:470px;overflow:hidden;background:#fff}
+.hero img{position:absolute;left:-40px;top:-90px;width:1040px}
+.slots{position:absolute;left:205px;top:116px;width:770px;display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.slot{height:68px;border-radius:6px;background:rgba(255,255,255,.88);border:1px solid #E2E5EA;padding:6px 7px;font-size:10.5px;position:relative;backdrop-filter:blur(2px)}
+.slot b{font-size:11px;font-weight:600;color:var(--text-2)}
+.slot.f{background:repeating-linear-gradient(135deg,rgba(241,243,246,.95) 0 5px,rgba(255,255,255,.95) 5px 10px)}
+.slot.f p{position:absolute;left:7px;bottom:6px;line-height:1.25;color:var(--text-2)} .slot.f p strong{color:var(--text);font-family:var(--mono);font-weight:500;font-size:10px}
+.slot.ok{border-color:#7BC58F;box-shadow:inset 0 0 0 1px #7BC58F}
+.slot.ok::after{content:"";position:absolute;right:7px;top:8px;width:6px;height:6px;border-radius:50%;background:var(--brand)}
+.slot.inf{border-color:#8DB3F5;box-shadow:inset 0 0 0 1px #8DB3F5}
+.slot.e{display:flex;align-items:flex-start}
+.slot.e .plus{position:absolute;left:50%;top:50%;transform:translate(-50%,-30%);width:20px;height:20px;border-radius:50%;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--text-2);background:#fff;font-size:13px}
+.slot.sel{border:1.5px solid var(--text);box-shadow:0 6px 18px -6px rgba(15,23,42,.3)}
+.slot.sel .plus{background:var(--text);color:#fff;border-color:var(--text);width:24px;height:24px}
+.slot.w2{grid-column:span 2}
+.legend{position:absolute;left:18px;top:16px;display:flex;gap:14px;font-size:11.5px;color:var(--text-2)}
+.legend span{display:flex;align-items:center;gap:6px}.legend i{width:10px;height:10px;border-radius:3px;border:1px solid #7BC58F;background:#fff}
+.legend i.b{border-color:#8DB3F5}.legend i.s{background:repeating-linear-gradient(135deg,#E9ECF0 0 2px,#fff 2px 4px);border-color:#E2E5EA}
+.ship{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 14px 14px}
+.sc{border:1px solid var(--border);border-radius:13px;padding:12px 13px;background:#fff}
+.sc-h{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;margin-bottom:11px}
+.tag{margin-left:auto;font-size:11px;font-weight:600;padding:2px 8px;border-radius:6px;border:1px solid var(--border);color:var(--text-2)}
+.tag.x{color:var(--brand-strong);background:var(--brand-soft);border-color:var(--brand-line)}
+.tag.s{color:var(--info);background:var(--info-soft);border-color:#C3D6FB}
+.sc-g{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:10px 8px;margin-bottom:12px}
+.sc-g small{display:block;font-size:11px;color:var(--text-3)} .sc-g b{font-size:12.5px;font-weight:600}
+
+/* ===== Mobile ===== */
+.sbar{position:absolute;top:0;left:0;right:0;height:50px;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0 34px;font-size:15px;font-weight:600;z-index:5}
+.sbar .ind{display:flex;gap:6px;align-items:center}
+.sbar .bat{width:24px;height:12px;border:1.5px solid currentColor;border-radius:4px;padding:1px;opacity:.9}.sbar .bat i{display:block;height:100%;width:75%;background:currentColor;border-radius:1.5px}
+.home-ind{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:var(--text);z-index:5}
+/* M1 */
+.m1{background:#fff}
+.m1 .photo{position:absolute;left:0;right:0;top:0;height:560px;overflow:hidden}
+.m1 .photo img{width:100%;height:100%;object-fit:cover}
+.m1 .photo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25) 0%,rgba(0,0,0,0) 22%,rgba(255,255,255,0) 62%,#fff 100%)}
+.m1 .sbar{color:#fff}
+.m1 .logo-w{position:absolute;top:62px;left:24px;display:flex;align-items:center;gap:8px;color:#fff;font-weight:700;font-size:15px;z-index:3}
+.m1 .logo-w .logo{width:28px;height:28px;border-radius:8px}
+.m1 .sheet{position:absolute;left:0;right:0;bottom:0;padding:0 24px 40px}
+.dots{display:flex;gap:5px;margin-bottom:16px}.dots i{width:7px;height:7px;border-radius:4px;background:var(--border)}.dots i.on{width:22px;background:var(--brand)}
+.m1 h2{font-size:31px;line-height:1.12;font-weight:700;letter-spacing:-.025em}
+.m1 h2 em{font-style:normal;color:var(--brand)}
+.m1 p{font-size:14.5px;line-height:1.5;color:var(--text-2);margin:12px 0 26px}
+.slide{height:62px;border-radius:31px;background:var(--surface-2);border:1px solid var(--border);display:flex;align-items:center;padding:5px;position:relative}
+.slide .knob{width:52px;height:52px;border-radius:50%;background:linear-gradient(145deg,#25A046,#166534);display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 6px 16px -4px rgba(22,101,52,.55)}
+.slide .knob svg{width:22px;height:22px}
+.slide span{position:absolute;left:0;right:0;text-align:center;font-weight:600;font-size:15px}
+.slide .ch{position:absolute;left:auto;right:22px;top:50%;transform:translateY(-50%);display:flex;color:var(--text-3)}.slide .ch svg{width:16px;height:16px;margin-left:-8px}
+/* M2/M3 shared */
+.m-head{position:absolute;top:54px;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:0 20px;z-index:4}
+.cbtn{width:42px;height:42px;border-radius:50%;background:#fff;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow)}
+.cbtn svg{width:18px;height:18px}
+.m-title{text-align:center;font-size:15px;font-weight:700;line-height:1.25}
+.m-title small{display:block;font-size:12px;font-weight:500;color:var(--text-3)}
+.m2 .stage{position:absolute;top:112px;left:0;right:0;height:250px;background:radial-gradient(60% 45% at 50% 88%,rgba(47,180,87,.22),transparent 70%),#fff}
+.m2 .stage img{position:absolute;left:28px;top:4px;width:340px;mix-blend-mode:multiply}
+.m2 .stage .plate{position:absolute;left:50%;transform:translateX(-50%);bottom:10px}
+.m2 .bodyz{position:absolute;top:372px;left:14px;right:14px;display:flex;flex-direction:column;gap:10px}
+.m2 .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mc{background:#fff;border:1px solid var(--border);border-radius:18px;padding:13px;box-shadow:var(--shadow)}
+.mc-h{display:flex;align-items:flex-start;justify-content:space-between}
+.mc-h small{font-size:12px;color:var(--text-2);font-weight:500}
+.mc-h b{display:block;font-size:19px;font-weight:600;letter-spacing:-.02em;margin-top:3px}
+.mc-h b em{font-style:normal;font-size:11px;color:var(--text-3);font-weight:500}
+.ib{width:32px;height:32px;border-radius:10px;background:var(--brand-soft);color:var(--brand);display:flex;align-items:center;justify-content:center}
+.spark{margin-top:10px;height:66px;position:relative}
+.spark .tip{position:absolute;left:52%;top:2px;transform:translateX(-50%);font-size:10px;font-weight:600;background:var(--text);color:#fff;padding:2px 6px;border-radius:5px}
+.ticks{margin-top:12px;height:54px;display:flex;align-items:flex-end;gap:2.5px}
+.ticks i{flex:1;border-radius:2px;background:#E3E7EC}.ticks i.on{background:var(--brand)}
+.tk-l{display:flex;justify-content:space-between;font-size:10px;color:var(--text-3);margin-top:6px}
+.map{height:178px;border-radius:13px;margin-top:10px;overflow:hidden;position:relative;background:#F1F4F2}
+.map svg{position:absolute;inset:0}
+.pin{position:absolute;width:26px;height:26px;border-radius:50%;background:#fff;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow-lg);font-size:10px;font-weight:700}
+.pin.g{background:var(--brand);color:#fff;border:3px solid #fff}
+.eta{position:absolute;left:10px;bottom:10px;background:#fff;border-radius:10px;padding:7px 10px;box-shadow:var(--shadow-lg);font-size:11px;color:var(--text-2)}.eta b{display:block;font-size:13px;color:var(--text)}
+.m3{background:var(--bg)}
+.m3 .sum{position:absolute;top:114px;left:14px;right:14px;border-radius:20px;padding:16px;color:#fff;background:radial-gradient(120% 140% at 100% 0%,#2FB457 0%,#1F8A3B 40%,#0F4D22 100%);overflow:hidden}
+.m3 .sum::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(255,255,255,.06) 0 2px,transparent 2px 16px)}
+.m3 .sum small{font-size:12px;opacity:.8} .m3 .sum b{display:block;font-size:26px;font-weight:600;letter-spacing:-.02em;margin:2px 0 12px}
+.m3 .sum .r{display:flex;gap:18px;position:relative;z-index:2;font-size:11.5px}.m3 .sum .r span{opacity:.75;display:block}.m3 .sum .r strong{font-size:14px;font-weight:600}
+.m3 .tabs{position:absolute;top:262px;left:14px;right:14px}
+.m3 .tabs .seg{background:#fff}
+.m3 .tabs .seg span{flex:1;justify-content:center}
+.m3 .list{position:absolute;top:312px;left:14px;right:14px;display:flex;flex-direction:column;gap:8px}
+.tr{background:#fff;border:1px solid var(--border);border-radius:16px;padding:11px 12px;display:flex;gap:11px;box-shadow:var(--shadow)}
+.tr .th{width:54px;height:54px;border-radius:12px;background:#EEF3EF;position:relative;overflow:hidden;flex-shrink:0}
+.tr .th svg{position:absolute;inset:0}
+.tr .ti{flex:1;min-width:0}
+.tr .tt{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:700}
+.tr .tt .chip{height:20px;font-size:10.5px;margin-left:auto;box-shadow:none}
+.tr .tm{display:grid;grid-template-columns:1fr 1fr 1.2fr;margin-top:7px}
+.tr .tm small{display:block;font-size:10.5px;color:var(--text-3)} .tr .tm b{font-size:12.5px;font-weight:600}
+.tr.open{flex-wrap:wrap}
+.tr .xp{width:100%;border-top:1px dashed var(--border);padding-top:10px;display:flex;flex-direction:column;gap:8px}
+.stop{display:flex;align-items:center;gap:9px;font-size:12px}.stop i{width:9px;height:9px;border-radius:50%;border:2px solid var(--brand);background:#fff}.stop i.f{background:var(--brand)}
+.stop span{margin-left:auto;color:var(--text-3);font-family:var(--mono);font-size:11px}
+.tabbar{position:absolute;left:14px;right:14px;bottom:24px;height:64px;border-radius:22px;background:rgba(15,23,42,.92);display:flex;align-items:center;justify-content:space-around;padding:0 8px;z-index:6;box-shadow:0 12px 30px -8px rgba(15,23,42,.45)}
+.tabbar span{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:#94A3B8;font-weight:500}
+.tabbar span svg{width:20px;height:20px}
+.tabbar span.on{color:#fff}.tabbar span.on svg{color:#4ADE80}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="truck" viewBox="0 0 24 24"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></symbol>
+    <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></symbol>
+    <symbol id="box" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
+    <symbol id="route" viewBox="0 0 24 24"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></symbol>
+    <symbol id="chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol>
+    <symbol id="users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 13H8"/><path d="M16 17H8"/></symbol>
+    <symbol id="building" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/></symbol>
+    <symbol id="exchange" viewBox="0 0 24 24"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></symbol>
+    <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+    <symbol id="gear" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+    <symbol id="refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+    <symbol id="filter" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="chevr" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+    <symbol id="more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+    <symbol id="sidebar" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
+    <symbol id="msg" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="m6 3 14 9-14 9z"/></symbol>
+    <symbol id="flag" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/></symbol>
+    <symbol id="doc" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol>
+    <symbol id="fuel" viewBox="0 0 24 24"><path d="M3 22h12"/><path d="M4 9h10"/><path d="M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 2 2a2 2 0 0 0 2-2V9.83a2 2 0 0 0-.59-1.42L18 5"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/></symbol>
+    <symbol id="home" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .71-1.53l7-6a2 2 0 0 1 2.58 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+    <symbol id="sort" viewBox="0 0 24 24"><path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="m21 8-4-4-4 4"/><path d="M17 4v16"/></symbol>
+    <symbol id="k" viewBox="0 0 24 24"><path d="M5 4v16"/><path d="M5 13 15 4"/><path d="m9.5 9 9.5 11"/></symbol>
+  </defs>
+</svg>
+
+<div class="kv-board">
+
+<!-- ═════════════════════ 1. AVTOPARK (DESKTOP) ═════════════════════ -->
+<div class="kv-screen desk" data-name="Desktop / Avtopark — Transportlar">
+  <aside class="sb">
+    <div class="brand"><div class="logo"><svg><use href="#k"/></svg></div><b>Karvandor</b><svg class="i collapse"><use href="#sidebar"/></svg></div>
+    <div class="search"><svg class="i"><use href="#search"/></svg>Qidirish…<span class="kbd">⌘K</span></div>
+    <div class="grp">Asosiy menyu</div>
+    <div class="nav"><svg class="i"><use href="#grid"/></svg>Boshqaruv paneli</div>
+    <div class="nav open"><svg class="i"><use href="#truck"/></svg>Avtopark<svg class="i chev"><use href="#chev"/></svg></div>
+    <div class="sub">
+      <div class="nav active">Barcha transportlar</div>
+      <div class="nav">Yo‘ldagilar</div>
+      <div class="nav">Ta’mir va servis<span class="badge">2</span></div>
+      <div class="nav">Yoqilg‘i va telematika</div>
+      <div class="nav">Haydovchilar</div>
+    </div>
+    <div class="nav"><svg class="i"><use href="#box"/></svg>Buyurtmalar<svg class="i chev"><use href="#chev"/></svg></div>
+    <div class="nav"><svg class="i"><use href="#exchange"/></svg>Yuk birjasi</div>
+    <div class="nav"><svg class="i"><use href="#route"/></svg>Marshrutlar<span class="badge">3</span></div>
+    <div class="nav"><svg class="i"><use href="#chart"/></svg>Analitika</div>
+    <div class="grp" style="margin-top:14px">Boshqaruv</div>
+    <div class="nav"><svg class="i"><use href="#building"/></svg>Mijozlar</div>
+    <div class="nav"><svg class="i"><use href="#users"/></svg>Jamoa va rollar</div>
+    <div class="nav"><svg class="i"><use href="#file"/></svg>Hujjatlar</div>
+    <div class="nav"><svg class="i"><use href="#help"/></svg>Yordam</div>
+    <div class="plan">
+      <div class="plan-top"><div class="plan-ic"><svg class="i"><use href="#route"/></svg></div></div>
+      <div class="plan-b"><b>Korporativ tarif</b><p>48 transport · cheksiz dispecher</p><span class="btn w"><svg class="i"><use href="#chart"/></svg>Tarifni boshqarish</span></div>
+    </div>
+    <div class="sb-foot">
+      <div class="nav"><svg class="i"><use href="#gear"/></svg>Sozlamalar</div>
+      <div class="nav"><svg class="i"><use href="#moon"/></svg>Tungi rejim<span class="toggle"></span></div>
+    </div>
+  </aside>
+  <section class="main">
+    <header class="top">
+      <h1>Avtopark</h1>
+      <span class="btn"><svg class="i"><use href="#refresh"/></svg>Yangilash</span>
+      <span class="btn"><svg class="i"><use href="#filter"/></svg>Filtr<svg class="i"><use href="#chev"/></svg></span>
+      <span class="btn icon dot-n"><svg class="i"><use href="#bell"/></svg></span>
+      <div class="avatar">OE</div>
+      <span class="btn primary"><svg class="i"><use href="#plus"/></svg>Yangi qatnov</span>
+    </header>
+    <div class="content">
+      <div class="card">
+        <div class="card-h"><h2>Avtopark holati</h2><span class="muted" style="font-size:12.5px">Oxirgi yangilanish: Bugun, 14:32</span><svg class="i faint"><use href="#more"/></svg></div>
+        <div class="kpis">
+          <div class="kpi"><div class="l"><svg class="i"><use href="#truck"/></svg>Yo‘ldagi transport</div><div class="v">12 <small>+3</small></div><div class="c">48 tadan · faol holatda</div></div>
+          <div class="kpi"><div class="l"><svg class="i"><use href="#users"/></svg>Bo‘sh haydovchilar</div><div class="v">07</div><div class="c">Yuk kutmoqda · Navoiy bazasi</div></div>
+          <div class="kpi"><div class="l"><svg class="i"><use href="#file"/></svg>Hujjat muammolari</div><div class="v">3/24 <small class="w">18 kun</small></div><div class="mini-bar"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div></div>
+          <div class="kpi"><div class="l"><svg class="i"><use href="#check"/></svg>Bugun yetkazildi</div><div class="v">04</div><div class="c">Reja: 6 qatnov · 9.9 mln so‘m</div></div>
+        </div>
+      </div>
+      <div class="card" style="flex:1;overflow:hidden">
+        <div class="card-h">
+          <h2>Transport vositalari <span class="faint" style="font-weight:500">· 48</span></h2>
+          <div class="seg"><span class="on">Barchasi <em>48</em></span><span>Yo‘lda <em>12</em></span><span>Bo‘sh <em>21</em></span><span>Ta’mirda <em>2</em></span></div>
+          <div class="field"><svg class="i"><use href="#search"/></svg>Davlat raqami bo‘yicha…</div>
+          <span class="btn"><svg class="i"><use href="#filter"/></svg>Filtr</span>
+          <span class="btn"><svg class="i"><use href="#grid"/></svg>Setka<svg class="i"><use href="#chev"/></svg></span>
+        </div>
+        <div class="grid">
+          <div class="tc"><div class="tc-media"><div class="bg-grid"></div><span class="chip"><i></i>Yo‘lda</span><img src="assets/side-box.jpg"><div class="tc-id"><span class="plate"><span class="rg">40</span><span class="nm">N 777 AA</span><span class="uz"><s></s>UZ</span></span><div class="spec"><b>MAN TGS 26.400</b> · 18.4 t (92%)</div></div></div>
+            <div class="tc-body"><div class="route">NAV <span class="arr">→</span> TSH<span class="who">Jahongir T. <em>·</em> Dok #3</span></div><div class="pl"><span>Yo‘l progressi</span><b>92%</b></div><div class="track"><i style="width:92%"></i></div></div></div>
+          <div class="tc"><div class="tc-media"><div class="bg-grid"></div><span class="chip load"><i></i>Yuklanmoqda</span><img src="assets/reefer.jpg"><div class="tc-id"><span class="plate"><span class="rg">80</span><span class="nm">B 234 BB</span><span class="uz"><s></s>UZ</span></span><div class="spec"><b>Isuzu Forward · Ref</b> · 2.1 t (31%)</div></div></div>
+            <div class="tc-body"><div class="route">BUX <span class="arr">→</span> SAM<span class="who">Bobur R. <em>·</em> Dok #1</span></div><div class="pl"><span>Yuklanish</span><b>31%</b></div><div class="track w"><i style="width:31%"></i></div></div></div>
+          <div class="tc"><div class="tc-media"><div class="bg-grid"></div><span class="chip free"><i></i>Bo‘sh</span><img src="assets/flatbed.jpg"><div class="tc-id"><span class="plate"><span class="rg">01</span><span class="nm">C 101 CC</span><span class="uz"><s></s>UZ</span></span><div class="spec"><b>Mercedes Actros</b> · 0 t (0%)</div></div></div>
+            <div class="tc-body"><div class="route">Navoiy bazasi<span class="who">Sardor Y. <em>·</em> Dok #7</span></div><div class="pl"><span>Yuk kutmoqda</span><b class="faint">—</b></div><div class="track"><i style="width:0"></i></div></div></div>
+          <div class="tc"><div class="tc-media"><div class="bg-grid"></div><span class="chip"><i></i>Yo‘lda</span><img src="assets/rigid-box.jpg"><div class="tc-id"><span class="plate"><span class="rg">10</span><span class="nm">D 480 DA</span><span class="uz"><s></s>UZ</span></span><div class="spec"><b>Isuzu NPR 75</b> · 4.6 t (88%)</div></div></div>
+            <div class="tc-body"><div class="route">TSH <span class="arr">→</span> FAR<span class="who">Alisher Q. <em>·</em> Dok #5</span></div><div class="pl"><span>Yo‘l progressi</span><b>64%</b></div><div class="track"><i style="width:64%"></i></div></div></div>
+          <div class="tc"><div class="tc-media"><div class="bg-grid"></div><span class="chip"><i></i>Yo‘lda</span><img src="assets/side-box.jpg"><div class="tc-id"><span class="plate"><span class="rg">30</span><span class="nm">F 909 FF</span><span class="uz"><s></s>UZ</span></span><div class="spec"><b>Scania R450</b> · 19.2 t (96%)</div></div></div>
+            <div class="tc-body"><div class="route">SAM <span class="arr">→</span> TER<span class="who">Ulug‘bek M. <em>·</em> Dok #2</span></div><div class="pl"><span>Yo‘l progressi</span><b>15%</b></div><div class="track"><i style="width:15%"></i></div></div></div>
+          <div class="tc"><div class="tc-media"><div class="bg-grid"></div><span class="chip fix"><i></i>Ta’mirda</span><img src="assets/rigid-box.jpg"><div class="tc-id"><span class="plate"><span class="rg">40</span><span class="nm">E 555 EE</span><span class="uz"><s></s>UZ</span></span><div class="spec"><b>Isuzu NPR 75</b> · servis</div></div></div>
+            <div class="tc-body"><div class="route">Servis · Navoiy<span class="who">Nodir H. <em>·</em> 2 kun</span></div><div class="pl"><span>Ta’mir progressi</span><b>65%</b></div><div class="track w"><i style="width:65%"></i></div></div></div>
+          <div class="tc"><div class="tc-media"><div class="bg-grid"></div><span class="chip off"><i></i>Oflayn</span><img src="assets/flatbed.jpg"><div class="tc-id"><span class="plate"><span class="rg">25</span><span class="nm">G 321 GG</span><span class="uz"><s></s>UZ</span></span><div class="spec"><b>DAF XF 480</b> · 0 t</div></div></div></div>
+          <div class="tc"><div class="tc-media"><div class="bg-grid"></div><span class="chip load"><i></i>Yuklanmoqda</span><img src="assets/side-box.jpg"><div class="tc-id"><span class="plate"><span class="rg">40</span><span class="nm">H 112 HA</span><span class="uz"><s></s>UZ</span></span><div class="spec"><b>Volvo FH 500</b> · 8.5 t (42%)</div></div></div></div>
+          <div class="tc"><div class="tc-media"><div class="bg-grid"></div><span class="chip"><i></i>Yo‘lda</span><img src="assets/reefer.jpg"><div class="tc-id"><span class="plate"><span class="rg">50</span><span class="nm">K 640 KK</span><span class="uz"><s></s>UZ</span></span><div class="spec"><b>Hino 500 · Ref</b> · 5.8 t (82%)</div></div></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ═════════════════════ 2. TRANSPORT TAFSILOTI (DESKTOP) ═════════════════════ -->
+<div class="kv-screen desk" data-name="Desktop / Avtopark — 40 N 777 AA tafsiloti">
+  <aside class="sb" style="width:64px;padding:16px 10px;align-items:center">
+    <div class="logo" style="margin-bottom:20px"><svg><use href="#k"/></svg></div>
+    <div class="nav" style="padding:0 9px"><svg class="i"><use href="#search"/></svg></div>
+    <div class="nav" style="padding:0 9px"><svg class="i"><use href="#grid"/></svg></div>
+    <div class="nav active" style="padding:0 9px"><svg class="i"><use href="#truck"/></svg></div>
+    <div class="nav" style="padding:0 9px"><svg class="i"><use href="#box"/></svg></div>
+    <div class="nav" style="padding:0 9px"><svg class="i"><use href="#exchange"/></svg></div>
+    <div class="nav" style="padding:0 9px"><svg class="i"><use href="#route"/></svg></div>
+    <div class="nav" style="padding:0 9px"><svg class="i"><use href="#chart"/></svg></div>
+    <div class="nav" style="padding:0 9px"><svg class="i"><use href="#users"/></svg></div>
+    <div class="nav" style="padding:0 9px"><svg class="i"><use href="#file"/></svg></div>
+    <div style="margin-top:auto" class="logo"><svg><use href="#route"/></svg></div>
+    <div class="nav" style="padding:0 9px;margin-top:10px"><svg class="i"><use href="#gear"/></svg></div>
+    <div class="nav" style="padding:0 9px"><svg class="i"><use href="#moon"/></svg></div>
+  </aside>
+  <section class="main">
+    <header class="top">
+      <div class="crumb">Avtopark <span class="faint">/</span> <b>40 N 777 AA tafsilotlari</b></div>
+      <span class="btn icon dot-n"><svg class="i"><use href="#bell"/></svg></span>
+      <div class="avatar">OE</div>
+    </header>
+    <div class="content">
+      <div class="row" style="gap:10px">
+        <span class="plate" style="height:30px;font-size:15px"><span class="rg">40</span><span class="nm">N 777 AA</span><span class="uz"><s></s>UZ</span></span>
+        <h2 style="font-size:19px;font-weight:700;letter-spacing:-.015em">MAN TGS 26.400 — yuk tafsilotlari</h2>
+        <span class="chip"><i></i>Yo‘lda · 92%</span>
+        <span style="margin-left:auto" class="btn"><svg class="i"><use href="#doc"/></svg>Yuk xati (CMR)</span>
+        <span class="btn primary"><svg class="i"><use href="#flag"/></svg>Qatnovni jo‘natish</span>
+      </div>
+      <div class="det">
+        <div class="col">
+          <div class="card">
+            <div class="sec-t">Transport ma’lumotlari</div>
+            <div class="drv"><div class="ph">JT</div><div><small>Haydovchi</small><b>Jahongir Toshmatov</b></div><span class="btn icon"><svg class="i"><use href="#phone"/></svg></span><span class="btn icon"><svg class="i"><use href="#msg"/></svg></span></div>
+            <div class="facts"><div><small>Transport ID</small><b class="mono">TR-0412</b></div><div><small>Dok</small><b>Dok #3</b></div><div><small>Jo‘nadi</small><b>08:34</b></div></div>
+            <div class="leg">NAV<div class="ln"><span><svg class="i" style="width:10px;height:10px;fill:#fff;stroke:none"><use href="#play"/></svg></span></div>TSH</div>
+            <div class="leg-s"><span>Navoiy</span><span>ETA 14:30 · 498 km</span><span>Toshkent</span></div>
+            <div class="two"><span class="btn"><svg class="i"><use href="#users"/></svg>Almashtirish</span><span class="btn"><svg class="i"><use href="#route"/></svg>Marshrut</span></div>
+          </div>
+          <div class="card">
+            <div class="sec-t">Sig‘im va yuk</div>
+            <div class="cap"><div class="donut"><div><b>76%</b><small>Og‘irlik</small></div></div>
+              <div class="cap-n"><small>Joriy yuk</small><b>15.2 <em>tonna</em></b><small>Maks. sig‘im</small><b style="margin-bottom:0">20 <em>tonna</em></b></div></div>
+          </div>
+          <div class="card" style="flex:1;overflow:hidden">
+            <div class="sec-t">Yuklash jurnali</div>
+            <div class="log">
+              <div class="log-i"><div class="ic"><svg class="i" style="width:13px;height:13px"><use href="#clock"/></svg></div><div><small>09:30</small><p>KRV-9281 yuki (12 qop, 600 kg) A1 joyiga biriktirildi</p></div></div>
+              <div class="log-i"><div class="ic"><svg class="i" style="width:13px;height:13px"><use href="#clock"/></svg></div><div><small>09:12</small><p>KRV-4434 yuki (1 000 kg) B2 joyiga biriktirildi</p></div></div>
+              <div class="log-i"><div class="ic"><svg class="i" style="width:13px;height:13px"><use href="#check"/></svg></div><div><small>08:34</small><p>Jahongir T. jo‘nab ketdi · Dok #3</p></div></div>
+              <div class="log-i"><div class="ic"><svg class="i" style="width:13px;height:13px"><use href="#user"/></svg></div><div><small>07:58</small><p>Haydovchi Jahongir T. ro‘yxatdan o‘tdi</p></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="card hero">
+            <div class="legend"><span><i></i>Yuklangan</span><span><i class="b"></i>Tekshiruvda</span><span><i class="s"></i>Band</span><span style="color:var(--text)"><b>13 / 16</b> joy band</span></div>
+            <img src="assets/side-box.jpg">
+            <div class="slots">
+              <div class="slot f ok"><b>A1</b><p>600 kg<br><strong>KRV-9281</strong></p></div>
+              <div class="slot f"><b>A2</b><p>500 kg<br><strong>KRV-2212</strong></p></div>
+              <div class="slot f"><b>A3</b><p>500 kg<br><strong>KRV-0080</strong></p></div>
+              <div class="slot e"><b>A4</b><span class="plus">+</span></div>
+              <div class="slot e sel"><b>A5</b><span class="plus">+</span></div>
+              <div class="slot e"><b>A6</b><span class="plus">+</span></div>
+              <div class="slot f"><b>B1</b><p>500 kg<br><strong>KRV-1233</strong></p></div>
+              <div class="slot f ok"><b>B2</b><p>1 000 kg<br><strong>KRV-4434</strong></p></div>
+              <div class="slot f"><b>B3</b><p>500 kg<br><strong>KRV-3324</strong></p></div>
+              <div class="slot f"><b>B4</b><p>800 kg<br><strong>KRV-7710</strong></p></div>
+              <div class="slot f"><b>B5</b><p>750 kg<br><strong>KRV-5120</strong></p></div>
+              <div class="slot f"><b>B6</b><p>500 kg<br><strong>KRV-6641</strong></p></div>
+              <div class="slot f"><b>C1</b><p>500 kg<br><strong>KRV-3030</strong></p></div>
+              <div class="slot f"><b>C2</b><p>1 000 kg<br><strong>KRV-8893</strong></p></div>
+              <div class="slot f inf"><b>C3</b><p>1 000 kg<br><strong>KRV-0040</strong></p></div>
+              <div class="slot f w2"><b>C4</b><p>4 200 kg · uzun yuk<br><strong>KRV-3320</strong></p></div>
+            </div>
+          </div>
+          <div class="card" style="flex:1;overflow:hidden">
+            <div class="card-h"><h2>A5 joyiga yuk biriktirish</h2><div class="field" style="width:220px"><svg class="i"><use href="#search"/></svg>Yuk ID bo‘yicha qidirish</div><span class="btn"><svg class="i"><use href="#sort"/></svg>Saralash<svg class="i"><use href="#chev"/></svg></span><span class="btn"><svg class="i"><use href="#grid"/></svg>Setka</span></div>
+            <div class="ship">
+              <div class="sc"><div class="sc-h"><svg class="i"><use href="#box"/></svg><span class="mono">KRV-9821</span><span class="tag">Standart</span></div>
+                <div class="sc-g"><div><small>Marshrut</small><b>NAV → TSH</b></div><div><small>Turi</small><b>Paddon</b></div><div><small>Miqdor</small><b>10 paddon</b></div><div><small>Og‘irlik</small><b>500 kg</b></div><div><small>O‘lcham</small><b>0.8×0.6×1 m</b></div><div><small>Usul</small><b>Olib ketish</b></div></div>
+                <span class="btn w"><svg class="i"><use href="#plus"/></svg>Transportga biriktirish</span></div>
+              <div class="sc"><div class="sc-h"><svg class="i"><use href="#box"/></svg><span class="mono">KRV-9822</span><span class="tag x">Tezkor</span></div>
+                <div class="sc-g"><div><small>Marshrut</small><b>NAV → TSH</b></div><div><small>Turi</small><b>Qop</b></div><div><small>Miqdor</small><b>40 qop</b></div><div><small>Og‘irlik</small><b>2 000 kg</b></div><div><small>O‘lcham</small><b>0.4×0.2×1 m</b></div><div><small>Usul</small><b>Olib ketish</b></div></div>
+                <span class="btn w primary"><svg class="i"><use href="#plus"/></svg>Transportga biriktirish</span></div>
+              <div class="sc"><div class="sc-h"><svg class="i"><use href="#box"/></svg><span class="mono">KRV-9830</span><span class="tag s">Shu kuni</span></div>
+                <div class="sc-g"><div><small>Marshrut</small><b>NAV → TSH</b></div><div><small>Turi</small><b>Quti</b></div><div><small>Miqdor</small><b>12 quti</b></div><div><small>Og‘irlik</small><b>800 kg</b></div><div><small>O‘lcham</small><b>1.5×1.2×0.4 m</b></div><div><small>Usul</small><b>Yetkazish</b></div></div>
+                <span class="btn w"><svg class="i"><use href="#plus"/></svg>Transportga biriktirish</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ═════════════════════ 3. HAYDOVCHI — ONBOARDING ═════════════════════ -->
+<div class="kv-screen mob m1" data-name="Haydovchi / Onboarding">
+  <div class="sbar"><span>9:41</span><span class="ind">●●● <span class="bat"><i></i></span></span></div>
+  <div class="photo"><img src="assets/hero-road.jpg"></div>
+  <div class="logo-w"><div class="logo"><svg><use href="#k"/></svg></div>Karvandor</div>
+  <div class="sheet">
+    <div class="dots"><i class="on"></i><i></i><i></i></div>
+    <h2>Yukni olishdan topshirishgacha — <em>har kilometr nazoratda</em></h2>
+    <p>Qatnovlar, yuk xatlari va daromadingiz bitta ilovada. Dispecher bilan real vaqtda aloqa.</p>
+    <div class="slide"><div class="knob"><svg class="i"><use href="#truck"/></svg></div><span>Boshlash</span><span class="ch"><svg class="i"><use href="#chevr"/></svg><svg class="i" style="opacity:.6"><use href="#chevr"/></svg><svg class="i" style="opacity:.3"><use href="#chevr"/></svg></span></div>
+  </div>
+  <div class="home-ind"></div>
+</div>
+
+<!-- ═════════════════════ 4. HAYDOVCHI — MENING MASHINAM ═════════════════════ -->
+<div class="kv-screen mob m2" data-name="Haydovchi / Mening mashinam" style="background:var(--bg)">
+  <div class="sbar"><span>9:41</span><span class="ind">●●● <span class="bat"><i></i></span></span></div>
+  <div class="m-head"><span class="cbtn"><svg class="i"><use href="#back"/></svg></span><div class="m-title">MAN TGS 26.400<small>Tentli yarim tirkama · 20 t</small></div><span class="cbtn"><svg class="i"><use href="#more"/></svg></span></div>
+  <div class="stage"><img src="assets/front-3q.jpg"><span class="plate"><span class="rg">40</span><span class="nm">N 777 AA</span><span class="uz"><s></s>UZ</span></span></div>
+  <div class="bodyz">
+    <div class="pair">
+      <div class="mc"><div class="mc-h"><div><small>Km uchun xarajat</small><b>2 450 <em>so‘m</em></b></div><span class="ib"><svg class="i"><use href="#wallet"/></svg></span></div>
+        <div class="spark"><span class="tip">350 km</span>
+          <svg width="100%" height="66" viewBox="0 0 150 66" preserveAspectRatio="none"><defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1F8A3B" stop-opacity=".28"/><stop offset="1" stop-color="#1F8A3B" stop-opacity="0"/></linearGradient></defs>
+          <path d="M0 52 C12 50 16 36 28 38 S44 56 56 46 S70 18 80 22 S96 44 108 36 S126 14 138 20 L150 26 L150 66 L0 66Z" fill="url(#ga)"/>
+          <path d="M0 52 C12 50 16 36 28 38 S44 56 56 46 S70 18 80 22 S96 44 108 36 S126 14 138 20 L150 26" fill="none" stroke="#1F8A3B" stroke-width="2"/>
+          <circle cx="80" cy="22" r="4" fill="#fff" stroke="#1F8A3B" stroke-width="2"/></svg></div></div>
+      <div class="mc"><div class="mc-h"><div><small>Yoqilg‘i sarfi</small><b>31.4 <em>L/100km</em></b></div><span class="ib"><svg class="i"><use href="#fuel"/></svg></span></div>
+        <div class="ticks"><i style="height:40%"></i><i style="height:55%"></i><i style="height:48%"></i><i style="height:70%" class="on"></i><i style="height:85%" class="on"></i><i style="height:78%" class="on"></i><i style="height:92%" class="on"></i><i style="height:80%" class="on"></i><i style="height:88%" class="on"></i><i style="height:74%" class="on"></i><i style="height:96%" class="on"></i><i style="height:82%" class="on"></i><i style="height:60%"></i><i style="height:52%"></i><i style="height:45%"></i><i style="height:38%"></i></div>
+        <div class="tk-l"><span>0 km</span><span>498 km</span></div></div>
+    </div>
+    <div class="mc">
+      <div class="mc-h"><div><small>Joriy marshrut · Navoiy → Toshkent</small><b style="font-size:16px">Toshkentgacha 50 km <em>· 14:30 da</em></b></div><span class="cbtn" style="width:32px;height:32px;border-radius:10px"><svg class="i" style="width:15px;height:15px"><use href="#expand"/></svg></span></div>
+      <div class="map">
+        <svg width="100%" height="100%" viewBox="0 0 334 178" preserveAspectRatio="none">
+          <rect width="334" height="178" fill="#EEF2EE"/>
+          <path d="M0 40 L334 22 M0 120 L334 98 M60 0 L90 178 M200 0 L230 178 M280 0 L300 178 M0 160 L334 150" stroke="#fff" stroke-width="7"/>
+          <path d="M0 80 L334 64 M130 0 L150 178" stroke="#fff" stroke-width="3"/>
+          <path d="M150 0 C170 40 120 70 140 100 S200 150 240 178" stroke="#D6E9F5" stroke-width="9" fill="none"/>
+          <rect x="240" y="108" width="54" height="34" rx="6" fill="#E1EEDF"/><rect x="20" y="132" width="40" height="30" rx="6" fill="#E1EEDF"/>
+          <path d="M28 150 C70 140 80 110 110 104 S170 108 196 80 S250 40 300 30" fill="none" stroke="#1F8A3B" stroke-width="4" stroke-linecap="round"/>
+          <path d="M196 80 S250 40 300 30" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="3 5" stroke-linecap="round"/>
+        </svg>
+        <span class="pin" style="left:15px;top:137px">A</span>
+        <span class="pin g" style="left:183px;top:66px"><svg class="i" style="width:11px;height:11px"><use href="#truck"/></svg></span>
+        <span class="pin" style="left:287px;top:17px">B</span>
+        <div class="eta"><span>Qolgan</span><b>50 km · 42 daq</b></div>
+      </div>
+    </div>
+  </div>
+  <div class="home-ind"></div>
+</div>
+
+<!-- ═════════════════════ 5. HAYDOVCHI — QATNOVLAR ═════════════════════ -->
+<div class="kv-screen mob m3" data-name="Haydovchi / Qatnovlar">
+  <div class="sbar"><span>9:41</span><span class="ind">●●● <span class="bat"><i></i></span></span></div>
+  <div class="m-head"><span class="cbtn"><svg class="i"><use href="#back"/></svg></span><div class="m-title">Qatnovlar</div><span class="cbtn"><svg class="i"><use href="#filter"/></svg></span></div>
+  <div class="sum"><small>Noyabr daromadi</small><b>18 640 000 so‘m</b>
+    <div class="r"><div><span>Qatnovlar</span><strong>14</strong></div><div><span>Masofa</span><strong>6 820 km</strong></div><div><span>Reyting</span><strong>4.9 ★</strong></div></div></div>
+  <div class="tabs"><div class="seg"><span class="on">Faol</span><span>Yakunlangan</span><span>Barchasi</span></div></div>
+  <div class="list">
+    <div class="tr open">
+      <div class="th"><svg viewBox="0 0 54 54"><path d="M0 18 L54 12 M0 40 L54 34 M18 0 L24 54 M38 0 L42 54" stroke="#fff" stroke-width="4"/><path d="M8 44 C18 36 22 26 30 24 S42 14 46 8" fill="none" stroke="#1F8A3B" stroke-width="3" stroke-linecap="round"/><circle cx="30" cy="24" r="4" fill="#1F8A3B" stroke="#fff" stroke-width="2"/></svg></div>
+      <div class="ti"><div class="tt">Navoiy → Toshkent<span class="chip"><i></i>Yo‘lda</span></div>
+        <div class="tm"><div><small>Masofa</small><b>498 km</b></div><div><small>Vaqt</small><b>6 s 40 d</b></div><div><small>Daromad</small><b>5.52 mln</b></div></div></div>
+      <div class="xp"><div class="stop"><i class="f"></i>Navoiy, Sanoat ko‘chasi 12<span>08:34</span></div><div class="stop"><i class="f"></i>Buxoro aylanma yo‘li<span>10:05</span></div><div class="stop"><i></i>Toshkent, Sergeli ombori<span>~14:30</span></div></div>
+    </div>
+    <div class="tr"><div class="th"><svg viewBox="0 0 54 54"><path d="M0 26 L54 20 M26 0 L30 54" stroke="#fff" stroke-width="4"/><path d="M8 12 C20 20 26 30 34 34 S44 44 48 46" fill="none" stroke="#94A3B8" stroke-width="3" stroke-linecap="round"/></svg></div>
+      <div class="ti"><div class="tt">Toshkent → Namangan<span class="chip load"><i></i>Rejada</span></div><div class="tm"><div><small>Masofa</small><b>292 km</b></div><div><small>Vaqt</small><b>4 s 10 d</b></div><div><small>Daromad</small><b>3.84 mln</b></div></div></div><svg class="i faint" style="align-self:center"><use href="#chevr"/></svg></div>
+    <div class="tr"><div class="th"><svg viewBox="0 0 54 54"><path d="M0 34 L54 28 M14 0 L20 54" stroke="#fff" stroke-width="4"/><path d="M6 40 C16 34 28 36 36 26 S46 14 50 10" fill="none" stroke="#94A3B8" stroke-width="3" stroke-linecap="round"/></svg></div>
+      <div class="ti"><div class="tt">Buxoro → Toshkent<span class="chip free"><i></i>Yetkazildi</span></div><div class="tm"><div><small>Masofa</small><b>566 km</b></div><div><small>Vaqt</small><b>7 s 25 d</b></div><div><small>Daromad</small><b>6.96 mln</b></div></div></div><svg class="i faint" style="align-self:center"><use href="#chevr"/></svg></div>
+  </div>
+  <div class="tabbar"><span><svg class="i"><use href="#home"/></svg>Asosiy</span><span class="on"><svg class="i"><use href="#route"/></svg>Qatnovlar</span><span><svg class="i"><use href="#truck"/></svg>Mashina</span><span><svg class="i"><use href="#file"/></svg>Hujjatlar</span><span><svg class="i"><use href="#user"/></svg>Profil</span></div>
+  <div class="home-ind" style="background:#CBD5E1"></div>
+</div>
+
+</div>
+</body>
+</html>
