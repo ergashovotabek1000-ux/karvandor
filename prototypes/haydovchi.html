@@ -19,12 +19,12 @@
 .onb p{color:var(--ink2);margin:10px 0 22px;font-size:14px}
 
 /* Transport surati */
-.veh-hero{background:var(--bg2);border-radius:14px;border:1px solid var(--line);height:178px;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+.veh-hero{background:var(--bg2);border-radius:14px;height:178px;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
 .veh-hero img{width:100%;height:100%;object-fit:cover}
 .veh-hero svg{width:86%}
 .veh-hero .cnt{position:absolute;right:8px;bottom:8px;font:600 10.5px var(--ff-mono);background:rgba(232,236,239,.92);padding:2px 7px;border-radius:5px}
 .thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
-.thumb{aspect-ratio:1;border-radius:10px;border:1px dashed rgba(27,34,40,.25);background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:9.5px;color:var(--ink3);font-weight:600;text-align:center;position:relative;overflow:hidden;cursor:pointer}
+.thumb{aspect-ratio:1;border-radius:10px;box-shadow:var(--inset);background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:9.5px;color:var(--ink3);font-weight:600;text-align:center;position:relative;overflow:hidden;cursor:pointer}
 .thumb svg{width:18px;height:18px}
 .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .thumb.has{border-style:solid;border-color:var(--line)}
@@ -35,7 +35,7 @@
 .trip-row{border-bottom:1px solid var(--line2)}
 .trip-row:last-child{border-bottom:none}
 .trip-row .top{display:flex;align-items:center;gap:10px;padding:11px 14px;cursor:pointer}
-.trip-row .mini{width:40px;height:40px;border-radius:9px;overflow:hidden;border:1px solid var(--line);flex:none}
+.trip-row .mini{width:40px;height:40px;border-radius:9px;overflow:hidden;flex:none}
 .trip-row .mini svg{width:100%;height:100%}
 .trip-row .tt{font-weight:700;font-size:13px}
 .trip-row .ts{font-size:11.5px;color:var(--ink3)}
@@ -47,7 +47,7 @@
 /* Yuk olish */
 .load{display:flex;gap:10px;align-items:center;padding:11px 14px;border-bottom:1px solid var(--line2)}
 .load:last-child{border-bottom:none}
-.load .chk{width:24px;height:24px;border-radius:7px;border:1.5px solid rgba(27,34,40,.25);flex:none;display:flex;align-items:center;justify-content:center;color:#fff}
+.load .chk{width:24px;height:24px;border-radius:7px;border:1.5px solid rgba(30,58,74,.25);flex:none;display:flex;align-items:center;justify-content:center;color:#fff}
 .load.ok .chk{background:var(--ok);border-color:var(--ok)}
 .load .chk svg{width:15px;height:15px}
 .load .nm{font-weight:600;font-size:13px}
@@ -70,7 +70,7 @@
 .scan-view.flash{box-shadow:inset 0 0 0 4px var(--ok)}
 
 /* Xarita ekrani */
-.map-full{height:330px;border-radius:14px;border:1px solid var(--line)}
+.map-full{height:330px;border-radius:14px;}
 .next-stop{margin-top:-28px;position:relative;z-index:2;margin-left:10px;margin-right:10px}
 .steps{display:flex;gap:4px;margin:10px 0 2px}
 .steps i{flex:1;height:4px;border-radius:2px;background:var(--bg2);box-shadow:var(--inset)}

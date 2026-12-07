@@ -69,7 +69,7 @@ P.saveAds = ads => localStorage.setItem(ADS_KEY, JSON.stringify(ads));
 P.resetAds = () => localStorage.removeItem(ADS_KEY);
 P.adMatches = (ad, shop) => ad.regions.some(r => r.province === shop.province && (!r.district || r.district === shop.district));
 P.adsForShop = shop => P.getAds().filter(a => a.status === 'active' && P.adMatches(a, shop));
-P.TONES = {graphite:['#262d33','#f2f4f6','#aab4bd'], stone:['#d9dee2','#1b2228','#5b6670'], slate:['#46515b','#f2f4f6','#c3cbd2']};
+P.TONES = {graphite:['#1e3a4a','#f2f6f8','#a8c8d8'], stone:['#e8ecef','#1e3a4a','#627080'], slate:['#2a7d5f','#ffffff','#c9e6da']};
 
 /* ── Xarita placeholder (Yandex Maps o'rni) ──
    viewBox 0..360 x 0..H. Ko'chalar deterministik chiziladi. */
@@ -85,7 +85,7 @@ P.mapSVG = (opts={}) => {
   const done = opts.doneRoute || [];
   const doneD = done.length > 1 ? 'M' + done.map(p => p.join(' ')).join(' L ') : '';
   const stops = (opts.stops || []).map((s, i) => {
-    const fill = s.state === 'done' ? 'var(--ok)' : s.state === 'cur' ? 'var(--graphite)' : '#f2f4f6';
+    const fill = s.state === 'done' ? 'var(--accent)' : s.state === 'cur' ? 'var(--primary)' : '#f2f4f6';
     const tx = s.state === 'done' || s.state === 'cur' ? '#fff' : 'var(--ink)';
     const shape = s.kind === 'hub'
       ? `<rect x="${s.x-11}" y="${s.y-11}" width="22" height="22" rx="5" fill="${fill}" stroke="var(--graphite)" stroke-width="1.5"/>`
@@ -109,8 +109,8 @@ P.mapSVG = (opts={}) => {
 P.spark = (vals, opts={}) => {
   const w = 140, h = 34, max = Math.max(...vals), min = Math.min(...vals);
   const pts = vals.map((v, i) => [i * (w / (vals.length - 1)), h - 3 - ((v - min) / (max - min || 1)) * (h - 8)]);
-  if (opts.bars) return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${vals.map((v,i)=>{const bh=4+((v-min)/(max-min||1))*(h-8);return `<rect x="${i*(w/vals.length)+1}" y="${h-bh}" width="${w/vals.length-3}" height="${bh}" rx="1.5" fill="${i===vals.length-1?'var(--graphite)':'#b9c2c9'}"/>`}).join('')}</svg>`;
-  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><path d="M${pts.map(p=>p.join(' ')).join(' L ')}" fill="none" stroke="var(--graphite)" stroke-width="1.6"/><circle cx="${pts.at(-1)[0]}" cy="${pts.at(-1)[1]}" r="2.5" fill="var(--graphite)"/></svg>`;
+  if (opts.bars) return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${vals.map((v,i)=>{const bh=4+((v-min)/(max-min||1))*(h-8);return `<rect x="${i*(w/vals.length)+1}" y="${h-bh}" width="${w/vals.length-3}" height="${bh}" rx="1.5" fill="${i===vals.length-1?'var(--accent)':'#c5cdd4'}"/>`}).join('')}</svg>`;
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><path d="M${pts.map(p=>p.join(' ')).join(' L ')}" fill="none" stroke="var(--accent)" stroke-width="1.8"/><circle cx="${pts.at(-1)[0]}" cy="${pts.at(-1)[1]}" r="2.5" fill="var(--accent)"/></svg>`;
 };
 
 /* ── Toast ── */
