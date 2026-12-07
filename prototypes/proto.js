@@ -1,4 +1,4 @@
-/* LogIN prototiplari uchun umumiy yordamchi kod.
+/* Karvandor prototiplari uchun umumiy yordamchi kod.
    Hech qanday server yo'q: barcha ma'lumot DEMO, brauzer xotirasida (localStorage).
    Reklamalar Superadmin prototipida yaratiladi va do'kon prototipida hudud bo'yicha ko'rinadi. */
 (function(){

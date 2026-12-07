@@ -59,8 +59,9 @@ if (!process.env.JWT_SECRET || PLACEHOLDER.test(process.env.JWT_SECRET)) {
 if (!DEMO) {
   const problems = [];
   if (process.env.JWT_SECRET.length < 32) problems.push('JWT_SECRET kamida 32 belgi');
-  if (!/^\d{6,}:[A-Za-z0-9_-]{30,}$/.test(process.env.ADMIN_BOT_TOKEN || '')) problems.push('ADMIN_BOT_TOKEN');
-  if (!/^\d{6,}:[A-Za-z0-9_-]{30,}$/.test(process.env.DRIVER_BOT_TOKEN || '')) problems.push('DRIVER_BOT_TOKEN');
+  // Kamida bitta rol boti sozlangan bo'lishi kerak (tokenlar faqat .env / hosting secrets ichida)
+  const { ROLE_APPS: APPS_CFG, botToken: tokenOf } = require('../src/config/roleApps');
+  if (!Object.keys(APPS_CFG).some((k) => tokenOf(k))) problems.push("kamida bitta bot tokeni (masalan DRIVER_BOT_TOKEN) — qarang: docs/botlar.md");
   if (problems.length) {
     console.error(`❌ production rejimi uchun sozlang: ${problems.join(', ')}`);
     process.exit(1);
@@ -71,47 +72,15 @@ process.env.SUPABASE_URL = process.env.SUPABASE_URL && !PLACEHOLDER.test(process
 process.env.SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY || 'unused-in-local-mode';
 
 const express = require('express');
-const jwt = require('jsonwebtoken');
 const { openDatabase, migrate } = require('../src/db/localDb');
-const { verifyTelegramInitData } = require('../src/middleware/auth');
-const { insecureDevAuthAllowed } = require('../src/lib/env');
+const { telegramLoginRoute } = require('../src/modules/auth/telegramLogin');
+const { startGateway } = require('../src/bots/gateway');
 const rpc = require('../src/modules/distribution/rpc');
 const { pgRpc } = require('../src/modules/distribution/pgRpc');
 
 const APPS = path.join(REPO, 'apps');
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
-
-/** Telegram login (users jadvali bo'yicha). Yangi do'konchi /api/v1/marketplace/register orqali kiradi. */
-function authRoute(db) {
-  return async (req, res) => {
-    try {
-      const { initData, botType } = req.body || {};
-      if (typeof initData !== 'string' || initData.length > 4096) return res.status(400).json({ error: 'initData kerak' });
-      if (!insecureDevAuthAllowed()) {
-        const token = { admin: process.env.ADMIN_BOT_TOKEN, driver: process.env.DRIVER_BOT_TOKEN,
-                        shop: process.env.SHOP_BOT_TOKEN || process.env.ADMIN_BOT_TOKEN }[botType];
-        if (!token || !verifyTelegramInitData(initData, token)) return res.status(401).json({ error: "initData noto'g'ri" });
-        const authDate = Number(new URLSearchParams(initData).get('auth_date'));
-        const maxAge = Number(process.env.TELEGRAM_AUTH_MAX_AGE_SEC) || 24 * 3600;
-        if (!authDate || Date.now() / 1000 - authDate > maxAge) return res.status(401).json({ error: 'initData eskirgan' });
-      }
-      let tg;
-      try { tg = JSON.parse(new URLSearchParams(initData).get('user') || '{}'); } catch { tg = {}; }
-      if (!Number.isSafeInteger(tg.id)) return res.status(400).json({ error: 'Telegram foydalanuvchisi aniqlanmadi' });
-      const { rows } = await db.query(
-        'SELECT id, role, company_id, full_name FROM users WHERE telegram_id = $1 AND is_active IS NOT FALSE', [tg.id]);
-      if (!rows[0]) return res.status(404).json({ error: 'Foydalanuvchi topilmadi', code: 'NOT_REGISTERED' });
-      const u = rows[0];
-      const token = jwt.sign({ userId: u.id, telegramId: tg.id, role: u.role, companyId: u.company_id },
-                             process.env.JWT_SECRET, { expiresIn: '24h' });
-      res.json({ token, user: u });
-    } catch (e) {
-      console.error('Auth:', e.message);
-      res.status(500).json({ error: 'Server xatoligi' });
-    }
-  };
-}
 
 function lanAddresses() {
   return Object.values(os.networkInterfaces()).flat()
@@ -138,7 +107,7 @@ async function main() {
     }
     next();
   });
-  outer.post('/api/auth/telegram', express.json(), authRoute(db));
+  outer.post('/api/auth/telegram', express.json(), telegramLoginRoute(db));
   // Ilovalar uchun sozlama: API manzili (shu server), Yandex Maps kaliti, demo rejimi
   outer.get('/config.js', (req, res) => {
     res.type('application/javascript').set('Cache-Control', 'no-store').send(
@@ -169,7 +138,14 @@ async function main() {
       } catch { /* QR ixtiyoriy */ }
     }
     console.log("   To'xtatish: Ctrl+C\n");
+    // Rol botlari (tokenlar .env da bo'lsa). O'chirish: KARVANDOR_BOTS=off
+    if (process.env.KARVANDOR_BOTS !== 'off') {
+      const gw = startGateway();
+      if (gw.bots.length) console.log(`🤖 Botlar: ${gw.bots.length} ta ishga tushirilmoqda (batafsil: docs/botlar.md)`);
+      bots = gw;
+    }
   });
+  let bots = null;
   server.on('error', (e) => {
     console.error(`❌ ${e.message}`);
     if (e.code === 'EADDRINUSE') console.error(`   ${PORT}-port band. Boshqa port bilan: PORT=3001 npm start`);
@@ -177,6 +153,7 @@ async function main() {
   });
 
   const stop = async () => {
+    if (bots) bots.stop();
     server.close();
     await db.end().catch(() => {});
     process.exit(0);

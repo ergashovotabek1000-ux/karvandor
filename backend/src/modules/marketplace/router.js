@@ -10,8 +10,8 @@
  */
 const express = require('express');
 const jwt = require('jsonwebtoken');
-const { requireAuth, verifyTelegramInitData } = require('../../middleware/auth');
-const { insecureDevAuthAllowed } = require('../../lib/env');
+const { requireAuth } = require('../../middleware/auth');
+const { verifyInitData } = require('../auth/telegramLogin');
 const { call } = require('../distribution/rpc');
 const { bad, ctx, uuid, text, obj, arr, idemKey, h } = require('../../lib/http');
 
@@ -31,16 +31,10 @@ router.post('/register', h(async (req, res) => {
   const { initData } = req.body || {};
   const shop = obj(req.body?.shop, 'shop');
   text(initData, 'initData', { optional: false, max: 4096 });
-  if (!insecureDevAuthAllowed()) {
-    const token = process.env.SHOP_BOT_TOKEN || process.env.ADMIN_BOT_TOKEN;
-    if (!token || !verifyTelegramInitData(initData, token)) return res.status(401).json({ error: "initData noto'g'ri" });
-    const authDate = Number(new URLSearchParams(initData).get('auth_date'));
-    const maxAge = Number(process.env.TELEGRAM_AUTH_MAX_AGE_SEC) || 24 * 3600;
-    if (!authDate || Date.now() / 1000 - authDate > maxAge) return res.status(401).json({ error: 'initData eskirgan' });
-  }
-  let tg;
-  try { tg = JSON.parse(new URLSearchParams(initData).get('user') || '{}'); } catch { throw bad('Telegram foydalanuvchisi aniqlanmadi'); }
-  if (!Number.isSafeInteger(tg.id)) throw bad('Telegram foydalanuvchisi aniqlanmadi');
+  // Imzo faqat do'kon boti tokeni bilan qabul qilinadi (SHOP_BOT_TOKEN, bo'lmasa ADMIN_BOT_TOKEN)
+  const v = verifyInitData(initData, { hint: 'shop', only: ['shop'] });
+  if (!v.ok) return res.status(v.status).json({ error: v.error });
+  const tg = v.tg;
   const user = await call('mp_register_shop', {
     p_telegram_id: tg.id, p_username: typeof tg.username === 'string' ? tg.username.slice(0, 64) : null, p_data: shop,
   });
