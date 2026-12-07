@@ -6,7 +6,7 @@
  * takroriy tasdiqlash, transport sig'imi/tasdig'i, tenant izolyatsiyasi, hamkor ko'rinishi,
  * holat mashinasi, cross-docking kechikishi, tarix va audit log.
  *
- * TEST_DATABASE_URL bo'lmasa o'tkazib yuboriladi.
+ * TEST_DATABASE_URL bo'lmasa o'rnatilgan PGlite ishlatiladi.
  */
 const test    = require('node:test');
 const assert  = require('node:assert');
@@ -15,7 +15,7 @@ const { loadAppWithFake, tokenFor } = require('./helpers/fakeSupabase');
 const { createTestDatabase, pgRpc } = require('./helpers/pgDatabase');
 const rpc = require('../src/modules/distribution/rpc');
 
-const SKIP = !process.env.TEST_DATABASE_URL && 'TEST_DATABASE_URL berilmagan';
+const SKIP = false; // TEST_DATABASE_URL bo'lmasa o'rnatilgan PGlite ishlatiladi
 
 const M = '22222222-0000-0000-0000-000000000001';   // Navoiy Un Zavodi (ishlab chiqaruvchi)
 const T = '11111111-0000-0000-0000-000000000001';   // Navoiy Trans (tasdiqlangan hamkor)
@@ -264,7 +264,26 @@ test('Smart Distribution demo senariy', { skip: SKIP }, async (t) => {
     const stops2 = sam.store_orders.filter((o) => o.delivery_run_id === r2.id);
 
     expect(await disp.post(`/store-orders/${stops1[0].id}/deliver`, { delivered_qty: 40, received_by: 'Aziz' }), 409); // yo'lga chiqmagan
+
+    // Haydovchi ilovasi: yorliqlar (QR) va yuk olishda skanerlash
+    const drv = (p, body) => request(app).post(`/api/v1/driver${p}`).set('Authorization', `Bearer ${tok.vanDriver}`).send(body);
+    const labels = await request(app).get(`/api/v1/driver/runs/${r1.id}/labels`).set('Authorization', `Bearer ${tok.dispatcher}`);
+    assert.strictEqual(labels.status, 200, labels.text);
+    const codes = [...labels.text.matchAll(/<code>(KV-[0-9A-F]{8})<\/code>/g)].map((m) => m[1]);
+    assert.strictEqual(codes.length, stops1.length);
+    assert.match(labels.text, /<svg/);
+    assert.strictEqual((await request(app).get(`/api/v1/driver/runs/${r1.id}/labels`).set('Authorization', `Bearer ${tok.vanDriver}`)).status, 403);
+    let scan = await drv(`/runs/${r1.id}/scan`, { code: codes[0].toLowerCase() });
+    assert.strictEqual(scan.status, 200, scan.text);
+    assert.strictEqual(scan.body.scanned.length, 1);
+    assert.strictEqual((await drv(`/runs/${r1.id}/scan`, { code: codes[0] })).body.scanned.length, 1, 'takroriy skaner');
+    assert.strictEqual((await drv(`/runs/${r1.id}/scan`, { code: 'KV-00000000' })).status, 400, 'begona yorliq');
+    assert.strictEqual((await drv(`/runs/${r2.id}/scan`, { code: codes[1] })).status, 404, 'boshqa haydovchi reysi');
+    const tasks = await request(app).get('/api/v1/driver/tasks').set('Authorization', `Bearer ${tok.vanDriver}`);
+    assert.strictEqual(tasks.body.local.find((r) => r.run_id === r1.id).scanned.length, 1);
+
     expect(await api('vanDriver').post(`/runs/${r1.id}/depart`), 200);           // o'z reysi haydovchisi
+    assert.strictEqual((await drv(`/runs/${r1.id}/scan`, { code: codes[1] })).status, 409, "yo'lga chiqqandan keyin skaner yopiq");
     expect(await api('vanDriver').post(`/runs/${r2.id}/depart`), 404);           // boshqa haydovchi reysi
     expect(await api('partner').post(`/runs/${r2.id}/depart`), 200);             // hamkor o'z reysini
     await refresh();

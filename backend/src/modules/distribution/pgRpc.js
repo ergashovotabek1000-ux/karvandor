@@ -5,7 +5,7 @@
  */
 function pgRpc(pool) {
   return async (fn, args = {}) => {
-    if (!/^sd_[a-z_]+$/.test(fn)) throw new Error(`Noma'lum funksiya: ${fn}`);
+    if (!/^(sd|mp|drv)_[a-z_]+$/.test(fn)) throw new Error(`Noma'lum funksiya: ${fn}`);
     const keys = Object.keys(args);
     if (!keys.every((k) => /^p_[a-z_]+$/.test(k))) throw new Error("Noto'g'ri parametr nomi");
     const sql = `SELECT ${fn}(${keys.map((k, i) => `${k} => $${i + 1}`).join(', ')}) AS r`;

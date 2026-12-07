@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>LogIN — Do'kon marketplace (prototip)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="proto.css">
+<style>
+.topbar{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.avatar{width:38px;height:38px;border-radius:50%;background:var(--bg2);display:flex;align-items:center;justify-content:center;font:700 13px var(--ff);color:var(--ink2);flex:none}
+.search{flex:1;display:flex;align-items:center;gap:8px;height:40px;border-radius:12px;background:var(--bg);box-shadow:var(--inset);padding:0 12px;color:var(--ink3)}
+.search svg{width:17px;height:17px;flex:none}
+.search input{border:none;background:none;outline:none;flex:1;font-size:13px;color:var(--ink);min-width:0}
+.bell{width:40px;height:40px;border-radius:12px;background:var(--bg);box-shadow:var(--raised-s);display:flex;align-items:center;justify-content:center;position:relative;color:var(--ink2)}
+.bell svg{width:19px;height:19px}
+.bell i{position:absolute;top:9px;right:10px;width:7px;height:7px;border-radius:50%;background:var(--bad);border:1.5px solid var(--bg)}
+.loc{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink2);margin-bottom:2px;background:none;border:none;padding:0}
+.loc svg{width:14px;height:14px}
+
+/* Reklama karuseli */
+.ads{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;padding:0 16px 4px}
+.ads::-webkit-scrollbar{display:none}
+.ad{flex:none;width:calc(100% - 28px);scroll-snap-align:center;border-radius:20px;box-shadow:var(--raised-s);margin:4px 0 8px;min-height:128px;padding:14px 15px;display:flex;gap:12px;position:relative;overflow:hidden;}
+.ad .adv{font-size:10.5px;font-weight:600;opacity:.75;text-transform:uppercase;letter-spacing:.5px}
+.ad .ttl{font-size:17px;font-weight:700;letter-spacing:-.3px;line-height:1.2;margin:4px 0}
+.ad .txt{font-size:12px;opacity:.82;line-height:1.35}
+.ad .cta{margin-top:10px;height:28px;padding:0 11px;border-radius:7px;font-size:11.5px;font-weight:700;border:1px solid currentColor;background:transparent;color:inherit;opacity:.95}
+.ad .adimg{width:96px;flex:none;border-radius:10px;overflow:hidden;align-self:stretch}
+.ad .adimg img{width:100%;height:100%;object-fit:cover}
+.ad .lbl{position:absolute;top:9px;right:10px;font:600 9px var(--ff-mono);letter-spacing:.5px;opacity:.6}
+.ad-dots{display:flex;gap:4px;justify-content:center;margin-top:7px}
+.ad-dots i{width:5px;height:5px;border-radius:3px;background:var(--line);transition:all .2s}
+.ad-dots i.on{width:16px;background:var(--graphite)}
+.no-ads{box-shadow:var(--inset);border-radius:14px;padding:14px;font-size:12px;color:var(--ink3);text-align:center}
+
+/* Kategoriyalar */
+.cats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cat{background:var(--bg);border-radius:12px;box-shadow:var(--raised-s);padding:10px;text-align:left;display:flex;flex-direction:column;gap:6px;min-height:84px}
+.cat .ci{width:30px;height:30px;border-radius:8px;background:var(--bg2);display:flex;align-items:center;justify-content:center;color:var(--ink2)}
+.cat .ci svg{width:18px;height:18px}
+.cat b{font-size:12.5px;font-weight:600;line-height:1.2}
+.cat span{font-size:10.5px;color:var(--ink3)}
+
+/* Mahsulotlar */
+.prods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.prod{background:var(--bg);border-radius:14px;box-shadow:var(--raised-s);overflow:hidden;display:flex;flex-direction:column}
+.prod .pimg{height:96px;background:var(--bg2);display:flex;align-items:center;justify-content:center;position:relative;border-bottom:1px solid var(--line2)}
+.prod .pimg svg{width:52px;height:52px;color:#7d8893}
+.prod .pimg .disc{position:absolute;top:7px;left:7px}
+.prod .pb{padding:9px 10px 10px;display:flex;flex-direction:column;gap:2px;flex:1}
+.prod .pn{font-size:12.5px;font-weight:600;line-height:1.25}
+.prod .ps{font-size:10.5px;color:var(--ink3)}
+.prod .pp{font:700 14px var(--ff);margin-top:4px;font-variant-numeric:tabular-nums}
+.prod .pp s{font-size:11px;font-weight:500;color:var(--ink3);margin-left:4px}
+.prod .pu{font-size:10.5px;color:var(--ink3)}
+.prod .add{margin-top:8px}
+.suppliers{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 4px}
+.suppliers::-webkit-scrollbar{display:none}
+.sup{flex:none;width:150px;background:var(--bg);border-radius:12px;box-shadow:var(--raised-s);padding:10px 11px;text-align:left}
+.sup b{display:block;font-size:12.5px;line-height:1.25}
+.sup span{font-size:10.5px;color:var(--ink3)}
+
+/* Kuzatuv kartasi */
+.track .tmap{height:118px;border-top:1px solid var(--line2);border-bottom:1px solid var(--line2)}
+.track-full{height:300px;border-radius:14px;}
+.tl{list-style:none;padding:4px 14px}
+.tl li{display:grid;grid-template-columns:16px 1fr auto;gap:10px;padding:7px 0;font-size:12.5px;position:relative}
+.tl li::before{content:'';position:absolute;left:5px;top:20px;bottom:-8px;width:1.5px;background:var(--line)}
+.tl li:last-child::before{display:none}
+.tl .d{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--ink3);background:var(--bg);margin-top:3px;position:relative;z-index:1}
+.tl li.done .d{background:var(--ok);border-color:var(--ok)}
+.tl li.cur .d{background:var(--graphite);border-color:var(--graphite)}
+.tl li.todo{color:var(--ink3)}
+
+/* Qabul */
+.rcv{padding:11px 14px;border-bottom:1px solid var(--line2)}
+.rcv:last-child{border-bottom:none}
+.rcv .seg button{height:28px;font-size:11.5px}
+.rcv.diff{background:rgba(183,121,31,.05)}
+.code-box{font:600 28px var(--ff-mono);letter-spacing:8px;text-align:center;padding:10px;border-radius:12px;box-shadow:var(--inset)}
+
+/* Ro'yxatdan o'tish */
+.reg-steps{display:flex;gap:6px;margin-bottom:16px}
+.reg-steps i{flex:1;height:4px;border-radius:2px;background:var(--bg2);box-shadow:var(--inset)}
+.reg-steps i.on{background:var(--graphite);box-shadow:none}
+.pick-map{height:250px;border-radius:14px;cursor:crosshair}
+.pick-map .crosshint{position:absolute;top:8px;left:8px;right:8px;text-align:center;font-size:11px;background:rgba(232,236,239,.92);border-radius:6px;padding:4px}
+
+/* Savat */
+.cart-sup{padding:10px 14px;background:var(--bg2);border-bottom:1px solid var(--line2);display:flex;align-items:center;gap:8px}
+.cart-line{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line2)}
+.cart-line .thumb{width:42px;height:42px;border-radius:9px;background:var(--bg2);display:flex;align-items:center;justify-content:center;flex:none;color:#7d8893}
+.cart-line .thumb svg{width:26px;height:26px}
+</style>
+</head>
+<body>
+<div class="device-stage">
+  <div class="device">
+    <div class="statusbar"><span>9:41</span><span class="r">●●●● ▮</span></div>
+    <div class="tg-head" id="tgHead"><button class="close">Yopish</button><div class="t">LogIN Do'kon<small>mini ilova</small></div><button class="dots">⋯</button></div>
+    <div class="app-body" id="body">
+
+      <!-- R1. Ro'yxatdan o'tish -->
+      <section class="screen" id="s-reg1">
+        <div class="reg-steps"><i class="on"></i><i></i><i></i></div>
+        <div class="h1">Do'koningizni ro'yxatdan o'tkazing</div>
+        <div class="muted" style="font-size:12.5px;margin:4px 0 16px">Shundan so'ng hududingizga yetkazib bera oladigan sotuvchilar katalogi ochiladi.</div>
+        <div class="field"><label>Do'kon nomi</label><input class="input" id="rName" value="Oila market"></div>
+        <div class="field"><label>Egasi (F.I.Sh.)</label><input class="input" id="rOwner" value="Karimov Jasur"></div>
+        <div class="field"><label>Telefon</label><input class="input mono" id="rPhone" value="+998 91 222 33 44"><div class="hint">Telegram akkauntidan olindi</div></div>
+        <div class="field"><label>Do'kon turi</label><select class="input select" id="rType"><option>Oziq-ovqat do'koni</option><option>Minimarket</option><option>Ulgurji savdo</option><option>Xo'jalik mollari</option></select></div>
+        <div class="field"><label>STIR (ixtiyoriy)</label><input class="input mono" id="rInn" placeholder="9 xonali raqam" inputmode="numeric"></div>
+        <button class="btn primary block" onclick="Shop.regNext()">Davom etish</button>
+      </section>
+
+      <!-- R2. Joylashuv -->
+      <section class="screen" id="s-reg2">
+        <div class="reg-steps"><i class="on"></i><i class="on"></i><i></i></div>
+        <div class="back"><button onclick="Shop.go('reg1')" data-i="back"></button><div class="grow h1" style="font-size:18px">Do'kon joylashuvi</div></div>
+        <div class="row" style="gap:8px">
+          <div class="field grow"><label>Viloyat</label><select class="input select" id="rProv" onchange="Shop.fillDistricts()"></select></div>
+          <div class="field grow"><label>Tuman / shahar</label><select class="input select" id="rDist" onchange="Shop.updateSupCount()"></select></div>
+        </div>
+        <div class="map pick-map" id="pickMap" onclick="Shop.pickPoint(event)"></div>
+        <div class="btns" style="margin-top:8px"><button class="btn sm" onclick="Shop.myLocation()"><span data-i="nav" style="display:contents"></span>Joriy joylashuvim</button><span class="muted mono grow" style="font-size:11px;align-self:center;text-align:right" id="coords"></span></div>
+        <div class="field" style="margin-top:10px"><label>Manzil (mo'ljal bilan)</label><input class="input" id="rAddr" value="Navoiy ko'chasi 47, «Bahor» to'yxonasi yonida"></div>
+        <div class="card"><div class="cb row"><span class="ic">${''}</span><div class="grow" style="font-size:12.5px" id="supCount"></div></div></div>
+        <button class="btn primary block" style="margin-top:12px" onclick="Shop.regDone()">Ro'yxatdan o'tishni yakunlash</button>
+      </section>
+
+      <!-- 1. Bosh sahifa -->
+      <section class="screen" id="s-home">
+        <div class="topbar">
+          <div class="avatar" id="avatar">OM</div>
+          <label class="search"><span data-i="search" style="display:contents"></span><input placeholder="Mahsulot, brend yoki sotuvchi" onfocus="Shop.go('catalog');setTimeout(()=>document.getElementById('catSearch').focus(),50)"></label>
+          <button class="bell" onclick="Shop.openNotifs()"><span data-i="bell" style="display:contents"></span><i></i></button>
+        </div>
+        <button class="loc" onclick="Shop.go('reg2')"><span data-i="pin" style="display:contents"></span><span id="locTxt"></span><span class="muted">· o'zgartirish</span></button>
+
+        <div class="sec" style="margin-top:12px"><span class="h2">Maxsus takliflar</span><span class="muted" style="font-size:10.5px" id="adMeta"></span></div>
+        <div class="ads" id="ads"></div>
+        <div class="ad-dots" id="adDots"></div>
+
+        <div id="trackCardWrap"></div>
+
+        <div class="sec"><span class="h2">Kategoriyalar</span><button class="link" onclick="Shop.go('catalog')">Barchasi</button></div>
+        <div class="cats" id="cats"></div>
+
+        <div class="sec"><span class="h2">Hududingizga yetkazadigan sotuvchilar</span></div>
+        <div class="suppliers" id="sups"></div>
+
+        <div class="sec"><span class="h2">Tavsiya etilgan mahsulotlar</span><button class="link" onclick="Shop.go('catalog')">Barchasi</button></div>
+        <div class="prods" id="featured"></div>
+      </section>
+
+      <!-- 2. Katalog -->
+      <section class="screen" id="s-catalog">
+        <div class="h1" style="margin-bottom:10px">Katalog</div>
+        <label class="search" style="margin-bottom:10px"><span data-i="search" style="display:contents"></span><input id="catSearch" placeholder="Qidirish" oninput="Shop.renderCatalog()"></label>
+        <div class="chips" id="catChips"></div>
+        <div class="row" style="margin:10px 0"><select class="input select" id="supFilter" style="height:36px;font-size:12.5px" onchange="Shop.renderCatalog()"></select></div>
+        <div class="muted" style="font-size:11.5px;margin-bottom:8px" id="catMeta"></div>
+        <div class="prods" id="catalog"></div>
+      </section>
+
+      <!-- 3. Takliflar -->
+      <section class="screen" id="s-offers">
+        <div class="h1">Takliflar</div>
+        <div class="muted" style="font-size:12.5px;margin:4px 0 12px">Hududingizga yetkazadigan sotuvchilarning amaldagi shartlari</div>
+        <div id="offers"></div>
+      </section>
+
+      <!-- 4. Savat -->
+      <section class="screen" id="s-cart">
+        <div class="h1">Savat</div>
+        <div class="muted" style="font-size:12.5px;margin:4px 0 12px">Har bir sotuvchiga alohida buyurtma yuboriladi</div>
+        <div id="cart"></div>
+      </section>
+
+      <!-- 5. Buyurtmalar -->
+      <section class="screen" id="s-orders">
+        <div class="h1" style="margin-bottom:12px">Buyurtmalar</div>
+        <div class="card"><ul class="list" id="orders"></ul></div>
+      </section>
+
+      <!-- 6. Kuzatish -->
+      <section class="screen" id="s-track">
+        <div class="back"><button onclick="Shop.go('orders')" data-i="back"></button><div class="grow"><div class="h1" style="font-size:17px">Buyurtma <span class="mono">B-2041</span></div><div class="muted" style="font-size:12px">Navoiy Un Zavodi · 3 pozitsiya</div></div><span class="st" id="trkSt"></span></div>
+        <div class="map track-full" id="trkMap"></div>
+        <div class="card" style="margin-top:10px"><div class="cb">
+          <div class="row"><div class="grow"><div class="muted" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px">Taxminiy yetib kelish</div><div style="font:700 24px var(--ff)" class="tnum" id="trkEta"></div><div class="muted" style="font-size:12px" id="trkSub"></div></div>
+          <div style="text-align:right"><div class="muted" style="font-size:11px">Masofa</div><div class="mono" style="font-weight:600" id="trkKm"></div></div></div>
+          <div class="bar" style="margin-top:10px"><i id="trkBar"></i></div>
+        </div></div>
+        <div class="card"><div class="cb row">
+          <div class="avatar">OS</div><div class="grow"><div style="font-weight:700;font-size:13.5px">Otabek Sobirov</div><div class="muted" style="font-size:12px"><span class="plate">30 C 789 DE</span> · Isuzu NPR, kichik</div></div>
+          <button class="btn icon" onclick="P.toast('Qo\'ng\'iroq: +998 90 555 66 77 (demo)')" title="Qo'ng'iroq" data-i="phone"></button><button class="btn icon" onclick="P.toast('Telegram chat ochiladi (demo)')" title="Yozish" data-i="chat"></button>
+        </div></div>
+        <div class="card"><div class="ch"><span class="h2">Holat tarixi</span></div><ul class="tl" id="trkTl"></ul></div>
+        <button class="btn primary block" style="margin-top:12px" id="btnReceive" onclick="Shop.go('receive')" disabled>Yukni qabul qilish</button>
+        <div class="hint" style="text-align:center" id="rcvHint">Haydovchi yetib kelganda faollashadi</div>
+      </section>
+
+      <!-- 7. Qabul qilish -->
+      <section class="screen" id="s-receive">
+        <div class="back"><button onclick="Shop.go('track')" data-i="back"></button><div class="grow"><div class="h1" style="font-size:17px">Yukni qabul qilish</div><div class="muted" style="font-size:12px">B-2041 · haydovchi: Otabek Sobirov</div></div></div>
+        <div class="card"><div class="cb">
+          <div style="font-size:12.5px;margin-bottom:8px">1. Har bir pozitsiyani sanang. Farq bo'lsa — miqdorni o'zgartiring va sababini tanlang.</div>
+          <button class="btn sm" onclick="P.toast('Qutidagi QR skanerlanadi — pozitsiya avtomatik belgilanadi (demo)')"><span data-i="qr" style="display:contents"></span>Qutini QR orqali tekshirish</button>
+        </div></div>
+        <div class="card" id="rcvList"></div>
+        <div class="card"><div class="cb">
+          <div style="font-size:12.5px;margin-bottom:8px">2. Shikast bo'lsa surat qo'shing (ixtiyoriy)</div>
+          <label class="btn sm"><span data-i="camera" style="display:contents"></span>Surat qo'shish<input type="file" accept="image/*" capture="environment" class="hidden" onchange="P.toast('Surat biriktirildi')"></label>
+        </div></div>
+        <div class="card"><div class="cb">
+          <div style="font-size:12.5px;margin-bottom:8px">3. Qabul tasdiqlangach, ushbu kodni haydovchiga ayting — u «Topshirdim» ni bosadi.</div>
+          <div class="code-box">7316</div>
+        </div></div>
+        <div class="card" style="margin-top:10px"><div class="cb" id="rcvSum"></div></div>
+        <div class="btns" style="margin-top:12px"><button class="btn danger" onclick="Shop.rejectAll()">Butunlay rad etish</button><button class="btn primary" style="flex:2" onclick="Shop.confirmReceive()">Qabulni tasdiqlash</button></div>
+      </section>
+
+      <!-- 8. Qabul dalolatnomasi -->
+      <section class="screen" id="s-done">
+        <div style="text-align:center;padding:20px 0 10px"><div class="ic" style="width:54px;height:54px;border-radius:50%;margin:0 auto;color:var(--ok)" data-i="check"></div>
+        <div class="h1" style="margin-top:10px">Qabul qilindi</div><div class="muted" style="font-size:12.5px" id="doneSub"></div></div>
+        <div class="card" id="actCard"></div>
+        <div class="hint" style="margin-top:8px">Dalolatnoma sotuvchi, dispetcher va haydovchiga yuboriladi. Kamomad bo'yicha qaytarish/qayta yetkazishni sotuvchi hal qiladi.</div>
+        <button class="btn block" style="margin-top:12px" onclick="Shop.go('home')">Bosh sahifaga</button>
+      </section>
+    </div>
+
+    <nav class="bnav" id="bnav">
+      <button data-go="home" class="on"><span data-i="home" style="display:contents"></span>Asosiy</button>
+      <button data-go="catalog"><span data-i="grid" style="display:contents"></span>Katalog</button>
+      <button data-go="offers"><span data-i="tag" style="display:contents"></span>Takliflar</button>
+      <button data-go="cart"><span data-i="cart" style="display:contents"></span>Savat<span class="badge hidden" id="cartBadge">0</span></button>
+      <button data-go="orders"><span data-i="list" style="display:contents"></span>Buyurtmalar</button>
+    </nav>
+    <div class="sheet-bg" id="sheetBg" onclick="Shop.closeSheet()"></div>
+    <div class="sheet" id="sheet"></div>
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <aside class="side-notes">
+    <div class="nav-proto"><a href="index.html">← Barcha prototiplar</a><a href="haydovchi.html">Haydovchi</a><a href="superadmin-reklama.html">Superadmin</a></div>
+    <h3>Do'kon · marketplace prototipi</h3>
+    <p>Mobil (Telegram Mini App). Statik HTML, server yo'q, ma'lumotlar DEMO.</p>
+    <h3>Sinab ko'rish tartibi</h3>
+    <ol>
+      <li><b>Ro'yxatdan o'tish</b> → do'kon ma'lumoti → viloyat/tuman va xaritada nuqta.</li>
+      <li><b>Asosiy</b> — tepada hududiy reklama; faqat shu hududga yetkazadigan sotuvchilar va mahsulotlar ko'rinadi. Hududni o'zgartirib ko'ring (masalan, Buxoro).</li>
+      <li><b>Katalog / Takliflar → Savat</b> — sotuvchi bo'yicha alohida buyurtma, minimal summa tekshiruvi. To'lov tizimda yo'q.</li>
+      <li><b>Kuzatish</b> — haydovchining jonli joylashuvi (simulyatsiya). Yetib kelgach <b>Yukni qabul qilish</b>: miqdor, kamomad/shikast, tasdiq kodi, dalolatnoma.</li>
+    </ol>
+    <h3>Reklama</h3>
+    <p>Banner Superadmin prototipida boshqariladi. U yerda o'zgartirsangiz, shu sahifani yangilaganda ko'rinadi (bitta brauzerda).</p>
+    <div class="demo-box">Demo boshqaruvi:<br>
+      <button class="btn sm" onclick="Shop.demoArrive()">Haydovchi yetib keldi</button>
+      <button class="btn sm" onclick="Shop.reset()">Qayta boshlash</button></div>
+  </aside>
+</div>
+
+<script src="proto.js"></script>
+<script>
+const P = Proto;
+/* Mahsulot rasmlari o'rniga neytral piktogrammalar */
+const GLYPH = {
+  bag:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 14h28l4 8v32a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4V22z"/><path d="M14 22h36M24 34h16M24 41h16"/></svg>',
+  bottle:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"><path d="M27 6h10v8l5 7v35a3 3 0 0 1-3 3H25a3 3 0 0 1-3-3V21l5-7z"/><path d="M22 30h20v14H22z"/></svg>',
+  carton:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 18 26 8h12l6 10v38H20z"/><path d="M20 18h24M26 8l-2 10M30 32h4"/></svg>',
+  box:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 20 32 10l24 10v26L32 56 8 46z"/><path d="m8 20 24 10 24-10M32 30v26"/></svg>',
+  jar:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"><rect x="18" y="8" width="28" height="8" rx="2"/><path d="M16 16h32v38a4 4 0 0 1-4 4H20a4 4 0 0 1-4-4z"/><path d="M16 28h32M16 46h32"/></svg>',
+  bread:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="32" cy="34" rx="24" ry="16"/><path d="M20 28l6 6M30 24l6 6M40 26l6 6"/></svg>',
+};
+const CATS = [
+  {id:'un', n:'Un va don', g:'bag'}, {id:'yog', n:'Yog\'lar', g:'bottle'}, {id:'sut', n:'Sut mahsulotlari', g:'carton'},
+  {id:'shakar', n:'Shakar, tuz', g:'bag'}, {id:'choy', n:'Choy, qahva', g:'box'}, {id:'non', n:'Non, pechene', g:'bread'},
+];
+/* Sotuvchi qaysi hududlarga yetkazadi: viloyat yoki tuman darajasida */
+const SUPPLIERS = [
+  {n:'Navoiy Un Zavodi', zones:[{province:'Navoiy viloyati'}], days:'Har kuni', min:1500000, rating:'4,8'},
+  {n:'Zarafshon Sut', zones:[{province:'Navoiy viloyati',district:'Navoiy shahri'},{province:'Navoiy viloyati',district:'Karmana tumani'}], days:'Har kuni, 08:00 gacha', min:300000, rating:'4,6'},
+  {n:'Kogon Yog\' Kombinati', zones:[{province:'Buxoro viloyati'},{province:'Navoiy viloyati',district:'Navoiy shahri'},{province:'Navoiy viloyati',district:'Qiziltepa tumani'}], days:'Du, Chor, Ju', min:1000000, rating:'4,5'},
+  {n:'Qiziltepa Non', zones:[{province:'Navoiy viloyati',district:'Qiziltepa tumani'},{province:'Navoiy viloyati',district:'Navoiy shahri'}], days:'Har kuni', min:200000, rating:'4,7'},
+  {n:'Samarqand Choy Fabrikasi', zones:[{province:'Samarqand viloyati'},{province:'Navoiy viloyati'}], days:'Sesh, Pay', min:800000, rating:'4,4'},
+  {n:'Buxoro Shakar Savdo', zones:[{province:'Buxoro viloyati'}], days:'Har kuni', min:1200000, rating:'4,3'},
+];
+const PRODUCTS = [
+  {id:1, n:'Un, oliy nav', u:'50 kg qop', p:385000, old:410000, c:'un', s:'Navoiy Un Zavodi', g:'bag'},
+  {id:2, n:'Un, 1-nav', u:'25 kg qop', p:172000, c:'un', s:'Navoiy Un Zavodi', g:'bag'},
+  {id:3, n:'Kepak', u:'30 kg qop', p:68000, c:'un', s:'Navoiy Un Zavodi', g:'bag'},
+  {id:4, n:'Sut 3,2%', u:'1 L × 12', p:118000, c:'sut', s:'Zarafshon Sut', g:'carton'},
+  {id:5, n:'Qatiq', u:'0,5 L × 20', p:96000, old:104000, c:'sut', s:'Zarafshon Sut', g:'jar'},
+  {id:6, n:'Suzma', u:'0,4 kg × 10', p:145000, c:'sut', s:'Zarafshon Sut', g:'jar'},
+  {id:7, n:'Paxta yog\'i', u:'5 L × 4', p:356000, c:'yog', s:'Kogon Yog\' Kombinati', g:'bottle'},
+  {id:8, n:'Kungaboqar yog\'i', u:'1 L × 15', p:262000, old:280000, c:'yog', s:'Kogon Yog\' Kombinati', g:'bottle'},
+  {id:9, n:'Patir non', u:'20 dona', p:80000, c:'non', s:'Qiziltepa Non', g:'bread'},
+  {id:10, n:'Suxari', u:'0,3 kg × 24', p:132000, c:'non', s:'Qiziltepa Non', g:'box'},
+  {id:11, n:'Ko\'k choy №95', u:'100 g × 50', p:210000, c:'choy', s:'Samarqand Choy Fabrikasi', g:'box'},
+  {id:12, n:'Qora choy', u:'200 g × 30', p:246000, old:262000, c:'choy', s:'Samarqand Choy Fabrikasi', g:'box'},
+  {id:13, n:'Shakar', u:'50 kg qop', p:610000, c:'shakar', s:'Buxoro Shakar Savdo', g:'bag'},
+  {id:14, n:'Tuz, yodlangan', u:'1 kg × 20', p:56000, c:'shakar', s:'Buxoro Shakar Savdo', g:'bag'},
+];
+const OFFERS = [
+  {s:'Navoiy Un Zavodi', t:'20 qopdan oshsa — yetkazish bepul', d:'Oliy nav un 50 kg uchun qop narxi 385 000 so\'m (avval 410 000).', till:'31 dekabrgacha'},
+  {s:'Zarafshon Sut', t:'Qatiq 8% arzon', d:'Kuniga 2 blokdan buyurtma qilgan do\'konlarga.', till:'20 dekabrgacha'},
+  {s:'Kogon Yog\' Kombinati', t:'Kungaboqar yog\'i 1 L × 15 — 262 000', d:'Navoiy shahri va Qiziltepa uchun yangi hudud narxi.', till:'25 dekabrgacha'},
+  {s:'Samarqand Choy Fabrikasi', t:'3 blok qora choyga 1 blok ko\'k choy', d:'Faqat Navoiy viloyati do\'konlari uchun.', till:'15 dekabrgacha'},
+  {s:'Buxoro Shakar Savdo', t:'Shakar 50 kg — ulgurji narx', d:'10 qopdan.', till:'31 dekabrgacha'},
+];
+
+const DEF = {registered:false, shop:{name:'Oila market', owner:'Karimov Jasur', province:'Navoiy viloyati', district:'Navoiy shahri', pt:[176,150]}, cart:{}, orders:[], track:0.35, arrived:false, received:null};
+let D; try { D = Object.assign(JSON.parse(JSON.stringify(DEF)), JSON.parse(localStorage.getItem('login-proto-shop')||'{}')); } catch(e){ D = JSON.parse(JSON.stringify(DEF)); }
+const save = () => localStorage.setItem('login-proto-shop', JSON.stringify(D));
+const supServes = (s, shop) => s.zones.some(z => z.province === shop.province && (!z.district || z.district === shop.district));
+const availSup = () => SUPPLIERS.filter(s => supServes(s, D.shop));
+const availProd = () => { const ok = new Set(availSup().map(s=>s.n)); return PRODUCTS.filter(p => ok.has(p.s)); };
+const ROUTE = [[40,260],[80,200],[120,130],[176,150]];
+const RECEIVE_ITEMS = [
+  {n:'Un, oliy nav 50 kg', exp:8, u:'qop', code:'PK-1042-03'},
+  {n:'Shakar 25 kg', exp:6, u:'qop', code:'PK-1042-04'},
+  {n:'Makaron 400 g', exp:40, u:'dona', code:'PK-1042-05'},
+];
+
+const Shop = {
+  catFilter:'all', cur:'home',
+  go(id){
+    if (!D.registered && !['reg1','reg2'].includes(id)) id = 'reg1';
+    document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === 's-'+id));
+    const tabs = {home:'home',catalog:'catalog',offers:'offers',cart:'cart',orders:'orders',track:'orders',receive:'orders',done:'orders'};
+    document.querySelectorAll('#bnav button').forEach(b => b.classList.toggle('on', b.dataset.go === tabs[id]));
+    document.getElementById('bnav').classList.toggle('hidden', id.startsWith('reg'));
+    this.cur = id; this.render(); document.getElementById('body').scrollTop = 0;
+  },
+  reset(){ localStorage.removeItem('login-proto-shop'); location.reload(); },
+
+  /* ── Ro'yxatdan o'tish ── */
+  regNext(){ D.shop.name = document.getElementById('rName').value.trim() || 'Do\'kon'; D.shop.owner = document.getElementById('rOwner').value.trim(); save(); this.go('reg2'); },
+  fillProv(){ const s = document.getElementById('rProv'); s.innerHTML = Object.keys(P.REGIONS).map(p=>`<option ${p===D.shop.province?'selected':''}>${p}</option>`).join(''); this.fillDistricts(true); },
+  fillDistricts(keep){ const p = document.getElementById('rProv').value, d = document.getElementById('rDist');
+    d.innerHTML = P.REGIONS[p].map(x=>`<option ${keep&&x===D.shop.district?'selected':''}>${x}</option>`).join(''); this.updateSupCount(); },
+  pickPoint(e){ const svg = document.querySelector('#pickMap svg'); const r = svg.getBoundingClientRect(); const vb = svg.viewBox.baseVal;
+    const sc = Math.max(r.width/vb.width, r.height/vb.height); const ox = (r.width - vb.width*sc)/2, oy = (r.height - vb.height*sc)/2;
+    D.shop.pt = [Math.round((e.clientX - r.left - ox)/sc), Math.round((e.clientY - r.top - oy)/sc)]; this.renderPick(); },
+  myLocation(){ D.shop.pt = [176,150]; this.renderPick(); P.toast('Joylashuv Telegram orqali olindi (demo)'); },
+  renderPick(){
+    document.getElementById('pickMap').innerHTML = P.mapSVG({h:250, seed:3, shop:D.shop.pt}) + '<span class="crosshint">Xaritada do\'koningiz joyini bosing</span><span class="map-label">YANDEX MAPS O\'RNI · DEMO</span>';
+    const lat = (40.0844 + (125 - D.shop.pt[1]) * 0.00012).toFixed(5), lng = (65.3792 + (D.shop.pt[0] - 180) * 0.00015).toFixed(5);
+    document.getElementById('coords').textContent = `${lat}, ${lng}`;
+  },
+  updateSupCount(){
+    const tmp = {province:document.getElementById('rProv').value, district:document.getElementById('rDist').value};
+    const n = SUPPLIERS.filter(s=>supServes(s,tmp)).length;
+    const ads = P.adsForShop(tmp).length;
+    document.getElementById('supCount').innerHTML = `<b>${tmp.district}</b> hududiga <b>${n} ta sotuvchi</b> yetkazib beradi${ads?` · ${ads} ta faol reklama`:''}`;
+  },
+  regDone(){
+    D.shop.province = document.getElementById('rProv').value; D.shop.district = document.getElementById('rDist').value;
+    const first = !D.registered; D.registered = true; this.cart = D.cart;
+    if (first && !D.orders.length) D.orders = [
+      {id:'B-2041', s:'Navoiy Un Zavodi', sum:4148000, items:3, st:'yo\'lda', date:'Bugun 08:10', live:true},
+      {id:'B-2033', s:'Zarafshon Sut', sum:642000, items:4, st:'qabul qilingan', date:'5 dek'},
+      {id:'B-2019', s:'Kogon Yog\' Kombinati', sum:1424000, items:1, st:'qisman qabul', date:'2 dek'},
+    ];
+    save(); P.toast(first ? 'Do\'kon ro\'yxatdan o\'tdi' : 'Hudud yangilandi'); this.go('home');
+  },
+
+  /* ── Savat ── */
+  add(id, n=1){ D.cart[id] = (D.cart[id]||0) + n; if (D.cart[id] <= 0) delete D.cart[id]; save(); this.renderBadge();
+    if (n>0 && this.cur!=='cart') P.toast(`${PRODUCTS.find(p=>p.id===id).n} savatga qo'shildi`); if (this.cur==='cart') this.renderCart(); else this.render(); },
+  setQty(id, v){ v = Math.max(0, parseInt(v)||0); if (v) D.cart[id]=v; else delete D.cart[id]; save(); this.renderCart(); this.renderBadge(); },
+  placeOrder(sup){
+    const lines = Object.entries(D.cart).map(([id,q])=>({p:PRODUCTS.find(x=>x.id==id),q})).filter(l=>l.p.s===sup);
+    const sum = lines.reduce((a,l)=>a+l.p.p*l.q,0);
+    const no = 'B-' + (2042 + D.orders.length);
+    D.orders.unshift({id:no, s:sup, sum, items:lines.length, st:'yangi', date:'Hozir'});
+    lines.forEach(l=>delete D.cart[l.p.id]); save();
+    P.toast(`${no} buyurtma ${sup} ga yuborildi`); this.renderCart(); this.renderBadge();
+  },
+
+  /* ── Kuzatish / qabul ── */
+  demoArrive(){ if (!D.registered) return P.toast('Avval ro\'yxatdan o\'ting'); D.track = 1; D.arrived = true; save(); this.go('track'); P.toast('Haydovchi yetib keldi'); },
+  tick(){
+    if (!D.registered || D.arrived || D.received) return;
+    D.track = Math.min(1, D.track + 0.012);
+    if (D.track >= 1){ D.arrived = true; P.toast('Haydovchi do\'koningiz oldida'); }
+    save(); if (this.cur==='home') this.renderTrackCard(); if (this.cur==='track') this.renderTrack();
+  },
+  posOnRoute(t){
+    const seg = ROUTE.length - 1, f = t*seg, i = Math.min(seg-1, Math.floor(f)), k = f - i;
+    return [ROUTE[i][0] + (ROUTE[i+1][0]-ROUTE[i][0])*k, ROUTE[i][1] + (ROUTE[i+1][1]-ROUTE[i][1])*k];
+  },
+  etaMin(){ return Math.max(0, Math.round((1-D.track)*28)); },
+  rcv:null,
+  initReceive(){ if (!this.rcv) this.rcv = RECEIVE_ITEMS.map(i=>({...i, got:i.exp, cond:'ok'})); },
+  setRcv(i, k, v){ this.rcv[i][k] = k==='got' ? Math.max(0, Math.min(999, parseInt(v)||0)) : v; this.renderReceive(); },
+  confirmReceive(){
+    const diff = this.rcv.filter(r=>r.got!==r.exp || r.cond!=='ok');
+    D.received = {at:P.now(), lines:this.rcv.map(r=>({...r})), partial:diff.length>0};
+    const o = D.orders.find(o=>o.id==='B-2041'); if (o){ o.st = diff.length?'qisman qabul':'qabul qilingan'; o.live=false; }
+    save(); this.go('done');
+  },
+  rejectAll(){
+    this.openSheet(`<div class="h2" style="margin-bottom:8px">Buyurtmani butunlay rad etish</div>
+      <div class="field"><label>Sabab</label><select class="input select"><option>Mahsulot buyurtmaga mos emas</option><option>Hammasi shikastlangan</option><option>Kechikib keldi</option><option>Boshqa</option></select></div>
+      <div class="field"><label>Izoh</label><textarea class="input"></textarea></div>
+      <button class="btn block danger" onclick="Shop.closeSheet();P.toast('Rad etish dalolatnomasi yuborildi (demo)')">Rad etishni tasdiqlash</button>`);
+  },
+  openNotifs(){
+    this.openSheet(`<div class="h2" style="margin-bottom:8px">Bildirishnomalar</div><ul class="list" style="margin:0 -14px">
+      <li><span class="ic">${P.icon('truck')}</span><div class="grow"><div style="font-weight:600;font-size:13px">B-2041 yo'lda</div><div class="muted" style="font-size:11.5px">Haydovchi Otabek S. · sizdan oldin 1 ta do'kon</div></div><span class="muted" style="font-size:11px">08:42</span></li>
+      <li><span class="ic">${P.icon('tag')}</span><div class="grow"><div style="font-weight:600;font-size:13px">Navoiy Un Zavodi: yangi narx</div><div class="muted" style="font-size:11.5px">Oliy nav un 385 000 so'm</div></div><span class="muted" style="font-size:11px">kecha</span></li>
+      <li><span class="ic">${P.icon('check')}</span><div class="grow"><div style="font-weight:600;font-size:13px">B-2033 qabul qilindi</div><div class="muted" style="font-size:11.5px">Dalolatnoma yuborildi</div></div><span class="muted" style="font-size:11px">5 dek</span></li></ul>`);
+  },
+  openSheet(html){ const s = document.getElementById('sheet'); s.innerHTML = '<div class="grab"></div>' + html; s.classList.add('on'); document.getElementById('sheetBg').classList.add('on'); },
+  closeSheet(){ document.getElementById('sheet').classList.remove('on'); document.getElementById('sheetBg').classList.remove('on'); },
+
+  /* ── Chizish ── */
+  render(){
+    this.renderBadge();
+    const c = this.cur;
+    if (c==='reg1'){ document.getElementById('rName').value = D.shop.name; }
+    if (c==='reg2'){ this.fillProv(); this.renderPick(); }
+    if (c==='home') this.renderHome();
+    if (c==='catalog') this.renderCatalog();
+    if (c==='offers') this.renderOffers();
+    if (c==='cart') this.renderCart();
+    if (c==='orders') this.renderOrders();
+    if (c==='track') this.renderTrack();
+    if (c==='receive'){ this.initReceive(); this.renderReceive(); }
+    if (c==='done') this.renderDone();
+  },
+  renderBadge(){ const n = Object.keys(D.cart).length; const b = document.getElementById('cartBadge'); b.textContent = n; b.classList.toggle('hidden', !n); },
+  prodCard(p){
+    const q = D.cart[p.id]||0;
+    return `<div class="prod"><div class="pimg">${GLYPH[p.g]}${p.old?`<span class="tag dark disc">−${Math.round((1-p.p/p.old)*100)}%</span>`:''}</div>
+      <div class="pb"><div class="pn">${P.esc(p.n)}</div><div class="pu">${P.esc(p.u)}</div><div class="ps">${P.esc(p.s)}</div>
+      <div class="pp">${P.fmt(p.p)}${p.old?`<s>${P.fmt(p.old)}</s>`:''}</div>
+      <div class="add">${q?`<div class="qty" style="width:100%;justify-content:space-between"><button onclick="Shop.add(${p.id},-1)">−</button><input value="${q}" readonly><button onclick="Shop.add(${p.id},1)">+</button></div>`:`<button class="btn sm" style="width:100%" onclick="Shop.add(${p.id},1)">${P.icon('plus')}Savatga</button>`}</div></div></div>`;
+  },
+  renderHome(){
+    const sh = D.shop;
+    document.getElementById('avatar').textContent = sh.name.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    document.getElementById('locTxt').innerHTML = `<b>${P.esc(sh.name)}</b> · ${P.esc(sh.district)}`;
+    const ads = P.adsForShop(sh);
+    document.getElementById('adMeta').textContent = ads.length ? `reklama · ${sh.district}` : '';
+    document.getElementById('ads').innerHTML = ads.length ? ads.map(a=>{ const [bg,fg] = P.TONES[a.tone]||P.TONES.graphite;
+      return `<div class="ad" style="background:${bg};color:${fg}"><span class="lbl">REKLAMA</span><div class="grow"><div class="adv">${P.esc(a.advertiser)}</div><div class="ttl">${P.esc(a.title)}</div><div class="txt">${P.esc(a.text)}</div><button class="cta" onclick="Shop.openSupplier('${P.esc(a.supplier).replace(/&#39;/g,"\\'")}')">${P.esc(a.cta||'Ko\'rish')}</button></div>${a.img?`<div class="adimg"><img src="${a.img}" alt=""></div>`:''}</div>`; }).join('')
+      : `<div class="no-ads" style="width:100%">Hududingiz uchun hozircha reklama yo'q</div>`;
+    document.getElementById('adDots').innerHTML = ads.length>1 ? ads.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('') : '';
+    const adsEl = document.getElementById('ads');
+    adsEl.onscroll = () => { const i = Math.round(adsEl.scrollLeft / adsEl.clientWidth); document.querySelectorAll('#adDots i').forEach((d,j)=>d.classList.toggle('on', i===j)); };
+    this.renderTrackCard();
+    const prods = availProd();
+    document.getElementById('cats').innerHTML = CATS.map(c=>{ const n = prods.filter(p=>p.c===c.id).length;
+      return `<button class="cat" onclick="Shop.catFilter='${c.id}';Shop.go('catalog')" ${n?'':'style="opacity:.5"'}><span class="ci">${GLYPH[c.g]}</span><b>${c.n}</b><span>${n} mahsulot</span></button>`; }).join('');
+    document.getElementById('sups').innerHTML = availSup().map(s=>`<button class="sup" onclick="Shop.openSupplier('${s.n.replace(/'/g,"\\'")}')"><b>${P.esc(s.n)}</b><span>${s.days}</span><br><span>min. ${P.fmt(s.min)} so'm · ★ ${s.rating}</span></button>`).join('') || '<div class="no-ads" style="width:100%">Bu hududga hali sotuvchi yo\'q</div>';
+    document.getElementById('featured').innerHTML = prods.filter(p=>p.old).concat(prods.filter(p=>!p.old)).slice(0,4).map(p=>this.prodCard(p)).join('');
+  },
+  renderTrackCard(){
+    const w = document.getElementById('trackCardWrap');
+    if (!D.orders.some(o=>o.live)){ w.innerHTML=''; return; }
+    const pos = this.posOnRoute(D.track);
+    w.innerHTML = `<div class="sec"><span class="h2">Yetkazish</span></div><div class="card track" onclick="Shop.go('track')" style="cursor:pointer">
+      <div class="cb row" style="padding-bottom:10px"><div class="grow"><div style="font-weight:700">${D.arrived?'Haydovchi yetib keldi':'Yo\'lda · B-2041'}</div><div class="muted" style="font-size:12px">${D.arrived?'Yukni qabul qilishni boshlang':`Navoiy Un Zavodi · taxminan ${this.etaMin()} daqiqa`}</div></div><span class="st ${D.arrived?'warn':'ok'}">${D.arrived?'qabul kutilmoqda':this.etaMin()+' daq'}</span></div>
+      <div class="map tmap">${P.mapSVG({h:118, seed:9, route:ROUTE.map(([x,y])=>[x,y*0.42+8]), dashed:true, shop:[D.shop.pt?176:176,150*0.42+8+2], me:[pos[0],pos[1]*0.42+8]})}<span class="map-label">JONLI · DEMO</span></div>
+      <div class="cb row" style="padding-top:10px"><span class="plate">30 C 789 DE</span><span class="grow muted" style="font-size:12px">Otabek Sobirov</span><div class="bar" style="width:90px"><i style="width:${D.track*100}%"></i></div></div></div>`;
+  },
+  openSupplier(n){ this.catFilter='all'; this.go('catalog'); const sel = document.getElementById('supFilter'); sel.value = n; this.renderCatalog(); },
+  renderCatalog(){
+    const prods = availProd();
+    document.getElementById('catChips').innerHTML = [{id:'all',n:'Barchasi'},...CATS].map(c=>`<button class="chip ${this.catFilter===c.id?'on':''}" onclick="Shop.catFilter='${c.id}';Shop.renderCatalog()">${c.n}</button>`).join('');
+    const sel = document.getElementById('supFilter'), cur = sel.value;
+    sel.innerHTML = `<option value="">Barcha sotuvchilar (${availSup().length})</option>` + availSup().map(s=>`<option ${s.n===cur?'selected':''}>${P.esc(s.n)}</option>`).join('');
+    const q = document.getElementById('catSearch').value.trim().toLowerCase();
+    const list = prods.filter(p => (this.catFilter==='all'||p.c===this.catFilter) && (!sel.value||p.s===sel.value) && (!q || (p.n+' '+p.s).toLowerCase().includes(q)));
+    document.getElementById('catMeta').textContent = `${list.length} ta mahsulot · faqat ${D.shop.district} hududiga yetkazadigan sotuvchilar`;
+    document.getElementById('catalog').innerHTML = list.map(p=>this.prodCard(p)).join('') || '<div class="no-ads" style="grid-column:span 2">Hech narsa topilmadi</div>';
+  },
+  renderOffers(){
+    const ok = new Set(availSup().map(s=>s.n));
+    const list = OFFERS.filter(o=>ok.has(o.s));
+    document.getElementById('offers').innerHTML = list.map(o=>`<div class="card"><div class="cb">
+      <div class="row"><span class="ic">${P.icon('tag')}</span><div class="grow"><div class="muted" style="font-size:11px;font-weight:600">${P.esc(o.s)}</div><div style="font-weight:700;font-size:14px;line-height:1.25">${P.esc(o.t)}</div></div></div>
+      <div class="ink2" style="font-size:12.5px;margin:8px 0">${P.esc(o.d)}</div>
+      <div class="row"><span class="st idle">${o.till}</span><span class="grow"></span><button class="btn sm" onclick="Shop.openSupplier('${o.s.replace(/'/g,"\\'")}')">Mahsulotlar</button></div></div></div>`).join('') || '<div class="no-ads">Hududingiz uchun taklif yo\'q</div>';
+  },
+  renderCart(){
+    const lines = Object.entries(D.cart).map(([id,q])=>({p:PRODUCTS.find(x=>x.id==id),q})).filter(l=>l.p);
+    const el = document.getElementById('cart');
+    if (!lines.length){ el.innerHTML = `<div class="no-ads" style="padding:28px">Savat bo'sh<br><button class="btn sm" style="margin-top:10px" onclick="Shop.go('catalog')">Katalogga o'tish</button></div>`; return; }
+    const bySup = {}; lines.forEach(l => (bySup[l.p.s] = bySup[l.p.s] || []).push(l));
+    el.innerHTML = Object.entries(bySup).map(([s, ls])=>{
+      const sup = SUPPLIERS.find(x=>x.n===s), sum = ls.reduce((a,l)=>a+l.p.p*l.q,0), short = sup.min - sum;
+      return `<div class="card"><div class="cart-sup"><span class="grow" style="font-weight:700;font-size:13px">${P.esc(s)}</span><span class="muted" style="font-size:11px">${sup.days}</span></div>
+        ${ls.map(l=>`<div class="cart-line"><span class="thumb">${GLYPH[l.p.g]}</span><div class="grow"><div style="font-weight:600;font-size:13px">${P.esc(l.p.n)}</div><div class="muted" style="font-size:11.5px">${P.esc(l.p.u)} · ${P.fmt(l.p.p)}</div></div>
+          <div class="qty"><button onclick="Shop.setQty(${l.p.id},${l.q-1})">−</button><input value="${l.q}" inputmode="numeric" onchange="Shop.setQty(${l.p.id},this.value)"><button onclick="Shop.setQty(${l.p.id},${l.q+1})">+</button></div></div>`).join('')}
+        <div class="cb">
+          <div class="row"><span class="grow muted" style="font-size:12px">Jami</span><b class="tnum">${P.som(sum)}</b></div>
+          ${short>0?`<div class="st warn" style="margin-top:6px">Minimal buyurtma ${P.som(sup.min)} — yana ${P.som(short)}</div>`:''}
+          <div class="field" style="margin:10px 0 8px"><label>Yetkazish sanasi</label><div class="chips"><button class="chip on">Ertaga</button><button class="chip">9 dek</button><button class="chip">10 dek</button></div></div>
+          <div class="hint" style="margin-bottom:10px">To'lov tizim orqali amalga oshirilmaydi — sotuvchi bilan kelishuv bo'yicha.</div>
+          <button class="btn primary block" ${short>0?'disabled':''} onclick="Shop.placeOrder('${s.replace(/'/g,"\\'")}')">Buyurtma berish</button>
+        </div></div>`; }).join('');
+  },
+  renderOrders(){
+    const cls = s => ({'yo\'lda':'ok','yangi':'warn','qabul qilingan':'ok','qisman qabul':'bad'}[s]||'idle');
+    document.getElementById('orders').innerHTML = D.orders.map(o=>`<li ${o.id==='B-2041'?'onclick="Shop.go(\'track\')" style="cursor:pointer"':''}><span class="ic">${P.icon(o.live?'truck':'box')}</span>
+      <div class="grow"><div style="font-weight:600;font-size:13px"><span class="mono">${o.id}</span> · ${P.esc(o.s)}</div><div class="muted" style="font-size:11.5px">${o.date} · ${o.items} pozitsiya · ${P.som(o.sum)}</div></div>
+      <span class="st ${cls(o.st)}">${o.st}</span></li>`).join('') || '<li class="muted">Buyurtmalar yo\'q</li>';
+  },
+  renderTrack(){
+    const pos = this.posOnRoute(D.track), done = !!D.received;
+    document.getElementById('trkMap').innerHTML = P.mapSVG({h:300, seed:9, route:ROUTE, dashed:true, doneRoute:ROUTE.slice(0, Math.floor(D.track*(ROUTE.length-1))+1).concat([pos]), shop:[176,152], me:pos,
+      stops:[{x:40,y:260,label:'H',kind:'hub',state:'done'},{x:120,y:110,label:'1',state:D.track>0.6?'done':''}]}) + '<span class="map-label">JONLI JOYLASHUV · DEMO</span>';
+    const st = document.getElementById('trkSt');
+    st.className = 'st ' + (done?'ok':D.arrived?'warn':'ok'); st.textContent = done?'qabul qilindi':D.arrived?'yetib keldi':'yo\'lda';
+    document.getElementById('trkEta').textContent = done ? D.received.at : D.arrived ? 'Yetib keldi' : `${this.etaMin()} daqiqa`;
+    document.getElementById('trkSub').textContent = done ? 'qabul qilingan vaqt' : D.arrived ? 'do\'koningiz oldida' : (D.track<0.6 ? 'sizdan oldin 1 ta do\'kon' : 'keyingi to\'xtash — sizning do\'koningiz');
+    document.getElementById('trkKm').textContent = (Math.max(0,(1-D.track)*6.4)).toFixed(1)+' km';
+    document.getElementById('trkBar').style.width = D.track*100+'%';
+    const tl = [['Buyurtma qabul qilindi','Navoiy Un Zavodi','08:10','done'],['Hubda yuklandi','Karmana cross-dock · QR tekshirildi','08:31','done'],['Yo\'lda','sizdan oldin 1 ta do\'kon','08:42',D.arrived?'done':'cur'],['Yetib keldi','',D.arrived?'09:30':'',done?'done':D.arrived?'cur':'todo'],['Qabul qilindi','',done?D.received.at:'',done?'done':'todo']];
+    document.getElementById('trkTl').innerHTML = tl.map(t=>`<li class="${t[3]}"><span class="d"></span><div><div style="font-weight:600">${t[0]}</div>${t[1]?`<div class="muted" style="font-size:11.5px">${t[1]}</div>`:''}</div><span class="mono muted" style="font-size:11px">${t[2]}</span></li>`).join('');
+    const b = document.getElementById('btnReceive'); b.disabled = !D.arrived || done;
+    document.getElementById('rcvHint').textContent = done ? 'Qabul yakunlangan' : D.arrived ? 'Haydovchi kutmoqda' : 'Haydovchi yetib kelganda faollashadi';
+  },
+  renderReceive(){
+    document.getElementById('rcvList').innerHTML = `<div class="ch"><span class="h2">Pozitsiyalar</span><span class="muted" style="font-size:11.5px">kutilgan → qabul</span></div>` + this.rcv.map((r,i)=>`
+      <div class="rcv ${r.got!==r.exp||r.cond!=='ok'?'diff':''}">
+        <div class="row"><div class="grow"><div style="font-weight:600;font-size:13px">${r.n}</div><div class="muted" style="font-size:11.5px"><span class="mono">${r.code}</span> · kutilgan ${r.exp} ${r.u}</div></div>
+          <div class="qty"><button onclick="Shop.setRcv(${i},'got',${r.got-1})">−</button><input value="${r.got}" inputmode="numeric" onchange="Shop.setRcv(${i},'got',this.value)"><button onclick="Shop.setRcv(${i},'got',${r.got+1})">+</button></div></div>
+        <div class="seg" style="margin-top:8px">${[['ok','Joyida'],['short','Kam keldi'],['damaged','Shikastlangan']].map(([k,l])=>`<button class="${r.cond===k?'on':''}" onclick="Shop.setRcv(${i},'cond','${k}')">${l}</button>`).join('')}</div>
+        ${r.got!==r.exp?`<div class="st ${r.got<r.exp?'bad':'warn'}" style="margin-top:7px">${r.got<r.exp?`${r.exp-r.got} ${r.u} kam`:`${r.got-r.exp} ${r.u} ortiqcha`}</div>`:''}
+      </div>`).join('');
+    const diff = this.rcv.filter(r=>r.got!==r.exp||r.cond!=='ok').length;
+    document.getElementById('rcvSum').innerHTML = `<div class="row"><span class="grow" style="font-size:12.5px">Mos: <b>${this.rcv.length-diff}</b> · Farq: <b style="color:${diff?'var(--bad)':'inherit'}">${diff}</b></span><span class="st ${diff?'warn':'ok'}">${diff?'qisman qabul':'to\'liq qabul'}</span></div>`;
+  },
+  renderDone(){
+    const r = D.received; if (!r) return;
+    document.getElementById('doneSub').textContent = `B-2041 · ${r.at} · ${r.partial?'qisman (farq bilan)':'to\'liq'}`;
+    const lbl = {ok:'joyida',short:'kam keldi',damaged:'shikastlangan'};
+    document.getElementById('actCard').innerHTML = `<div class="ch"><span class="h2">Qabul dalolatnomasi</span><span class="mono muted" style="font-size:11px">AKT-2041</span></div><ul class="list">${r.lines.map(l=>`<li><div class="grow"><div style="font-weight:600;font-size:13px">${l.n}</div><div class="muted" style="font-size:11.5px">kutilgan ${l.exp} · qabul ${l.got} ${l.u}</div></div><span class="st ${l.got===l.exp&&l.cond==='ok'?'ok':'bad'}">${l.got===l.exp&&l.cond==='ok'?'mos':lbl[l.cond]==='joyida'?'miqdor farqi':lbl[l.cond]}</span></li>`).join('')}</ul>`;
+  },
+};
+window.Shop = Shop;
+
+document.querySelectorAll('#bnav button').forEach(b => b.onclick = () => Shop.go(b.dataset.go));
+P.hydrateIcons();
+document.querySelector('#s-reg2 .card .ic').innerHTML = P.icon('store');
+Shop.go(new URLSearchParams(location.search).get('s') || 'home');
+setInterval(() => Shop.tick(), 1000);
+</script>
+</body>
+</html>

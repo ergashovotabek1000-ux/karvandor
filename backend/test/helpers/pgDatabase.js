@@ -1,6 +1,7 @@
 /**
  * Haqiqiy Postgres'da test bazasi yaratadi: bootstrap + migratsiyalar + demo seed.
- * TEST_DATABASE_URL berilmasa, DB testlari o'tkazib yuboriladi.
+ * TEST_DATABASE_URL berilsa — o'sha Postgres'da vaqtinchalik baza yaratiladi.
+ * Berilmasa — o'rnatilgan PGlite (vaqtinchalik papkada), hech narsa o'rnatish shart emas.
  * Masalan: TEST_DATABASE_URL=postgres://postgres@localhost:5432/postgres npm test
  */
 const fs = require('fs');
@@ -11,7 +12,14 @@ const { pgRpc } = require('../../src/modules/distribution/pgRpc');
 
 async function createTestDatabase() {
   const adminUrl = process.env.TEST_DATABASE_URL;
-  if (!adminUrl) return null;
+  if (!adminUrl) {
+    const os = require('os');
+    const { openDatabase, migrate } = require('../../src/db/localDb');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'karvandor-test-'));
+    const pool = await openDatabase({ url: '', dataDir: dir });
+    await migrate(pool, { demo: true, log: () => {} });
+    return { pool, cleanup: async () => { await pool.end(); fs.rmSync(dir, { recursive: true, force: true }); } };
+  }
   const admin = new Pool({ connectionString: adminUrl, max: 1 });
   const name = `karvandor_test_${process.pid}_${Date.now()}`;
   await admin.query(`CREATE DATABASE ${name}`);

@@ -419,6 +419,7 @@ select.finput{cursor:pointer}
 .confirm-title{font-size:12px;font-weight:800;color:var(--warn);margin-bottom:8px}
 </style>
 <link rel="stylesheet" href="distribution.css">
+<link rel="stylesheet" href="marketplace.css">
 </head>
 <body>
 
@@ -951,6 +952,10 @@ select.finput{cursor:pointer}
     <div class="page fadein" id="p-dispatcher-distribution"><div id="sd-dispatcher-distribution"></div></div>
     <div class="page fadein" id="p-logcompany-sdtasks"><div id="sd-logcompany-sdtasks"></div></div>
     <div class="page fadein" id="p-driver-sdtasks"><div id="sd-driver-sdtasks"></div></div>
+    <!-- ════ MARKETPLACE va HUDUDIY REKLAMA (marketplace.js, backend API bilan) ════ -->
+    <div class="page fadein" id="p-director-marketplace"><div id="mp-director-marketplace"></div></div>
+    <div class="page fadein" id="p-dispatcher-marketplace"><div id="mp-dispatcher-marketplace"></div></div>
+    <div class="page fadein" id="p-superadmin-ads"><div id="mp-superadmin-ads"></div></div>
 
   </div><!-- /main -->
 </div><!-- /shell -->
@@ -1025,6 +1030,7 @@ const NAV = {
         {id:'avtopark',lbl:'Avtopark',ic:'truck',badge:15},
         {id:'analytics',lbl:'Tahlil',ic:'chart'},
         {id:'distribution',lbl:'Smart Distribution',ic:'package'},
+        {id:'marketplace',lbl:'Marketplace',ic:'tag'},
       ]},
       {lbl:'Boshqaruv',items:[
         {id:'docs',lbl:'Hujjatlar',ic:'shield',badge:3,bwarn:true},
@@ -1041,6 +1047,7 @@ const NAV = {
         {id:'orders',lbl:'Buyurtmalar',ic:'list',badge:5},
         {id:'map',lbl:'Xarita',ic:'map'},
         {id:'distribution',lbl:'Smart Distribution',ic:'package'},
+        {id:'marketplace',lbl:'Marketplace',ic:'tag'},
       ]},
       {lbl:"Qo'shimcha",items:[
         {id:'freight',lbl:'Yuk birjasi',ic:'package'},
@@ -1088,6 +1095,7 @@ const NAV = {
         {id:'roles',lbl:'Rollar & Ruxsatlar',ic:'shield'},
       ]},
       {lbl:'Biznes',items:[
+        {id:'ads',lbl:'Hududiy reklama',ic:'chart'},
         {id:'tariffs',lbl:'Tariflar',ic:'tag'},
       ]},
     ]
@@ -1203,6 +1211,7 @@ function showPage(){
   const t=document.getElementById('p-'+page);
   if(t){t.classList.remove('fadein');void t.offsetWidth;t.classList.add('active','fadein');}
   if(window.SD) SD.onPage(page);
+  if(window.MP) MP.onPage(page);
 }
 
 // ═══════════════════════════════
@@ -1589,6 +1598,8 @@ document.addEventListener('DOMContentLoaded',()=>{
   renderContent();
 })();
 </script>
+<script src="/config.js"></script>
 <script src="distribution.js"></script>
+<script src="marketplace.js"></script>
 </body>
 </html>

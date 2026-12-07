@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LogIN — prototiplar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="proto.css">
+<style>
+.wrap{max-width:920px;margin:0 auto;padding:40px 24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:20px}
+a.card{display:block;text-decoration:none;color:inherit;padding:16px}
+a.card:hover{background:var(--hover)}
+a.card .ic{margin-bottom:12px}
+a.card b{font-size:15px}
+a.card p{font-size:12.5px;color:var(--ink2);margin-top:4px}
+.note{margin-top:22px;font-size:12.5px;color:var(--ink2);box-shadow:var(--inset);border-radius:12px;padding:12px 14px}
+.note li{margin:3px 0 3px 18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="row"><div class="grow"><div class="muted" style="font-size:12px">LogIN · statik prototiplar</div><div class="h1" style="font-size:24px">Haydovchi, do'kon va reklama boshqaruvi</div></div><span class="demo-tag">DEMO</span></div>
+  <div class="grid">
+    <a class="card" href="haydovchi.html"><span class="ic" data-i="truck"></span><b>Haydovchi Mini App</b><p>Transport suratlari, reys holatlari, yuk olish ro'yxati, QR skaner, do'konlarga ketma-ket yetkazish xaritasi.</p></a>
+    <a class="card" href="dokon.html"><span class="ic" data-i="store"></span><b>Do'kon · marketplace</b><p>Ro'yxatdan o'tish va joylashuv, hududiy katalog va takliflar, savat, haydovchini jonli kuzatish, yukni qabul qilish.</p></a>
+    <a class="card" href="superadmin-reklama.html"><span class="ic" data-i="megaphone"></span><b>Superadmin · hududiy reklama</b><p>Ishlab chiqaruvchilar bannerlari, hudud tanlash, do'kon ilovasida oldindan ko'rish.</p></a>
+  </div>
+  <div class="note"><b>Eslatma</b><ul>
+    <li>Server va ma'lumotlar bazasi ulanmagan. Barcha ma'lumot DEMO, brauzer xotirasida saqlanadi.</li>
+    <li>Xarita o'rnida chizilgan placeholder. MVP'da Yandex Maps (bepul tarif) qo'yiladi.</li>
+    <li>QR skaner simulyatsiya: Telegram ichida <span class="mono">showScanQrPopup</span> ishlatiladi.</li>
+    <li>Referenslardan faqat joylashuv olingan; ranglar — LogIN tizimi (neytral fon, grafit, holat uchun yashil/sariq/qizil).</li>
+  </ul></div>
+</div>
+<script src="proto.js"></script><script>Proto.hydrateIcons();</script>
+</body>
+</html>

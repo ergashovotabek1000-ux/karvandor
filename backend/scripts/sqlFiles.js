@@ -1,12 +1,10 @@
-/** Lokal Postgres uchun SQL fayllar tartibi: Supabase shim -> migratsiyalar -> demo seed */
+/** SQL fayllar tartibi: Supabase shim -> migratsiyalar -> demo seed'lar */
 const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '../../supabase');
-const SQL_FILES = [
-  'tests/bootstrap.sql',
-  ...fs.readdirSync(path.join(ROOT, 'migrations')).filter((f) => f.endsWith('.sql')).sort().map((f) => `migrations/${f}`),
-  'seed/smart_distribution_demo.sql',
-];
+const MIGRATIONS = fs.readdirSync(path.join(ROOT, 'migrations')).filter((f) => f.endsWith('.sql')).sort().map((f) => `migrations/${f}`);
+const SEEDS = ['seed/smart_distribution_demo.sql', 'seed/marketplace_demo.sql'];
+const SQL_FILES = ['tests/bootstrap.sql', ...MIGRATIONS, ...SEEDS];
 
-module.exports = { ROOT, SQL_FILES };
+module.exports = { ROOT, MIGRATIONS, SEEDS, SQL_FILES };

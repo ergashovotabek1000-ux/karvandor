@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Karvandor — Do'kon</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/shared/ui.css">
+<style>
+.topbar{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.avatar{width:40px;height:40px;border-radius:50%;background:var(--bg);box-shadow:var(--raised-s);display:flex;align-items:center;justify-content:center;font:800 13px var(--ff);color:var(--accent);flex:none}
+.search{flex:1;display:flex;align-items:center;gap:8px;height:42px;border-radius:12px;background:var(--bg);box-shadow:var(--inset);padding:0 12px;color:var(--ink3)}
+.search svg{width:17px;height:17px;flex:none}
+.search input{border:none;background:none;outline:none;flex:1;font-size:13px;color:var(--ink);min-width:0}
+.loc{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink2);margin-bottom:2px;background:none;border:none;padding:0}
+.loc svg{width:14px;height:14px}
+.ads{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;padding:0 16px 4px}
+.ads::-webkit-scrollbar{display:none}
+.ad{flex:none;width:calc(100% - 28px);scroll-snap-align:center;border-radius:20px;box-shadow:var(--raised-s);margin:4px 0 8px;min-height:128px;padding:14px 15px;display:flex;gap:12px;position:relative;overflow:hidden}
+.ad .adv{font-size:10.5px;font-weight:700;opacity:.75;text-transform:uppercase;letter-spacing:.5px}
+.ad .ttl{font-size:17px;font-weight:800;letter-spacing:-.3px;line-height:1.2;margin:4px 0}
+.ad .txt{font-size:12px;opacity:.85;line-height:1.35}
+.ad .cta{margin-top:10px;height:28px;padding:0 11px;border-radius:8px;font-size:11.5px;font-weight:700;border:1px solid currentColor;background:transparent;color:inherit}
+.ad .adimg{width:96px;flex:none;border-radius:12px;overflow:hidden;align-self:stretch}
+.ad .adimg img{width:100%;height:100%;object-fit:cover}
+.ad .lbl{position:absolute;top:9px;right:12px;font:600 9px var(--ff-mono);letter-spacing:.5px;opacity:.6}
+.cats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cat{background:var(--bg);border-radius:14px;box-shadow:var(--raised-s);padding:10px;text-align:left;display:flex;flex-direction:column;gap:6px;min-height:84px;border:none}
+.cat .ci{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--accent);background:var(--bg);box-shadow:var(--inset)}
+.cat .ci svg{width:18px;height:18px}
+.cat b{font-size:12.5px;font-weight:700;line-height:1.2}
+.cat span{font-size:10.5px;color:var(--ink3)}
+.prods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.prod{background:var(--bg);border-radius:16px;box-shadow:var(--raised-s);overflow:hidden;display:flex;flex-direction:column}
+.prod .pimg{height:92px;display:flex;align-items:center;justify-content:center;position:relative;margin:8px 8px 0;border-radius:12px;background:var(--bg);box-shadow:var(--inset)}
+.prod .pimg svg{width:48px;height:48px;color:var(--ink3)}
+.prod .pimg .disc{position:absolute;top:7px;left:7px}
+.prod .pb{padding:9px 10px 10px;display:flex;flex-direction:column;gap:2px;flex:1}
+.prod .pn{font-size:12.5px;font-weight:700;line-height:1.25}
+.prod .ps{font-size:10.5px;color:var(--ink3)}
+.prod .pp{font:800 14px var(--ff);margin-top:4px;font-variant-numeric:tabular-nums;color:var(--primary)}
+.prod .pp s{font-size:11px;font-weight:500;color:var(--ink3);margin-left:4px}
+.prod .add{margin-top:8px}
+.suppliers{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:4px 16px 8px}
+.suppliers::-webkit-scrollbar{display:none}
+.sup{flex:none;width:156px;background:var(--bg);border-radius:14px;box-shadow:var(--raised-s);padding:10px 12px;text-align:left;border:none}
+.sup b{display:block;font-size:12.5px;line-height:1.25}
+.sup span{font-size:10.5px;color:var(--ink3)}
+.track .tmap{height:120px}
+.track .cb > svg{width:18px;height:18px;flex:none;color:var(--ink3)}
+.track-full{height:280px;border-radius:18px;box-shadow:var(--inset-d)}
+.tl{list-style:none;padding:4px 14px}
+.tl li{display:grid;grid-template-columns:16px 1fr auto;gap:10px;padding:7px 0;font-size:12.5px;position:relative}
+.tl li::before{content:'';position:absolute;left:5px;top:20px;bottom:-8px;width:1.5px;background:var(--line)}
+.tl li:last-child::before{display:none}
+.tl .d{width:12px;height:12px;border-radius:50%;box-shadow:var(--inset);background:var(--bg);margin-top:3px;position:relative;z-index:1}
+.tl li.done .d{background:var(--accent);box-shadow:none}
+.rcv{padding:11px 14px;border-bottom:1px solid var(--line2)}
+.rcv:last-child{border-bottom:none}
+.rcv .seg button{height:28px;font-size:11.5px}
+.code-box{font:700 30px var(--ff-mono);letter-spacing:10px;text-align:center;padding:12px;border-radius:14px;box-shadow:var(--inset);color:var(--primary)}
+.reg-steps{display:flex;gap:6px;margin-bottom:16px}
+.reg-steps i{flex:1;height:5px;border-radius:3px;background:var(--bg);box-shadow:var(--inset)}
+.reg-steps i.on{background:var(--accent);box-shadow:none}
+.pick-map{height:240px;border-radius:16px;cursor:crosshair;box-shadow:var(--inset-d)}
+.cart-sup{padding:10px 14px;border-bottom:1px solid var(--line2);display:flex;align-items:center;gap:8px}
+.cart-line{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line2)}
+</style>
+</head>
+<body>
+<div class="device-stage">
+  <div class="device">
+    <div class="tg-head"><div class="t">Karvandor Do'kon<small>mini ilova</small></div><button class="dots" onclick="Api.logout()" title="Chiqish">⎋</button></div>
+    <div class="app-body" id="body">
+
+      <!-- Ro'yxatdan o'tish 1 -->
+      <section class="screen" id="s-reg1">
+        <div class="reg-steps"><i class="on"></i><i></i></div>
+        <div class="h1">Do'koningizni ro'yxatdan o'tkazing</div>
+        <div class="muted" style="font-size:12.5px;margin:4px 0 16px">Shundan so'ng hududingizga yetkazib bera oladigan sotuvchilar katalogi ochiladi.</div>
+        <div class="field"><label>Do'kon nomi</label><input class="input" id="rName" maxlength="120"></div>
+        <div class="field"><label>Egasi (F.I.Sh.)</label><input class="input" id="rOwner" maxlength="120"></div>
+        <div class="field"><label>Telefon</label><input class="input mono" id="rPhone" inputmode="tel" placeholder="+998 __ ___ __ __" maxlength="30"></div>
+        <div class="field"><label>Do'kon turi</label><select class="input select" id="rType"><option>Oziq-ovqat do'koni</option><option>Minimarket</option><option>Ulgurji savdo</option><option>Xo'jalik mollari</option></select></div>
+        <div class="field"><label>STIR (ixtiyoriy)</label><input class="input mono" id="rInn" placeholder="9 xonali raqam" inputmode="numeric" maxlength="9"></div>
+        <button class="btn primary block" onclick="Shop.regNext()">Davom etish</button>
+      </section>
+
+      <!-- Ro'yxatdan o'tish 2: joylashuv (profilni tahrirlashda ham) -->
+      <section class="screen" id="s-reg2">
+        <div class="reg-steps" id="regSteps2"><i class="on"></i><i class="on"></i></div>
+        <div class="back"><button onclick="Shop.regBack()" data-i="back"></button><div class="grow h1" style="font-size:18px">Do'kon joylashuvi</div></div>
+        <div class="row" style="gap:8px">
+          <div class="field grow"><label>Viloyat</label><select class="input select" id="rProv" onchange="Shop.fillDistricts()"></select></div>
+          <div class="field grow"><label>Tuman / shahar</label><select class="input select" id="rDist" onchange="Shop.renderPick(true)"></select></div>
+        </div>
+        <div class="map pick-map" id="pickMap"></div>
+        <div class="btns" style="margin-top:8px"><button class="btn sm" onclick="Shop.myLocation()"><span data-i="nav" style="display:contents"></span>Joriy joylashuvim</button><span class="muted mono grow" style="font-size:11px;align-self:center;text-align:right" id="coords"></span></div>
+        <div class="field" style="margin-top:10px"><label>Manzil (mo'ljal bilan)</label><input class="input" id="rAddr" maxlength="300"></div>
+        <button class="btn primary block" style="margin-top:6px" id="regDoneBtn" onclick="Shop.regDone()">Ro'yxatdan o'tishni yakunlash</button>
+      </section>
+
+      <!-- Asosiy -->
+      <section class="screen" id="s-home">
+        <div class="topbar">
+          <div class="avatar" id="avatar"></div>
+          <label class="search"><span data-i="search" style="display:contents"></span><input placeholder="Mahsulot yoki sotuvchi" onfocus="Shop.go('catalog');setTimeout(()=>document.getElementById('catSearch').focus(),50)"></label>
+        </div>
+        <button class="loc" onclick="Shop.editLocation()"><span data-i="pin" style="display:contents"></span><span id="locTxt"></span><span class="muted">· o'zgartirish</span></button>
+        <div class="sec" style="margin-top:12px"><span class="h2">Maxsus takliflar</span><span class="muted" style="font-size:10.5px">reklama · hududingiz uchun</span></div>
+        <div class="ads" id="ads"></div>
+        <div id="trackCards"></div>
+        <div class="sec"><span class="h2">Kategoriyalar</span><button class="link" onclick="Shop.go('catalog')">Barchasi</button></div>
+        <div class="cats" id="cats"></div>
+        <div class="sec"><span class="h2">Hududingizga yetkazadigan sotuvchilar</span></div>
+        <div class="suppliers" id="sups"></div>
+        <div class="sec"><span class="h2">Chegirmadagi mahsulotlar</span><button class="link" onclick="Shop.go('catalog')">Barchasi</button></div>
+        <div class="prods" id="featured"></div>
+      </section>
+
+      <!-- Katalog -->
+      <section class="screen" id="s-catalog">
+        <div class="h1" style="margin-bottom:10px">Katalog</div>
+        <label class="search" style="margin-bottom:10px"><span data-i="search" style="display:contents"></span><input id="catSearch" placeholder="Qidirish" oninput="Shop.renderCatalog()"></label>
+        <div class="chips" id="catChips"></div>
+        <div style="margin:10px 0"><select class="input select" id="supFilter" style="height:38px;font-size:12.5px" onchange="Shop.renderCatalog()"></select></div>
+        <div class="muted" style="font-size:11.5px;margin-bottom:8px" id="catMeta"></div>
+        <div class="prods" id="catalog"></div>
+      </section>
+
+      <!-- Takliflar -->
+      <section class="screen" id="s-offers">
+        <div class="h1">Takliflar</div>
+        <div class="muted" style="font-size:12.5px;margin:4px 0 12px">Hududingizga yetkazadigan sotuvchilarning amaldagi shartlari</div>
+        <div id="offers"></div>
+      </section>
+
+      <!-- Savat -->
+      <section class="screen" id="s-cart">
+        <div class="h1">Savat</div>
+        <div class="muted" style="font-size:12.5px;margin:4px 0 12px">Har bir sotuvchiga alohida buyurtma yuboriladi. To'lov yetkazilganda, tizimdan tashqarida.</div>
+        <div id="cart"></div>
+      </section>
+
+      <!-- Buyurtmalar -->
+      <section class="screen" id="s-orders">
+        <div class="h1" style="margin-bottom:12px">Buyurtmalar</div>
+        <div class="card"><ul class="list" id="orders"></ul></div>
+      </section>
+
+      <!-- Buyurtma: kuzatish va qabul -->
+      <section class="screen" id="s-order">
+        <div id="orderView"></div>
+      </section>
+    </div>
+
+    <nav class="bnav" id="bnav">
+      <button data-go="home" class="on"><span data-i="home" style="display:contents"></span>Asosiy</button>
+      <button data-go="catalog"><span data-i="grid" style="display:contents"></span>Katalog</button>
+      <button data-go="offers"><span data-i="tag" style="display:contents"></span>Takliflar</button>
+      <button data-go="cart"><span data-i="cart" style="display:contents"></span>Savat<span class="badge hidden" id="cartBadge">0</span></button>
+      <button data-go="orders"><span data-i="list" style="display:contents"></span>Buyurtmalar</button>
+    </nav>
+    <div class="sheet-bg" id="sheetBg" onclick="UI.sheet.close()"></div>
+    <div class="sheet" id="sheet"></div>
+    <div class="toast" id="toast"></div>
+    <div class="login" id="login"></div>
+  </div>
+</div>
+
+<script src="/config.js"></script>
+<script src="/shared/ui.js"></script>
+<script src="/shared/api.js"></script>
+<script>
+const P = UI;
+const GLYPH = {
+  bag:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 14h28l4 8v32a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4V22z"/><path d="M14 22h36M24 34h16M24 41h16"/></svg>',
+  bottle:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"><path d="M27 6h10v8l5 7v35a3 3 0 0 1-3 3H25a3 3 0 0 1-3-3V21l5-7z"/><path d="M22 30h20v14H22z"/></svg>',
+  carton:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 18 26 8h12l6 10v38H20z"/><path d="M20 18h24M26 8l-2 10M30 32h4"/></svg>',
+  box:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 20 32 10l24 10v26L32 56 8 46z"/><path d="m8 20 24 10 24-10M32 30v26"/></svg>',
+  bread:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="32" cy="34" rx="24" ry="16"/><path d="M20 28l6 6M30 24l6 6M40 26l6 6"/></svg>',
+};
+const CATS = [
+  {id:'un', n:'Un va don', g:'bag'}, {id:'yog', n:"Yog'lar", g:'bottle'}, {id:'sut', n:'Sut mahsulotlari', g:'carton'},
+  {id:'shakar', n:'Shakar, tuz', g:'bag'}, {id:'choy', n:'Choy, qahva', g:'box'}, {id:'non', n:'Non, pechene', g:'bread'},
+];
+const CAT_G = Object.fromEntries(CATS.map(c => [c.id, c.g]));
+// Sxematik xaritada nuqta tanlash uchun taxminiy markazlar (Yandex Maps kaliti bo'lmaganda)
+const CENTERS = {'Navoiy shahri':[40.1,65.37],'Zarafshon shahri':[41.57,64.2],'Karmana tumani':[40.14,65.36],'Qiziltepa tumani':[40.03,64.85],
+  'Xatirchi tumani':[40.0,65.97],'Navbahor tumani':[40.18,65.25],'Nurota tumani':[40.56,65.69],'Konimex tumani':[40.28,65.15],
+  'Uchquduq tumani':[42.16,63.55],'Tomdi tumani':[41.73,64.6],'Buxoro shahri':[39.77,64.42],'Kogon shahri':[39.72,64.55],
+  "G'ijduvon tumani":[40.1,64.68],'Vobkent tumani':[40.03,64.52],'Samarqand shahri':[39.65,66.96],"Kattaqo'rg'on shahri":[39.9,66.26],
+  'Urgut tumani':[39.4,67.24],"Pastdarg'om tumani":[39.62,66.67]};
+const ST = {new:['Yangi','idle'], accepted:['Qabul qilindi','warn'], out_for_delivery:["Yo'lda",'warn'], arrived:['Yetib keldi','ok'],
+  received:['Qabul qilindi','ok'], partial:['Qisman qabul','warn'], rejected:['Rad etildi','bad'], cancelled:['Bekor qilindi','bad']};
+const STEPS = [['new','Buyurtma yuborildi'],['accepted','Sotuvchi qabul qildi'],['out_for_delivery',"Yo'lga chiqdi"],['arrived','Haydovchi yetib keldi'],['received','Qabul qilindi']];
+
+const Shop = {
+  cur:'home', D:null, regions:null, reg:{}, regMode:'register', initData:null,
+  catFilter:'all', cart:{}, orders:[], order:null, rcv:null, timer:null,
+
+  async start(){
+    try { this.cart = JSON.parse(localStorage.getItem('karvandor-shop-cart') || '{}'); } catch { this.cart = {}; }
+    P.hydrateIcons();
+    document.querySelectorAll('#bnav button').forEach(b => b.onclick = () => this.go(b.dataset.go));
+    const r = await Api.login({ app:'shop', botType:'shop', allowRegister:true, title:"Do'kon sifatida kirish", demoUsers:[
+      {tg:900000021, name:'Oila market (Nodir)', sub:"Navoiy shahri · B-000001 yo'lda, haydovchi Jasur", icon:'store'},
+      {tg:900000022, name:'Qiziltepa savdo (Gulchehra)', sub:'Qiziltepa tumani · boshqa sotuvchilar va reklama', icon:'store'},
+      {tg: 910000000 + Math.floor(Math.random() * 89999999), name:"Yangi do'kon ro'yxatdan o'tkazish", sub:'DEMO: yangi Telegram akkaunt sifatida', icon:'plus', register:true},
+    ]});
+    if (r.notRegistered) { this.initData = r.initData; this.regMode = 'register'; return this.go('reg1'); }
+    if (Api.user.role !== 'shop_owner') { P.toast("Bu ilova faqat do'kon egalari uchun"); setTimeout(Api.logout, 1500); return; }
+    await this.load();
+    this.go('home');
+    this.timer = setInterval(() => this.poll(), 15000);
+  },
+  async load(){
+    try { this.D = await Api.get('/api/v1/marketplace/shop/home'); }
+    catch (e) { P.toast(e.message); return; }
+    // Savatda hududda endi yo'q mahsulot qolmasin
+    for (const id of Object.keys(this.cart)) if (!this.prod(id)) delete this.cart[id];
+    this.saveCart();
+  },
+  async poll(){
+    if (this.cur === 'order' && this.order) return this.openOrder(this.order.id, true);
+    if (this.cur === 'home') { await this.load(); this.renderTrackCards(); }
+  },
+  go(id){
+    document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === 's-'+id));
+    document.querySelectorAll('#bnav button').forEach(b => b.classList.toggle('on', b.dataset.go === id));
+    document.getElementById('bnav').classList.toggle('hidden', id.startsWith('reg'));
+    this.cur = id; document.getElementById('body').scrollTop = 0;
+    ({home:()=>this.renderHome(), catalog:()=>this.renderCatalog(), offers:()=>this.renderOffers(), cart:()=>this.renderCart(),
+      orders:()=>this.loadOrders(), reg2:()=>this.renderReg2()})[id]?.();
+  },
+  prod(id){ return this.D?.products.find(p => p.id === id); },
+  sup(id){ return this.D?.suppliers.find(s => s.id === id); },
+  saveCart(){ localStorage.setItem('karvandor-shop-cart', JSON.stringify(this.cart));
+    const n = Object.values(this.cart).reduce((a, b) => a + b, 0), b = document.getElementById('cartBadge');
+    b.textContent = n; b.classList.toggle('hidden', !n); },
+
+  /* ── Ro'yxatdan o'tish ── */
+  regNext(){
+    const v = id => document.getElementById(id).value.trim();
+    if (!v('rName')) return P.toast("Do'kon nomini kiriting");
+    if (v('rInn') && !/^\d{9}$/.test(v('rInn'))) return P.toast("STIR 9 xonali raqam bo'lishi kerak");
+    Object.assign(this.reg, {name:v('rName'), owner_name:v('rOwner'), phone:v('rPhone'), shop_type:v('rType'), inn:v('rInn')});
+    this.go('reg2');
+  },
+  regBack(){ this.go(this.regMode === 'register' ? 'reg1' : 'home'); },
+  editLocation(){ this.regMode = 'edit'; const s = this.D.shop;
+    Object.assign(this.reg, {province:s.province, district:s.district, lat:s.lat, lng:s.lng, address:s.address}); this.go('reg2'); },
+  async renderReg2(){
+    document.getElementById('regSteps2').classList.toggle('hidden', this.regMode !== 'register');
+    document.getElementById('regDoneBtn').textContent = this.regMode === 'register' ? "Ro'yxatdan o'tishni yakunlash" : 'Saqlash';
+    if (!this.regions) { try { this.regions = await Api.get('/api/v1/marketplace/regions'); } catch (e) { return P.toast(e.message); } }
+    const prov = document.getElementById('rProv');
+    prov.innerHTML = Object.keys(this.regions).map(p => `<option>${P.esc(p)}</option>`).join('');
+    if (this.reg.province) prov.value = this.reg.province;
+    document.getElementById('rAddr').value = this.reg.address || '';
+    this.fillDistricts(true);
+  },
+  fillDistricts(keep){
+    const p = document.getElementById('rProv').value, d = document.getElementById('rDist');
+    d.innerHTML = (this.regions[p] || []).map(x => `<option>${P.esc(x)}</option>`).join('');
+    if (keep && this.reg.district) d.value = this.reg.district;
+    this.renderPick(!keep);
+  },
+  renderPick(reset){
+    const dist = document.getElementById('rDist').value;
+    if (reset || this.reg.lat == null) { const c = CENTERS[dist]; if (c && reset) { this.reg.lat = null; this.reg.lng = null; } }
+    const c = CENTERS[dist] || [40.1, 65.37];
+    const el = document.getElementById('pickMap');
+    const pt = this.reg.lat != null ? {lat:this.reg.lat, lng:this.reg.lng} : null;
+    // Sxemada markaz atrofida ±0.03° oyna; bosilgan joy koordinataga aylantiriladi
+    const frame = [{lat:c[0]-0.03, lng:c[1]-0.04, kind:'stop', label:''}, {lat:c[0]+0.03, lng:c[1]+0.04, kind:'stop', label:''}];
+    P.loadYmaps().then(ym => {
+      if (ym) return P.renderMap(el, pt ? [{...pt, kind:'shop'}] : [{lat:c[0], lng:c[1], kind:'stop', label:''}], {onPick:(la, lo) => { this.reg.lat = +la.toFixed(6); this.reg.lng = +lo.toFixed(6); this.renderPick(); }});
+      el.innerHTML = P.geoMap(pt ? [...frame, {...pt, kind:'shop'}] : frame, {h:240}).replace(/<g><circle[^]*?<\/g>/g, '') +
+        `<span class="map-label">SXEMA · do'kon joyini bosing</span>`;
+      el.onclick = (e) => {
+        const svg = el.querySelector('svg'), r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+        const sc = Math.max(r.width / vb.width, r.height / vb.height), ox = (r.width - vb.width * sc) / 2, oy = (r.height - vb.height * sc) / 2;
+        const x = (e.clientX - r.left - ox) / sc, y = (e.clientY - r.top - oy) / sc;
+        // geoMap proyeksiyasining teskarisi (frame nuqtalari bilan bir xil masshtab)
+        const span = Math.max(0.06, 0.08 * 0.77), k = Math.min((360 - 68) / (span / 0.77), (240 - 68) / span);
+        this.reg.lng = +(c[1] + (x - 180) / (k * 0.77)).toFixed(6);
+        this.reg.lat = +(c[0] - (y - 120) / k).toFixed(6);
+        this.renderPick();
+      };
+    });
+    document.getElementById('coords').textContent = pt ? `${(+pt.lat).toFixed(5)}, ${(+pt.lng).toFixed(5)}` : 'nuqta tanlanmagan';
+  },
+  myLocation(){
+    const ok = (la, lo) => { this.reg.lat = +la.toFixed(6); this.reg.lng = +lo.toFixed(6); this.renderPick(); P.toast('Joylashuv olindi'); };
+    const lm = Api.tg && Api.tg.LocationManager;
+    if (lm && Api.tg.isVersionAtLeast('8.0')) {
+      return lm.init(() => lm.getLocation(loc => loc ? ok(loc.latitude, loc.longitude) : P.toast('Joylashuvga ruxsat berilmadi')));
+    }
+    if (!navigator.geolocation || !window.isSecureContext) return P.toast("Joylashuv faqat HTTPS/Telegram ichida ishlaydi. Xaritada bosib tanlang.");
+    navigator.geolocation.getCurrentPosition(p => ok(p.coords.latitude, p.coords.longitude), () => P.toast('Joylashuvga ruxsat berilmadi'));
+  },
+  async regDone(){
+    const data = {...this.reg, province:document.getElementById('rProv').value, district:document.getElementById('rDist').value,
+                  address:document.getElementById('rAddr').value.trim()};
+    try {
+      if (this.regMode === 'register') {
+        const r = await Api.post('/api/v1/marketplace/register', {initData:this.initData, shop:data});
+        Api.setToken(r.token, r.user);
+        P.toast("Do'kon ro'yxatdan o'tdi");
+        this.timer = this.timer || setInterval(() => this.poll(), 15000);
+      } else {
+        await Api.put('/api/v1/marketplace/shop/profile', data);
+        P.toast('Saqlandi');
+      }
+      await this.load(); this.go('home');
+    } catch (e) { P.toast(e.message); }
+  },
+
+  /* ── Asosiy ── */
+  renderHome(){
+    if (!this.D) return;
+    const s = this.D.shop;
+    document.getElementById('avatar').textContent = s.name.replace(/[^\p{L} ]/gu, '').split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+    document.getElementById('locTxt').textContent = `${s.district}, ${s.province.replace(' viloyati', '')}`;
+    const ads = this.D.ads;
+    document.getElementById('ads').innerHTML = ads.length ? ads.map(a => { const [bg, fg] = P.TONES[a.tone] || P.TONES.primary;
+      return `<div class="ad" style="background:${bg};color:${fg}"><span class="lbl">REKLAMA</span><div class="grow">
+        <div class="adv">${P.esc(a.advertiser)}</div><div class="ttl">${P.esc(a.title)}</div><div class="txt">${P.esc(a.body || '')}</div>
+        ${a.cta ? `<button class="cta" onclick="Shop.adClick('${a.id}','${a.link_company_id || ''}')">${P.esc(a.cta)}</button>` : ''}</div>
+        ${a.image_data ? `<div class="adimg"><img src="${a.image_data}" alt=""></div>` : ''}</div>`; }).join('')
+      : `<div class="empty" style="flex:1">Hududingiz uchun hozircha reklama yo'q</div>`;
+    this.renderTrackCards();
+    document.getElementById('cats').innerHTML = CATS.map(c => { const n = this.D.products.filter(p => p.category === c.id).length;
+      return `<button class="cat" onclick="Shop.catFilter='${c.id}';Shop.go('catalog')"><span class="ci">${GLYPH[c.g]}</span><b>${c.n}</b><span>${n} ta mahsulot</span></button>`; }).join('');
+    document.getElementById('sups').innerHTML = this.D.suppliers.map(x => `<button class="sup" onclick="Shop.openSupplier('${x.id}')"><b>${P.esc(x.name)}</b>
+      <span>${P.esc(x.delivery_days)} · min ${P.fmt(x.min_order_sum)}</span><br><span>★ ${x.rating ?? '—'}</span></button>`).join('')
+      || `<div class="empty" style="flex:1">Hududingizga hozircha sotuvchi yetkazmaydi</div>`;
+    const feat = this.D.products.filter(p => p.old_price).concat(this.D.products.filter(p => !p.old_price)).slice(0, 4);
+    document.getElementById('featured').innerHTML = feat.map(p => this.prodCard(p)).join('');
+  },
+  renderTrackCards(){
+    const el = document.getElementById('trackCards'); if (!el || !this.D) return;
+    el.innerHTML = this.D.active_orders.map(o => `<div class="sec"><span class="h2">Yetkazilmoqda</span></div>
+      <div class="card track" onclick="Shop.openOrder('${o.id}')" style="cursor:pointer">
+        <div class="ch"><span class="h2">${P.esc(o.order_no)} · ${P.esc(o.supplier.name)}</span><span class="st ${ST[o.status][1]}">${ST[o.status][0]}</span></div>
+        <div class="map tmap" id="tm-${o.id}"></div>
+        <div class="cb row"><div class="grow" style="font-size:12.5px">${o.driver ? `<b>${P.esc(o.driver.name)}</b> · <span class="plate">${P.esc(o.vehicle?.plate_number || '')}</span>` : ''}
+          <div class="muted" style="font-size:11.5px">${this.distText(o)}</div></div>${P.icon('chev')}</div></div>`).join('');
+    for (const o of this.D.active_orders) P.renderMap(document.getElementById(`tm-${o.id}`), this.trackPoints(o), {h:120});
+  },
+  trackPoints(o){
+    const pts = [];
+    if (o.shop.lat != null) pts.push({lat:o.shop.lat, lng:o.shop.lng, kind:'shop', title:o.shop.name});
+    if (o.position) pts.push({lat:o.position.lat, lng:o.position.lng, kind:'me', title:o.driver?.name});
+    return pts;
+  },
+  distText(o){
+    if (!o.position) return 'Haydovchi joylashuvi hali kelmagan';
+    const km = o.shop.lat != null ? P.km(o.position, {lat:+o.shop.lat, lng:+o.shop.lng}) : null;
+    return `${km != null ? `${km.toFixed(1)} km qoldi · ` : ''}joylashuv ${P.ago(o.position.recorded_at)}`;
+  },
+  async adClick(id, sup){
+    Api.post(`/api/v1/marketplace/shop/ads/${id}/click`).catch(() => {});
+    if (sup && this.sup(sup)) this.openSupplier(sup); else this.go('offers');
+  },
+  openSupplier(id){ this.catFilter = 'all'; this.go('catalog'); document.getElementById('supFilter').value = id; this.renderCatalog(); },
+
+  /* ── Katalog ── */
+  prodCard(p){
+    const q = this.cart[p.id] || 0;
+    return `<div class="prod"><div class="pimg">${GLYPH[CAT_G[p.category]] || GLYPH.box}${p.old_price ? `<span class="tag disc" style="color:var(--bad)">−${Math.round((1 - p.price / p.old_price) * 100)}%</span>` : ''}</div>
+      <div class="pb"><div class="pn">${P.esc(p.name)}</div><div class="ps">${P.esc(p.pack)} · ${P.esc(p.supplier)}</div>
+      <div class="pp">${P.fmt(p.price)}${p.old_price ? `<s>${P.fmt(p.old_price)}</s>` : ''}</div>
+      <div class="add">${q ? `<div class="qty"><button onclick="Shop.setQty('${p.id}',${q - 1})">−</button><input value="${q}" inputmode="numeric" onchange="Shop.setQty('${p.id}',this.value)"><button onclick="Shop.setQty('${p.id}',${q + 1})">+</button></div>`
+        : `<button class="btn sm" style="width:100%" onclick="Shop.setQty('${p.id}',1)">${P.icon('plus')}Savatga</button>`}</div></div></div>`;
+  },
+  setQty(id, q){
+    q = Math.max(0, Math.min(10000, parseInt(q, 10) || 0));
+    if (q) this.cart[id] = q; else delete this.cart[id];
+    this.saveCart();
+    ({home:()=>this.renderHome(), catalog:()=>this.renderCatalog(), cart:()=>this.renderCart()})[this.cur]?.();
+  },
+  renderCatalog(){
+    if (!this.D) return;
+    document.getElementById('catChips').innerHTML = [{id:'all', n:'Barchasi'}, ...CATS].map(c => `<button class="chip ${this.catFilter === c.id ? 'on' : ''}" onclick="Shop.catFilter='${c.id}';Shop.renderCatalog()">${c.n}</button>`).join('');
+    const sf = document.getElementById('supFilter'), keep = sf.value;
+    sf.innerHTML = `<option value="">Barcha sotuvchilar (${this.D.suppliers.length})</option>` + this.D.suppliers.map(s => `<option value="${s.id}">${P.esc(s.name)}</option>`).join('');
+    sf.value = keep;
+    const q = document.getElementById('catSearch').value.trim().toLowerCase();
+    const list = this.D.products.filter(p => (this.catFilter === 'all' || p.category === this.catFilter) && (!sf.value || p.supplier_id === sf.value)
+      && (!q || (p.name + ' ' + p.supplier).toLowerCase().includes(q)));
+    document.getElementById('catMeta').textContent = `${list.length} ta mahsulot · faqat hududingizga yetkazadigan sotuvchilar`;
+    document.getElementById('catalog').innerHTML = list.map(p => this.prodCard(p)).join('') || `<div class="empty" style="grid-column:1/-1">Topilmadi</div>`;
+  },
+  renderOffers(){
+    if (!this.D) return;
+    document.getElementById('offers').innerHTML = this.D.offers.map(f => `<div class="card"><div class="cb">
+      <div class="muted" style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px">${P.esc(f.supplier)}</div>
+      <div class="h2" style="margin:3px 0">${P.esc(f.title)}</div><div style="font-size:12.5px" class="ink2">${P.esc(f.details || '')}</div>
+      <div class="row" style="margin-top:10px"><span class="tag">${f.valid_until ? `${P.esc(f.valid_until)} gacha` : 'muddatsiz'}</span><span class="grow"></span>
+      <button class="btn sm" onclick="Shop.openSupplier('${f.supplier_id}')">Mahsulotlar</button></div></div></div>`).join('')
+      || `<div class="empty">Hozircha taklif yo'q</div>`;
+  },
+
+  /* ── Savat va buyurtma ── */
+  renderCart(){
+    const el = document.getElementById('cart');
+    const ids = Object.keys(this.cart).filter(id => this.prod(id));
+    if (!ids.length) { el.innerHTML = `<div class="empty">Savat bo'sh. Katalogdan mahsulot qo'shing.</div>`; return; }
+    const bySup = {};
+    for (const id of ids) { const p = this.prod(id); (bySup[p.supplier_id] = bySup[p.supplier_id] || []).push(p); }
+    const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+    el.innerHTML = Object.entries(bySup).map(([sid, ps]) => { const s = this.sup(sid), sum = ps.reduce((a, p) => a + p.price * this.cart[p.id], 0), low = sum < s.min_order_sum;
+      return `<div class="card" style="margin-bottom:14px"><div class="cart-sup"><span class="h2 grow" style="font-size:13.5px">${P.esc(s.name)}</span><span class="muted" style="font-size:11px">${P.esc(s.delivery_days)}</span></div>
+        ${ps.map(p => `<div class="cart-line"><div class="grow"><div style="font-weight:700;font-size:13px">${P.esc(p.name)}</div><div class="muted" style="font-size:11.5px">${P.esc(p.pack)} · ${P.fmt(p.price)}</div></div>
+          <div class="qty"><button onclick="Shop.setQty('${p.id}',${this.cart[p.id] - 1})">−</button><input value="${this.cart[p.id]}" inputmode="numeric" onchange="Shop.setQty('${p.id}',this.value)"><button onclick="Shop.setQty('${p.id}',${this.cart[p.id] + 1})">+</button></div></div>`).join('')}
+        <div class="cb">
+          <div class="row"><span class="grow muted" style="font-size:12px">Jami</span><b class="mono">${P.som(sum)}</b></div>
+          ${low ? `<div class="hint" style="color:var(--gold)">Minimal buyurtma ${P.som(s.min_order_sum)} — yana ${P.som(s.min_order_sum - sum)} qo'shing</div>` : ''}
+          <div class="row" style="margin-top:10px;gap:8px"><input type="date" class="input" style="height:40px" id="dd-${sid}" value="${tomorrow}" min="${new Date().toISOString().slice(0, 10)}">
+          <button class="btn primary" ${low ? 'disabled' : ''} onclick="Shop.placeOrder('${sid}',this)">Buyurtma berish</button></div>
+        </div></div>`; }).join('');
+  },
+  async placeOrder(sid, btn){
+    const lines = Object.entries(this.cart).filter(([id]) => this.prod(id)?.supplier_id === sid).map(([product_id, qty]) => ({product_id, qty}));
+    btn.disabled = true;
+    try {
+      const o = await Api.post('/api/v1/marketplace/shop/orders', {supplier_id:sid, lines, delivery_date:document.getElementById(`dd-${sid}`).value || null}, {idem:Api.uid()});
+      for (const l of lines) delete this.cart[l.product_id];
+      this.saveCart();
+      P.toast(`${o.order_no} yuborildi · ${P.som(o.total_sum)}`);
+      this.openOrder(o.id);
+    } catch (e) { P.toast(e.message); btn.disabled = false; }
+  },
+  async loadOrders(){
+    try { this.orders = await Api.get('/api/v1/marketplace/shop/orders'); } catch (e) { return P.toast(e.message); }
+    document.getElementById('orders').innerHTML = this.orders.map(o => `<li onclick="Shop.openOrder('${o.id}')" style="cursor:pointer"><span class="ic">${P.icon('box')}</span>
+      <div class="grow"><div style="font-weight:700;font-size:13px"><span class="mono">${P.esc(o.order_no)}</span> · ${P.esc(o.supplier.name)}</div>
+      <div class="muted" style="font-size:11.5px">${o.lines.length} pozitsiya · ${P.som(o.total_sum)}</div></div><span class="st ${ST[o.status][1]}">${ST[o.status][0]}</span></li>`).join('')
+      || `<li class="muted" style="font-size:12.5px">Hali buyurtma yo'q</li>`;
+  },
+
+  /* ── Kuzatish va qabul ── */
+  async openOrder(id, quiet){
+    try { this.order = await Api.get(`/api/v1/marketplace/shop/orders/${id}`); } catch (e) { return P.toast(e.message); }
+    if (this.cur !== 'order') { this.rcv = null; this.go('order'); }
+    if (quiet && this.rcvOpen) return;  // qabul formasi to'ldirilayotganda qayta chizmaymiz
+    this.renderOrder();
+  },
+  renderOrder(){
+    const o = this.order, live = ['out_for_delivery', 'arrived'].includes(o.status);
+    const reached = Object.fromEntries(o.events.map(e => [e.to, e.at]));
+    const idx = STEPS.findIndex(([k]) => k === o.status);
+    document.getElementById('orderView').innerHTML = `
+      <div class="back"><button onclick="Shop.go('orders')">${P.icon('back')}</button><div class="grow"><div class="h1" style="font-size:17px">Buyurtma <span class="mono">${P.esc(o.order_no)}</span></div>
+        <div class="muted" style="font-size:12px">${P.esc(o.supplier.name)} · ${o.lines.length} pozitsiya · ${P.som(o.total_sum)}</div></div><span class="st ${ST[o.status][1]}">${ST[o.status][0]}</span></div>
+      ${live ? `<div class="map track-full" id="trkMap"></div>
+        <div class="card" style="margin-top:12px"><div class="cb row"><div class="avatar">${P.esc((o.driver?.name || '?').split(' ').map(w => w[0]).join('').slice(0, 2))}</div>
+          <div class="grow"><div style="font-weight:700;font-size:13.5px">${P.esc(o.driver?.name || '')}</div><div class="muted" style="font-size:12px"><span class="plate">${P.esc(o.vehicle?.plate_number || '')}</span> · ${P.esc(o.vehicle?.model || '')}</div>
+          <div class="muted" style="font-size:11.5px;margin-top:2px">${this.distText(o)}</div></div>
+          ${o.driver?.phone ? `<a class="btn icon" href="tel:${P.esc(o.driver.phone)}" title="Qo'ng'iroq">${P.icon('phone')}</a>` : ''}</div></div>` : ''}
+      <div class="card" style="margin-top:12px"><div class="ch"><span class="h2">Holat tarixi</span></div><ul class="tl">
+        ${STEPS.map(([k, l], i) => `<li class="${reached[k] ? 'done' : ''}"><span class="d"></span><span>${l}</span><span class="muted mono" style="font-size:11px">${reached[k] ? P.time(reached[k]) : ''}</span></li>`).join('')}
+        ${['partial','rejected','cancelled'].includes(o.status) ? `<li class="done"><span class="d" style="background:var(--bad)"></span><span>${ST[o.status][0]}${o.status_reason ? `: ${P.esc(o.status_reason)}` : ''}</span><span></span></li>` : ''}
+      </ul></div>
+      <div class="card"><div class="ch"><span class="h2">Pozitsiyalar</span></div><ul class="list">${o.lines.map(l => `<li><div class="grow"><div style="font-weight:700;font-size:13px">${P.esc(l.name)}</div>
+        <div class="muted" style="font-size:11.5px">${P.esc(l.pack)} · ${P.fmt(l.price)}</div></div><span class="mono">${l.received_qty != null ? `${l.received_qty}/` : ''}${l.qty}</span></li>`).join('')}</ul></div>
+      <div id="rcvBox"></div>`;
+    if (live) P.renderMap(document.getElementById('trkMap'), this.trackPoints(o), {h:280});
+    this.renderReceive();
+  },
+  renderReceive(){
+    const o = this.order, el = document.getElementById('rcvBox'); if (!el) return;
+    if (['received','partial','rejected'].includes(o.status)) {
+      el.innerHTML = `<div class="card" style="margin-top:14px"><div class="cb">
+        <div style="font-size:12.5px;margin-bottom:8px">${o.handed_over_at ? `Haydovchi topshirishni ${P.time(o.handed_over_at)} da yakunladi.` : "Ushbu kodni haydovchiga ayting — u «Topshirdim» ni bosadi:"}</div>
+        ${o.handed_over_at ? '' : `<div class="code-box">${P.esc(o.confirm_code)}</div>`}</div></div>`;
+      return;
+    }
+    if (['new','accepted'].includes(o.status)) {
+      el.innerHTML = `<button class="btn block danger" style="margin-top:14px" onclick="Shop.cancel()">Buyurtmani bekor qilish</button>`;
+      return;
+    }
+    if (!['out_for_delivery','arrived'].includes(o.status)) { el.innerHTML = ''; return; }
+    if (!this.rcvOpen) {
+      el.innerHTML = `<button class="btn primary block" style="margin-top:14px" onclick="Shop.rcvOpen=true;Shop.rcv=null;Shop.renderReceive()">Yukni qabul qilish</button>
+        <div class="hint" style="text-align:center">${o.status === 'arrived' ? 'Haydovchi yetib keldi' : 'Haydovchi yetib kelganda yukni sanab qabul qiling'}</div>`;
+      return;
+    }
+    if (!this.rcv) this.rcv = o.lines.map(l => ({line_id:l.id, name:l.name, pack:l.pack, qty:l.qty, got:l.qty, cond:'ok'}));
+    const diff = this.rcv.some(r => r.got !== r.qty || r.cond !== 'ok');
+    el.innerHTML = `<div class="sec"><span class="h2">Yukni qabul qilish</span></div>
+      <div class="card"><div class="cb" style="font-size:12.5px">Har bir pozitsiyani sanang. Farq bo'lsa — miqdorni o'zgartiring va holatini tanlang.</div>
+      ${this.rcv.map((r, i) => `<div class="rcv"><div class="row"><div class="grow"><div style="font-weight:700;font-size:13px">${P.esc(r.name)}</div><div class="muted" style="font-size:11.5px">${P.esc(r.pack)} · buyurtma ${r.qty}</div></div>
+        <div class="qty"><button onclick="Shop.setRcv(${i},'got',${r.got - 1})">−</button><input value="${r.got}" inputmode="numeric" onchange="Shop.setRcv(${i},'got',this.value)"><button onclick="Shop.setRcv(${i},'got',${r.got + 1})">+</button></div></div>
+        <div class="seg" style="margin-top:8px">${[['ok','Yaxshi'],['short','Kam'],['damaged','Shikastlangan']].map(([k, l]) => `<button class="${r.cond === k ? 'on' : ''}" onclick="Shop.setRcv(${i},'cond','${k}')">${l}</button>`).join('')}</div></div>`).join('')}</div>
+      <div class="field" style="margin-top:12px"><label>${diff ? 'Sabab (majburiy)' : 'Izoh (ixtiyoriy)'}</label><textarea class="input" id="rcvNote" placeholder="Masalan: 1 qop yirtilgan">${P.esc(this.rcvNote || '')}</textarea></div>
+      <div class="btns"><button class="btn danger" onclick="Shop.rejectAll()">Butunlay rad etish</button><button class="btn primary" style="flex:2" onclick="Shop.confirmReceive()">Qabulni tasdiqlash</button></div>`;
+  },
+  setRcv(i, k, v){
+    this.rcvNote = document.getElementById('rcvNote')?.value;
+    const r = this.rcv[i];
+    if (k === 'got') { r.got = Math.max(0, Math.min(r.qty, parseInt(v, 10) || 0)); if (r.got < r.qty && r.cond === 'ok') r.cond = 'short'; if (r.got === r.qty && r.cond === 'short') r.cond = 'ok'; }
+    else r.cond = v;
+    this.renderReceive();
+  },
+  async confirmReceive(){
+    const note = document.getElementById('rcvNote').value.trim();
+    try {
+      this.order = await Api.post(`/api/v1/marketplace/shop/orders/${this.order.id}/receive`,
+        {lines:this.rcv.map(r => ({line_id:r.line_id, received_qty:r.got, condition:r.cond})), note:note || null});
+      this.rcvOpen = false; this.rcv = null; this.rcvNote = '';
+      P.toast(this.order.status === 'received' ? "To'liq qabul qilindi" : 'Qisman qabul qayd etildi');
+      this.renderOrder();
+    } catch (e) { P.toast(e.message); }
+  },
+  askReason(title, cb){
+    P.sheet.open(`<div class="h2" style="margin-bottom:10px">${title}</div>
+      <div class="field"><textarea class="input" id="reasonIn" placeholder="Sababini yozing"></textarea></div>
+      <button class="btn primary block" id="reasonBtn">Tasdiqlash</button>`);
+    document.getElementById('reasonBtn').onclick = () => { const v = document.getElementById('reasonIn').value.trim(); if (!v) return P.toast('Sabab kiritilishi shart'); UI.sheet.close(); cb(v); };
+  },
+  rejectAll(){
+    this.askReason('Yukni butunlay rad etish', async (reason) => {
+      try { this.order = await Api.post(`/api/v1/marketplace/shop/orders/${this.order.id}/cancel`, {reason}); this.rcvOpen = false; this.renderOrder(); }
+      catch (e) { P.toast(e.message); }
+    });
+  },
+  cancel(){
+    this.askReason('Buyurtmani bekor qilish', async (reason) => {
+      try { this.order = await Api.post(`/api/v1/marketplace/shop/orders/${this.order.id}/cancel`, {reason}); P.toast('Bekor qilindi'); this.renderOrder(); }
+      catch (e) { P.toast(e.message); }
+    });
+  },
+};
+Shop.start();
+</script>
+</body>
+</html>

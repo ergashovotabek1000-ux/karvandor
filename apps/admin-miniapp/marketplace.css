@@ -1,0 +1,16 @@
+/* Marketplace va Hududiy reklama sahifalari (marketplace.js). distribution.css (.sd-*) ustida. */
+.sd .mp-kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
+.sd .mp-kpis .sd-kpi{cursor:default}
+.sd .mp-kpis b{display:block;font-size:20px;margin-top:3px;color:var(--sd-ink)}
+.mp-regtree{max-height:260px;overflow-y:auto;border-radius:10px;box-shadow:var(--pressed);padding:8px 10px}
+.mp-prov{padding:4px 0;border-bottom:1px solid var(--sd-line2)}
+.mp-prov:last-child{border-bottom:none}
+.mp-ds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px;padding-left:20px}
+.mp-ad{display:flex;gap:12px;border-radius:18px;padding:14px 15px;margin-bottom:10px;position:relative;overflow:hidden;box-shadow:var(--raised-s);min-height:110px}
+.mp-ad img{width:90px;border-radius:10px;object-fit:cover}
+.mp-ad .mp-lbl{position:absolute;top:8px;right:12px;font:600 9px var(--ff-mono, monospace);letter-spacing:.5px;opacity:.6}
+.mp-ad .mp-adv{font-size:10.5px;font-weight:700;opacity:.75;text-transform:uppercase;letter-spacing:.5px}
+.mp-ad .mp-ttl{font-size:16px;font-weight:800;line-height:1.2;margin:4px 0}
+.mp-ad .mp-txt{font-size:12px;opacity:.85}
+.mp-ad .mp-cta{display:inline-block;margin-top:8px;padding:4px 10px;border:1px solid currentColor;border-radius:8px;font-size:11px;font-weight:700}
+@media (max-width:900px){.sd .mp-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}

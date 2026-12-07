@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Karvandor — Haydovchi</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/shared/ui.css">
+<style>
+.veh-hero{background:var(--bg);box-shadow:var(--inset);border-radius:16px;height:178px;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+.veh-hero img{width:100%;height:100%;object-fit:cover}
+.veh-hero svg{width:86%}
+.thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.thumb{aspect-ratio:1;border-radius:12px;box-shadow:var(--inset);background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:9.5px;color:var(--ink3);font-weight:700;text-align:center;position:relative;overflow:hidden;cursor:pointer}
+.thumb svg{width:18px;height:18px}
+.thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.thumb input{display:none}
+.thumb .del{position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:6px;border:none;background:rgba(232,236,239,.92);color:var(--bad);font-weight:800;z-index:2;line-height:1}
+.load{display:flex;gap:10px;align-items:center;padding:11px 14px;border-bottom:1px solid var(--line2)}
+.load:last-child{border-bottom:none}
+.load .chk{width:26px;height:26px;border-radius:8px;box-shadow:var(--inset);flex:none;display:flex;align-items:center;justify-content:center;color:#fff}
+.load.ok .chk{background:var(--accent);box-shadow:none}
+.load .chk svg{width:15px;height:15px}
+.load .nm{font-weight:700;font-size:13px}
+.load .sub{font-size:11.5px;color:var(--ink3)}
+.map-full{height:300px;border-radius:18px;box-shadow:var(--inset-d)}
+.next-stop{margin-top:-26px;position:relative;z-index:2;margin-left:10px;margin-right:10px}
+.code-in{font:700 26px var(--ff-mono);letter-spacing:10px;text-align:center;height:56px}
+</style>
+</head>
+<body>
+<div class="device-stage">
+  <div class="device">
+    <div class="tg-head"><div class="t">Karvandor Haydovchi<small>mini ilova</small></div><button class="dots" onclick="Api.logout()" title="Chiqish">⎋</button></div>
+    <div class="app-body" id="body">
+
+      <!-- Bugun -->
+      <section class="screen" id="s-home">
+        <div class="row" style="margin-bottom:12px">
+          <div class="grow"><div class="muted" style="font-size:12px" id="today"></div><div class="h1" id="hello">Salom</div></div>
+          <span class="demo-tag hidden" id="demoTag">DEMO</span>
+        </div>
+        <div id="curTask"></div>
+        <div class="sec"><span class="h2">Bugun</span></div>
+        <div class="stats" id="stats"></div>
+        <div class="card" style="margin-top:14px">
+          <div class="ch"><span class="h2">Marshrut xaritasi</span><button class="btn sm" onclick="App.go('map')">Ochish</button></div>
+          <div class="map" style="height:150px" id="homeMap"></div>
+        </div>
+        <div class="sec"><span class="h2">Joylashuv</span></div>
+        <div class="card"><div class="cb" id="gpsBox"></div></div>
+      </section>
+
+      <!-- Yuk olish -->
+      <section class="screen" id="s-pickup">
+        <div class="h1" style="margin-bottom:4px">Yuk olish</div>
+        <div class="muted" style="font-size:12.5px;margin-bottom:12px">Kichik transport: faqat ro'yxatdagi yuklarni oling. Har bir yorliqdagi QR kodni skanerlang.</div>
+        <div id="pickup"></div>
+      </section>
+
+      <!-- Xarita / yetkazish -->
+      <section class="screen" id="s-map">
+        <div class="row" style="margin-bottom:10px"><div class="grow h1">Yetkazish</div><span class="st" id="mapState">—</span></div>
+        <div class="map map-full" id="bigMap"></div>
+        <div id="nextStop"></div>
+        <div class="sec"><span class="h2">Do'konlar ketma-ketligi</span><span class="muted" style="font-size:12px" id="stopsMeta"></span></div>
+        <div class="card"><ul class="list" id="stopList"></ul></div>
+      </section>
+
+      <!-- Transport -->
+      <section class="screen" id="s-vehicle">
+        <div class="row" style="margin-bottom:10px"><div class="grow"><div class="h1">Transportim</div><div class="muted" style="font-size:12px" id="vehSub"></div></div><button class="btn sm" onclick="App.openVehEdit()" id="vehEditBtn">Tahrirlash</button></div>
+        <div id="vehicle"></div>
+      </section>
+    </div>
+
+    <nav class="bnav" id="bnav">
+      <button data-go="home" class="on"><span data-i="home" style="display:contents"></span>Bugun</button>
+      <button data-go="pickup"><span data-i="box" style="display:contents"></span>Yuk olish<span class="badge hidden" id="pkBadge"></span></button>
+      <button data-go="map"><span data-i="map" style="display:contents"></span>Xarita<span class="badge hidden" id="mapBadge"></span></button>
+      <button data-go="vehicle"><span data-i="truck" style="display:contents"></span>Transport</button>
+    </nav>
+
+    <div class="sheet-bg" id="sheetBg" onclick="UI.sheet.close()"></div>
+    <div class="sheet" id="sheet"></div>
+    <div class="toast" id="toast"></div>
+    <div class="login" id="login"></div>
+  </div>
+</div>
+
+<script src="/config.js"></script>
+<script src="/shared/ui.js"></script>
+<script src="/shared/api.js"></script>
+<script>
+const P = UI;
+const TRUCK_SVG = `<svg viewBox="0 0 320 130" fill="none">
+  <rect x="8" y="16" width="190" height="86" rx="6" fill="#eef1f3" stroke="#627080" stroke-width="1.5"/>
+  <text x="103" y="65" text-anchor="middle" font-family="DM Mono, monospace" font-size="13" fill="#627080" letter-spacing="2">KARVANDOR</text>
+  <path d="M202 40h52c6 0 10 3 13 8l20 28c2 3 3 6 3 9v17h-88z" fill="#dfe4e8" stroke="#627080" stroke-width="1.5"/>
+  <path d="M212 48h38c3 0 5 1 7 4l14 20h-59z" fill="#c5cdd4" stroke="#627080" stroke-width="1.2"/>
+  <rect x="200" y="98" width="96" height="8" rx="2" fill="#4a5d6b"/><rect x="4" y="100" width="198" height="6" rx="2" fill="#4a5d6b"/>
+  <circle cx="52" cy="110" r="15" fill="#1e3a4a"/><circle cx="52" cy="110" r="6" fill="#c5cdd4"/>
+  <circle cx="150" cy="110" r="15" fill="#1e3a4a"/><circle cx="150" cy="110" r="6" fill="#c5cdd4"/>
+  <circle cx="252" cy="110" r="15" fill="#1e3a4a"/><circle cx="252" cy="110" r="6" fill="#c5cdd4"/>
+</svg>`;
+const SLOTS = [['front','Old'],['side','Yon'],['cargo','Kuzov'],['cabin','Kabina']];
+const RUN_ST = {planned:['Yuklanmoqda','warn'], loaded:['Yuklandi','ok'], out_for_delivery:["Yo'lda",'ok']};
+const ORD_ST = {out_for_delivery:["Yo'lda",'warn'], arrived:['Yetib keldi','ok'], received:['Qabul qilindi','ok'], partial:['Qisman qabul','warn'], rejected:['Rad etildi','bad']};
+
+const App = {
+  cur:'home', prof:null, tasks:null, me:null, heroSlot:null, gps:'off', lastSent:0,
+
+  async start(){
+    const r = await Api.login({ app:'driver', botType:'driver', title:'Haydovchi sifatida kirish', demoUsers:[
+      {tg:900000012, name:'Jasur Nazarov', sub:"30 B 456 CD · Navoiy Un Zavodi · B-000001 buyurtma yo'lda", icon:'truck'},
+      {tg:900000013, name:'Otabek Sobirov', sub:'30 C 789 DE · Navoiy Trans (Smart Distribution reyslari)', icon:'truck'},
+      {tg:900000014, name:'Rustam Qodirov', sub:'70 D 111 EF · Navoiy Un Zavodi', icon:'truck'},
+    ]});
+    if (Api.user.role !== 'driver') { P.toast('Bu ilova faqat haydovchilar uchun'); setTimeout(Api.logout, 1500); return; }
+    document.getElementById('demoTag').classList.toggle('hidden', !Api.cfg.demo);
+    const now = new Date();
+    document.getElementById('today').textContent = `${['Yakshanba','Dushanba','Seshanba','Chorshanba','Payshanba','Juma','Shanba'][now.getDay()]}, ${now.getDate()} ${['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'][now.getMonth()]}`;
+    P.hydrateIcons();
+    document.querySelectorAll('#bnav button').forEach(b => b.onclick = () => this.go(b.dataset.go));
+    await this.refresh();
+    this.go('home');
+    this.startGps();
+    setInterval(() => this.refresh(true), 30000);
+  },
+  async refresh(quiet){
+    try {
+      [this.prof, this.tasks] = await Promise.all([Api.get('/api/v1/driver/me'), Api.get('/api/v1/driver/tasks')]);
+    } catch (e) { if (!quiet) P.toast(e.message); return; }
+    this.render();
+  },
+  go(id){
+    document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === 's-'+id));
+    document.querySelectorAll('#bnav button').forEach(b => b.classList.toggle('on', b.dataset.go === id));
+    this.cur = id; this.render(); document.getElementById('body').scrollTop = 0;
+  },
+  render(){
+    if (!this.prof) return;
+    const t = this.tasks || {local:[], shop_orders:[], linehaul:[]};
+    const pk = t.local.filter(r => r.status !== 'out_for_delivery').length;
+    const active = t.shop_orders.filter(o => !o.handed_over_at).length + t.local.filter(r => r.status === 'out_for_delivery').length;
+    const b1 = document.getElementById('pkBadge'), b2 = document.getElementById('mapBadge');
+    b1.textContent = pk; b1.classList.toggle('hidden', !pk);
+    b2.textContent = active; b2.classList.toggle('hidden', !active);
+    ({home:()=>this.renderHome(), pickup:()=>this.renderPickup(), map:()=>this.renderMap(), vehicle:()=>this.renderVehicle()})[this.cur]?.();
+  },
+
+  /* ── Bugun ── */
+  renderHome(){
+    const t = this.tasks, d = this.prof.driver, v = this.prof.vehicle;
+    document.getElementById('hello').textContent = `Salom, ${d.name.split(' ')[0]}`;
+    const orders = t.shop_orders.filter(o => !o.handed_over_at);
+    const pickRuns = t.local.filter(r => r.status !== 'out_for_delivery');
+    const runs = t.local.filter(r => r.status === 'out_for_delivery');
+    let card;
+    if (orders.length || runs.length) {
+      const o = this.nextOrder();
+      card = `<div class="card"><div class="cb">
+        <div class="row"><span class="ic">${P.icon('route')}</span><div class="grow"><div class="h2">Yetkazish davom etmoqda</div>
+        <div class="muted" style="font-size:12px">${orders.length} ta do'kon buyurtmasi${runs.length ? ` · ${runs.length} ta reys` : ''}</div></div>${v ? `<span class="plate">${P.esc(v.plate_number)}</span>` : ''}</div>
+        ${o ? `<div style="margin-top:10px;font-size:12.5px">Keyingi: <b>${P.esc(o.shop.name)}</b> · ${P.esc(o.shop.address || '')}</div>` : ''}
+        <button class="btn primary block" style="margin-top:12px" onclick="App.go('map')">Xaritani ochish</button></div></div>`;
+    } else if (pickRuns.length) {
+      card = `<div class="card"><div class="cb"><div class="row"><span class="ic">${P.icon('box')}</span><div class="grow"><div class="h2">Yuk olish kutilmoqda</div>
+        <div class="muted" style="font-size:12px">${P.esc(pickRuns[0].pickup.name)} · ${pickRuns[0].planned_qty} ${P.esc(pickRuns[0].unit)}</div></div></div>
+        <button class="btn primary block" style="margin-top:12px" onclick="App.go('pickup')">Yuk olishga o'tish</button></div></div>`;
+    } else {
+      card = `<div class="empty">Hozircha topshiriq yo'q. Dispetcher biriktirganda shu yerda ko'rinadi.</div>`;
+    }
+    document.getElementById('curTask').innerHTML = card;
+    document.getElementById('stats').innerHTML = `
+      <div class="stat"><div class="l">Faol buyurtmalar</div><div class="v">${orders.length}</div><div class="f">do'konlarga</div></div>
+      <div class="stat"><div class="l">Bugun topshirildi</div><div class="v">${t.done_today}</div><div class="f">marketplace</div></div>
+      <div class="stat"><div class="l">Yuk olish</div><div class="v">${pickRuns.length}</div><div class="f">reys</div></div>
+      <div class="stat"><div class="l">Magistral</div><div class="v">${t.linehaul.length}</div><div class="f">jo'natma</div></div>`;
+    P.renderMap(document.getElementById('homeMap'), this.mapPoints(), {h:150});
+    this.renderGps();
+  },
+
+  /* ── Joylashuv ── */
+  startGps(){
+    if (!navigator.geolocation || !window.isSecureContext) { this.gps = 'insecure'; this.renderGps(); return; }
+    this.gps = 'wait';
+    navigator.geolocation.watchPosition(p => {
+      this.me = {lat:p.coords.latitude, lng:p.coords.longitude};
+      this.gps = 'on'; this.sendPos(p.coords.latitude, p.coords.longitude, p.coords.accuracy);
+    }, () => { this.gps = 'denied'; this.renderGps(); }, {enableHighAccuracy:true, maximumAge:10000});
+  },
+  async sendPos(lat, lng, acc, force){
+    if (!force && Date.now() - this.lastSent < 15000) return;
+    this.lastSent = Date.now();
+    try { await Api.post('/api/v1/driver/position', {lat, lng, accuracy: acc}); } catch (e) { /* tarmoq uzilsa keyingisida */ }
+    if (this.cur === 'home') this.renderGps();
+  },
+  renderGps(){
+    const el = document.getElementById('gpsBox'); if (!el) return;
+    const msg = {on:'Joylashuv yuborilmoqda — do\'konlar sizni xaritada ko\'radi', wait:'Joylashuv aniqlanmoqda…',
+      denied:'Joylashuvga ruxsat berilmagan. Telefon sozlamalaridan ruxsat bering.',
+      insecure:"Joylashuv faqat HTTPS orqali (Telegram ichida) ishlaydi. Lokal tarmoqda (http://) brauzer ruxsat bermaydi.",
+      off:''}[this.gps];
+    const o = this.nextOrder();
+    el.innerHTML = `<div class="row"><span class="st ${this.gps==='on'?'ok':'warn'}">${this.gps==='on'?'GPS yoqiq':'GPS yo\'q'}</span><div class="grow" style="font-size:12px">${msg}</div></div>
+      ${Api.cfg.demo && o ? `<button class="btn sm" style="margin-top:10px" onclick="App.demoMove()">DEMO: do'kon tomon 300 m yurish</button>
+      <div class="hint">Faqat sinov uchun: GPS bo'lmasa ham do'kon xaritasida harakatni ko'rsatadi.</div>` : ''}`;
+  },
+  async demoMove(){
+    const o = this.nextOrder(); if (!o || o.shop.lat == null) return;
+    const from = this.me || o.position || {lat: +o.shop.lat - 0.02, lng: +o.shop.lng + 0.03};
+    const dist = P.km(from, {lat:+o.shop.lat, lng:+o.shop.lng}) || 0;
+    const f = dist <= 0.3 ? 1 : 0.3 / dist;
+    this.me = {lat: +from.lat + (o.shop.lat - from.lat) * f, lng: +from.lng + (o.shop.lng - from.lng) * f};
+    this.lastSent = 0;
+    await this.sendPos(this.me.lat, this.me.lng, 15, true);
+    P.toast(`Joylashuv yuborildi · do'kongacha ${Math.max(0, dist - 0.3).toFixed(1)} km`);
+    this.refresh(true);
+  },
+
+  /* ── Yuk olish (Smart Distribution reyslari) ── */
+  renderPickup(){
+    const runs = this.tasks.local.filter(r => r.status !== 'out_for_delivery');
+    const el = document.getElementById('pickup');
+    if (!runs.length) { el.innerHTML = `<div class="empty">Yuk olinadigan reys yo'q.</div>`; return; }
+    el.innerHTML = runs.map(r => {
+      const done = r.stops.filter(s => r.scanned.includes(s.store_order_id)).length;
+      const pct = r.stops.length ? Math.round(done / r.stops.length * 100) : 0;
+      const [stl, stc] = RUN_ST[r.status] || [r.status, ''];
+      return `<div class="card" style="margin-bottom:14px">
+        <div class="ch"><span class="h2">${P.esc(r.run_no)} · ${P.esc(r.pickup.name)}</span><span class="st ${stc}">${stl}</span></div>
+        <div class="cb">
+          <div class="muted" style="font-size:12px">${P.esc(r.pickup.address || '')} · ${P.esc(r.product)}, jami ${r.planned_qty} ${P.esc(r.unit)}</div>
+          <div class="row" style="margin-top:10px"><div class="grow"><div class="muted" style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px">Skanerlangan yorliqlar</div>
+            <div style="font:800 20px var(--ff-mono)">${done} / ${r.stops.length}</div></div></div>
+          <div class="bar" style="margin-top:8px"><i style="width:${pct}%"></i></div>
+        </div>
+        ${r.stops.map(s => { const ok = r.scanned.includes(s.store_order_id); return `<div class="load ${ok?'ok':''}"><span class="chk">${ok?P.icon('check'):''}</span>
+          <div class="grow"><div class="nm">${s.seq}. ${P.esc(s.shop_name)}</div><div class="sub">${s.qty} ${P.esc(r.unit)} · ${P.esc(s.address || '')}</div></div></div>`; }).join('')}
+        <div class="cb">
+          <div class="btns"><button class="btn" onclick="App.scan('${r.run_id}')">${P.icon('qr')}QR skanerlash</button>
+          <button class="btn primary" ${r.status === 'loaded' ? '' : 'disabled'} onclick="App.depart('${r.run_id}')">Yo'lga chiqdim</button></div>
+          <div class="hint">${r.status === 'planned' ? 'Ombor/dispetcher yuklashni tasdiqlagach «Yo\'lga chiqdim» ochiladi.' : ''}</div>
+        </div></div>`;
+    }).join('');
+  },
+  scan(runId){
+    const handle = async (code) => {
+      try {
+        const r = await Api.post(`/api/v1/driver/runs/${runId}/scan`, {code});
+        P.toast(`✓ ${r.seq}. ${r.shop_name} · ${r.qty} — ${r.scanned.length}/${r.total}`);
+        if (Api.tg && Api.tg.HapticFeedback) Api.tg.HapticFeedback.notificationOccurred('success');
+        await this.refresh(true);
+        return true;
+      } catch (e) {
+        P.toast(e.message);
+        if (Api.tg && Api.tg.HapticFeedback) Api.tg.HapticFeedback.notificationOccurred('error');
+        return false;
+      }
+    };
+    if (Api.scanQr('Yorliqdagi QR kodni ramkaga tuting', code => { handle(code); })) return;
+    // Telegram tashqarisida: qo'lda kiritish
+    P.sheet.open(`<div class="h2" style="margin-bottom:6px">Yorliq kodini kiriting</div>
+      <div class="muted" style="font-size:12px;margin-bottom:10px">Kamera bilan skanerlash Telegram ichida ishlaydi. Bu yerda yorliqdagi kodni (masalan KV-1A2B3C4D) qo'lda kiriting.</div>
+      <div class="field"><input class="input mono" id="manualCode" placeholder="KV-XXXXXXXX" autocapitalize="characters"></div>
+      <button class="btn primary block" id="mcBtn">Tekshirish</button>`);
+    const inp = document.getElementById('manualCode');
+    inp.focus();
+    document.getElementById('mcBtn').onclick = async () => { if (inp.value.trim() && await handle(inp.value)) { inp.value = ''; inp.focus(); } };
+  },
+  async depart(runId){
+    try { await Api.post(`/api/v1/distribution/runs/${runId}/depart`); P.toast("Yo'lga chiqdingiz. Do'konlar ketma-ketligi xaritada."); await this.refresh(); this.go('map'); }
+    catch (e) { P.toast(e.message); }
+  },
+
+  /* ── Yetkazish ── */
+  // Marketplace buyurtmalari: eng yaqin do'kondan boshlab (oddiy "eng yaqin qo'shni" tartibi)
+  orderedShopOrders(){
+    const list = this.tasks.shop_orders.filter(o => !o.handed_over_at);
+    const out = []; let cur = this.me || list.find(o => o.position)?.position || null;
+    const left = [...list];
+    while (left.length) {
+      let bi = 0;
+      if (cur) left.forEach((o, i) => { if (o.shop.lat != null && (P.km(cur, o.shop) ?? 1e9) < (P.km(cur, left[bi].shop) ?? 1e9)) bi = i; });
+      const [o] = left.splice(bi, 1); out.push(o);
+      if (o.shop.lat != null) cur = {lat:+o.shop.lat, lng:+o.shop.lng};
+    }
+    return out;
+  },
+  nextOrder(){ return this.orderedShopOrders()[0] || null; },
+  mapPoints(){
+    const pts = [];
+    const me = this.me || this.nextOrder()?.position;
+    if (me) pts.push({lat:me.lat, lng:me.lng, kind:'me'});
+    this.orderedShopOrders().forEach((o, i) => o.shop.lat != null && pts.push({lat:o.shop.lat, lng:o.shop.lng, kind: i === 0 ? 'cur' : 'stop', label: i + 1, title: o.shop.name}));
+    return pts;
+  },
+  renderMap(){
+    const orders = this.orderedShopOrders();
+    const runs = this.tasks.local.filter(r => r.status === 'out_for_delivery');
+    const pts = this.mapPoints();
+    P.renderMap(document.getElementById('bigMap'), pts, {h:300, route: pts.map(p => ({lat:p.lat, lng:p.lng})), dashed:true});
+    const o = orders[0];
+    document.getElementById('mapState').textContent = o ? (ORD_ST[o.status]||[o.status])[0] : (runs.length ? "Reys yo'lda" : 'Topshiriq yo\'q');
+    document.getElementById('nextStop').innerHTML = o ? `<div class="card next-stop"><div class="cb">
+        <div class="muted" style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px">Keyingi do'kon · ${P.esc(o.order_no)}</div>
+        <div class="h2" style="margin-top:2px">${P.esc(o.shop.name)}</div>
+        <div class="muted" style="font-size:12px">${P.esc(o.shop.address || '')}${this.me && o.shop.lat != null ? ` · ${P.km(this.me, o.shop).toFixed(1)} km` : ''}</div>
+        <div style="font-size:12px;margin-top:6px">${o.lines.map(l => `${P.esc(l.name)} (${P.esc(l.pack)}) × ${l.qty}`).join(', ')}</div>
+        <div class="btns" style="margin-top:10px">
+          ${o.shop.phone ? `<a class="btn" href="tel:${P.esc(o.shop.phone)}">${P.icon('phone')}Qo'ng'iroq</a>` : ''}
+          ${o.status === 'out_for_delivery' ? `<button class="btn primary" onclick="App.arrive('${o.id}')">Yetib keldim</button>`
+            : `<button class="btn primary" onclick="App.openHandover('${o.id}')">Topshirish</button>`}
+        </div></div></div>` : '';
+    document.getElementById('stopsMeta').textContent = `${orders.length + runs.reduce((a, r) => a + r.stops.filter(s => s.status === 'loaded').length, 0)} ta qoldi`;
+    const items = orders.map((x, i) => `<li><span class="no ${i===0?'cur':''}">${i+1}</span><div class="grow"><div style="font-weight:700;font-size:13px">${P.esc(x.shop.name)}</div>
+        <div class="muted" style="font-size:11.5px">${P.esc(x.order_no)} · ${P.esc(x.supplier.name)}</div></div><span class="st ${(ORD_ST[x.status]||[])[1]||''}">${(ORD_ST[x.status]||[x.status])[0]}</span></li>`);
+    for (const r of runs) for (const s of r.stops) items.push(`<li><span class="no ${s.status!=='loaded'?'done':''}">${s.seq}</span><div class="grow"><div style="font-weight:700;font-size:13px">${P.esc(s.shop_name)}</div>
+        <div class="muted" style="font-size:11.5px">${P.esc(r.run_no)} · ${s.qty} ${P.esc(r.unit)} · ${P.esc(s.address||'')}</div></div>
+        ${s.status === 'loaded' ? `<button class="btn sm" onclick="App.openRunDeliver('${r.run_id}','${s.store_order_id}')">Topshirish</button>` : `<span class="st ok">${P.esc(s.status)}</span>`}</li>`);
+    document.getElementById('stopList').innerHTML = items.join('') || `<li class="muted" style="font-size:12.5px">Yetkaziladigan do'kon yo'q</li>`;
+  },
+  async arrive(id){
+    try { await Api.post(`/api/v1/driver/shop-orders/${id}/arrive`); P.toast("Do'konga «haydovchi yetib keldi» ko'rindi"); await this.refresh(); }
+    catch (e) { P.toast(e.message); }
+  },
+  openHandover(id){
+    const o = this.tasks.shop_orders.find(x => x.id === id);
+    const waiting = ['out_for_delivery','arrived'].includes(o.status);
+    P.sheet.open(`<div class="h2" style="margin-bottom:2px">Topshirish · ${P.esc(o.shop.name)}</div>
+      <div class="muted" style="font-size:12px;margin-bottom:10px">Har bir pozitsiyani do'konchi bilan sanab tushiring. Do'konchi o'z ilovasida qabulni tasdiqlaydi va sizga 4 xonali kodni aytadi.</div>
+      <div class="card"><ul class="list">${o.lines.map(l => `<li><div class="grow"><div style="font-weight:700;font-size:13px">${P.esc(l.name)}</div><div class="muted" style="font-size:11.5px">${P.esc(l.pack)}</div></div>
+        <span class="mono">${l.received_qty != null ? `${l.received_qty}/${l.qty}` : `× ${l.qty}`}</span></li>`).join('')}</ul></div>
+      <div style="margin:12px 0"><span class="st ${waiting?'warn':'ok'}">${waiting ? "Do'kon hali qabulni tasdiqlamagan" : `Do'kon tasdiqladi: ${(ORD_ST[o.status]||[o.status])[0]}`}</span></div>
+      <div class="field"><label>Do'konchi aytgan tasdiq kodi</label><input class="input code-in" id="hoCode" maxlength="4" inputmode="numeric" placeholder="····"></div>
+      <div class="btns"><button class="btn" onclick="App.refresh().then(()=>App.openHandover('${o.id}'))">Yangilash</button><button class="btn primary" onclick="App.handover('${o.id}')">Topshirdim</button></div>`);
+  },
+  async handover(id){
+    const code = document.getElementById('hoCode').value.trim();
+    try { await Api.post(`/api/v1/driver/shop-orders/${id}/handover`, {code}); UI.sheet.close(); P.toast('Topshirildi ✓'); await this.refresh(); }
+    catch (e) { P.toast(e.message); }
+  },
+  openRunDeliver(runId, soId){
+    const r = this.tasks.local.find(x => x.run_id === runId), s = r.stops.find(x => x.store_order_id === soId);
+    P.sheet.open(`<div class="h2" style="margin-bottom:10px">Topshirish · ${P.esc(s.shop_name)}</div>
+      <div class="field"><label>Topshirilgan miqdor (${P.esc(r.unit)}), rejada ${s.qty}</label><input class="input mono" id="rdQty" inputmode="numeric" value="${s.qty}"></div>
+      <div class="field"><label>Qabul qilgan shaxs</label><input class="input" id="rdBy" value="${P.esc(s.contact_name || '')}"></div>
+      <div class="field"><label>Izoh (kam bo'lsa majburiy)</label><textarea class="input" id="rdNote"></textarea></div>
+      <button class="btn primary block" onclick="App.runDeliver('${soId}')">Tasdiqlash</button>`);
+  },
+  async runDeliver(soId){
+    try {
+      await Api.post(`/api/v1/distribution/store-orders/${soId}/deliver`, {delivered_qty: Number(document.getElementById('rdQty').value),
+        received_by: document.getElementById('rdBy').value, note: document.getElementById('rdNote').value || null}, {idem: Api.uid()});
+      UI.sheet.close(); P.toast('Topshirildi ✓'); await this.refresh();
+    } catch (e) { P.toast(e.message); }
+  },
+
+  /* ── Transport ── */
+  renderVehicle(){
+    const v = this.prof.vehicle, el = document.getElementById('vehicle');
+    document.getElementById('vehEditBtn').classList.toggle('hidden', !v);
+    if (!v) { el.innerHTML = `<div class="empty">Sizga transport biriktirilmagan. Dispetcherga murojaat qiling.</div>`; return; }
+    document.getElementById('vehSub').innerHTML = `<span class="plate">${P.esc(v.plate_number)}</span> · ${P.esc(v.model || '')} ${v.is_approved ? '' : '· <span style="color:var(--gold)">tasdiqlanmagan</span>'}`;
+    const photos = v.photos || {};
+    const hero = photos[this.heroSlot] || photos.front || photos.side || Object.values(photos)[0];
+    el.innerHTML = `<div class="veh-hero">${hero ? `<img src="${hero}" alt="">` : TRUCK_SVG}</div>
+      <div class="thumbs">${SLOTS.map(([k, l]) => `<label class="thumb">${photos[k] ? `<img src="${photos[k]}" alt=""><button class="del" onclick="event.preventDefault();App.delPhoto('${k}')">×</button>` : P.icon('camera')}${l}
+        <input type="file" accept="image/*" capture="environment" onchange="App.pickPhoto('${k}', this)"></label>`).join('')}</div>
+      <div class="hint">Suratlar dispetcherga ko'rinadi. Kamida old va yon tomondan surat yuklang.</div>
+      <div class="card" style="margin-top:14px"><div class="cb"><div class="kv">
+        <div><div class="k">Turi</div><div class="v">${P.esc(v.type || '—')}</div></div>
+        <div><div class="k">Yil</div><div class="v">${v.year || '—'}</div></div>
+        <div><div class="k">Kuzov</div><div class="v">${P.esc(v.body_type || '—')}</div></div>
+        <div><div class="k">Yuk ko'tarish</div><div class="v">${v.capacity_tons ?? '—'} t</div></div>
+        <div><div class="k">Hajm</div><div class="v">${v.volume_m3 ?? '—'} m³</div></div>
+        <div><div class="k">Kompaniya</div><div class="v" style="font-size:12px">${P.esc(this.prof.driver.company || '—')}</div></div>
+      </div></div></div>
+      <div class="sec"><span class="h2">Hujjatlar</span></div>
+      <div class="card"><ul class="list">${this.prof.documents.map(d => `<li><span class="ic">${P.icon('doc')}</span><div class="grow"><div style="font-weight:700;font-size:13px">${P.esc(d.doc_type)}</div>
+        <div class="muted" style="font-size:11.5px">${d.expiry_date ? `${P.esc(d.expiry_date)} gacha` : 'muddatsiz'}</div></div><span class="st ${d.status==='ok'?'ok':d.status==='expired'?'bad':'warn'}">${P.esc(d.status)}</span></li>`).join('')
+        || `<li class="muted" style="font-size:12.5px">Hujjatlar kiritilmagan</li>`}</ul></div>`;
+  },
+  pickPhoto(slot, input){
+    const f = input.files && input.files[0]; if (!f) return;
+    // Telefon suratini kichraytirish (1280 px, JPEG) — 500 KB chegarasiga sig'ishi uchun
+    const img = new Image(), url = URL.createObjectURL(f);
+    img.onload = async () => {
+      let w = img.width, h = img.height, max = 1280;
+      if (w > max || h > max) { const k = max / Math.max(w, h); w = Math.round(w * k); h = Math.round(h * k); }
+      const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      let q = 0.8, data = c.toDataURL('image/jpeg', q);
+      while (data.length > 650000 && q > 0.3) { q -= 0.15; data = c.toDataURL('image/jpeg', q); }
+      try { this.prof = await Api.put(`/api/v1/driver/vehicle/photos/${slot}`, {data_url: data}); this.heroSlot = slot; P.toast('Surat yuklandi'); this.render(); }
+      catch (e) { P.toast(e.message); }
+    };
+    img.onerror = () => P.toast("Rasmni o'qib bo'lmadi");
+    img.src = url;
+  },
+  async delPhoto(slot){
+    try { this.prof = await Api.del(`/api/v1/driver/vehicle/photos/${slot}`); this.render(); } catch (e) { P.toast(e.message); }
+  },
+  openVehEdit(){
+    const v = this.prof.vehicle;
+    P.sheet.open(`<div class="h2" style="margin-bottom:12px">Transport ma'lumotlari</div>
+      <div class="field"><label>Davlat raqami</label><input class="input mono" value="${P.esc(v.plate_number)}" disabled><div class="hint">Raqamni dispetcher o'zgartiradi</div></div>
+      <div class="field"><label>Marka va model</label><input class="input" id="vModel" value="${P.esc(v.model || '')}"></div>
+      <div class="row" style="gap:10px"><div class="field grow"><label>Yuk ko'tarish, t</label><input class="input mono" id="vCap" inputmode="decimal" value="${v.capacity_tons ?? ''}"></div>
+        <div class="field grow"><label>Hajm, m³</label><input class="input mono" id="vVol" inputmode="decimal" value="${v.volume_m3 ?? ''}"></div></div>
+      <div class="row" style="gap:10px"><div class="field grow"><label>Yil</label><input class="input mono" id="vYear" inputmode="numeric" value="${v.year ?? ''}"></div>
+        <div class="field grow"><label>Kuzov</label><input class="input" id="vBody" value="${P.esc(v.body_type || '')}" placeholder="Tent, izoterm…"></div></div>
+      <button class="btn primary block" onclick="App.saveVeh()">Saqlash</button>`);
+  },
+  async saveVeh(){
+    const g = id => document.getElementById(id).value.trim().replace(',', '.');
+    try { this.prof = await Api.put('/api/v1/driver/vehicle', {model:g('vModel'), capacity_tons:g('vCap'), volume_m3:g('vVol'), year:g('vYear'), body_type:g('vBody')});
+          UI.sheet.close(); P.toast('Saqlandi'); this.render(); }
+    catch (e) { P.toast(e.message); }
+  },
+};
+App.start();
+</script>
+</body>
+</html>

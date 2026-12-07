@@ -1,0 +1,37 @@
+# Serverda ishga tushirish:  docker compose up -d --build
+# Ochish: http://SERVER_IP:3000   (Telegram uchun HTTPS kerak — README'dagi "Serverda" bo'limiga qarang)
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-karvandor}
+      POSTGRES_DB: karvandor
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 20
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${PORT:-3000}:3000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:-karvandor}@db:5432/karvandor
+      # demo — soxta ma'lumotlar va demo kirish (sinov uchun). Haqiqiy ishlatish: production (.env'da tokenlar va JWT_SECRET)
+      KARVANDOR_MODE: ${KARVANDOR_MODE:-demo}
+    volumes:
+      - appdata:/data
+
+volumes:
+  pgdata:
+  appdata:

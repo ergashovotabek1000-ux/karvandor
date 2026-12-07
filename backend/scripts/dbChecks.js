@@ -6,9 +6,11 @@
  *  - append-only jadvallarda o'zgartirishni taqiqlovchi trigger bor
  */
 const REQUIRED = {
-  tables: ['audit_logs', 'sd_shipments', 'sd_destinations', 'sd_crossdock_sessions', 'sd_transfers', 'sd_status_events', 'sd_settings'],
-  functions: ['write_audit', 'sd_create_shipment', 'sd_dashboard', 'sd_settings_set', 'sd_demo_close'],
-  appendOnly: ['audit_logs', 'sd_transfers', 'sd_status_events'],
+  tables: ['audit_logs', 'sd_shipments', 'sd_destinations', 'sd_crossdock_sessions', 'sd_transfers', 'sd_status_events', 'sd_settings',
+           'mp_shops', 'mp_orders', 'mp_order_events', 'mp_ads', 'drv_positions', 'drv_vehicle_photos'],
+  functions: ['write_audit', 'sd_create_shipment', 'sd_dashboard', 'sd_settings_set', 'sd_demo_close',
+              'mp_shop_home', 'mp_place_order', 'mp_ad_save', 'drv_tasks', 'drv_order_handover'],
+  appendOnly: ['audit_logs', 'sd_transfers', 'sd_status_events', 'mp_order_events'],
 };
 
 async function runDbChecks(pool) {
@@ -23,14 +25,14 @@ async function runDbChecks(pool) {
   if (missingTables.length) problems.push(`Jadval yo'q (migratsiya qo'llanmagan?): ${missingTables.join(', ')}`);
   else ok.push(`Migratsiya jadvallari bor (${REQUIRED.tables.length})`);
 
-  const noRls = tables.filter((t) => (t.relname.startsWith('sd_') || t.relname === 'audit_logs') && !t.relrowsecurity).map((t) => t.relname);
+  const noRls = tables.filter((t) => (/^(sd|mp|drv)_/.test(t.relname) || t.relname === 'audit_logs') && !t.relrowsecurity).map((t) => t.relname);
   if (noRls.length) problems.push(`RLS yoqilmagan: ${noRls.join(', ')}`);
-  else ok.push('sd_* va audit_logs jadvallarida RLS yoqilgan');
+  else ok.push('sd_*/mp_*/drv_* va audit_logs jadvallarida RLS yoqilgan');
 
   const { rows: fns } = await pool.query(
     `SELECT p.oid, p.proname, pg_get_function_identity_arguments(p.oid) AS args
      FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-     WHERE n.nspname = 'public' AND (p.proname LIKE 'sd\\_%' OR p.proname = 'write_audit')`);
+     WHERE n.nspname = 'public' AND (p.proname LIKE 'sd\\_%' OR p.proname LIKE 'mp\\_%' OR p.proname LIKE 'drv\\_%' OR p.proname = 'write_audit')`);
   const names = new Set(fns.map((f) => f.proname));
   const missingFns = REQUIRED.functions.filter((f) => !names.has(f));
   if (missingFns.length) problems.push(`Funksiya yo'q: ${missingFns.join(', ')}`);
@@ -44,7 +46,7 @@ async function runDbChecks(pool) {
     }
   }
   if (open.length) problems.push(`Ochiq funksiyalar (anon/authenticated chaqira oladi): ${open.slice(0, 10).join('; ')}${open.length > 10 ? ` … +${open.length - 10}` : ''}`);
-  else ok.push(`${fns.length} ta sd_*/audit funksiyasi anon/authenticated uchun yopiq`);
+  else ok.push(`${fns.length} ta sd_*/mp_*/drv_*/audit funksiyasi anon/authenticated uchun yopiq`);
 
   const { rows: trg } = await pool.query(
     `SELECT DISTINCT c.relname FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid JOIN pg_proc p ON p.oid = t.tgfoid

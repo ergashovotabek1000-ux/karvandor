@@ -1,0 +1,191 @@
+/* ═══════════════════════════════════════════════════════════
+   LogIN — prototip uchun umumiy uslublar
+   Mavjud LogIN dizayn tizimi: DM Sans / DM Mono, neytral fon (#e8ecef),
+   yengil neumorfizm, grafit asosiy tugma. Rang faqat holat uchun:
+   yashil = bajarildi, sariq = kutilmoqda, qizil = muammo.
+   Referenslardan faqat joylashuv olingan, rang palitrasi olinmagan.
+   ═══════════════════════════════════════════════════════════ */
+:root{
+  /* Eski Karvandor HTML dizayn tizimi (apps/admin-miniapp, apps/cargo-miniapp) */
+  --bg:#e8ecef; --bg2:#dfe3e7; --card:#e8ecef;
+  --nm-l:#ffffff; --nm-s:#c5cdd4; --nm-s2:#b0bac2;
+  --raised:6px 6px 16px var(--nm-s),-4px -4px 12px var(--nm-l);
+  --raised-s:3px 3px 8px var(--nm-s),-2px -2px 6px var(--nm-l);
+  --raised-xs:2px 2px 5px var(--nm-s),-1px -1px 4px var(--nm-l);
+  --inset:inset 3px 3px 8px var(--nm-s),inset -3px -3px 6px var(--nm-l);
+  --inset-d:inset 4px 4px 12px var(--nm-s2),inset -3px -3px 8px var(--nm-l);
+  --pressed:inset 2px 2px 5px var(--nm-s),inset -1px -1px 4px var(--nm-l);
+  --primary:#1e3a4a; --accent:#2a7d5f; --accent2:#3aa07a; --gold:#e8a300; --info:#2980b9;
+  --ink:#1e3a4a; --ink2:#4a5d6b; --ink3:#627080; --subtle:#8fa0ad;
+  --line:rgba(30,58,74,.08); --line2:rgba(30,58,74,.06);
+  --graphite:#1e3a4a; --hover:rgba(30,58,74,.03);
+  --ok:#2a7d5f; --warn:#e8a300; --bad:#c0392b; --neutral:#627080;
+  --ok-bg:transparent; --warn-bg:transparent; --bad-bg:transparent;
+  --ff:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --ff-mono:'DM Mono','Courier New',monospace;
+  --r:16px; --rs:10px; --rl:24px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{font-family:var(--ff);background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.mono{font-family:var(--ff-mono);font-weight:500;letter-spacing:-.2px}
+.muted{color:var(--ink3)}
+.ink2{color:var(--ink2)}
+.tnum{font-variant-numeric:tabular-nums}
+.hidden{display:none!important}
+
+/* ── Telefon ramkasi (faqat ish stolida ko'rish uchun) ── */
+.device-stage{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;gap:28px}
+.device{width:390px;height:844px;border-radius:44px;background:var(--bg);box-shadow:0 0 0 10px #1e3a4a,0 0 0 11px #3d5866,0 30px 60px rgba(30,58,74,.22);overflow:hidden;position:relative;display:flex;flex-direction:column}
+.device .statusbar{height:40px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 28px 0 32px;font:600 13px var(--ff);color:var(--ink)}
+.device .statusbar .r{display:flex;gap:6px;align-items:center}
+.tg-head{height:48px;flex:none;display:flex;align-items:center;gap:10px;padding:0 14px;background:var(--bg);box-shadow:var(--raised-s);position:relative;z-index:3}
+.tg-head .close{border:none;background:none;font-size:13px;font-weight:600;color:var(--ink2)}
+.tg-head .t{flex:1;text-align:center;font-weight:800;font-size:14.5px;color:var(--primary)}
+.tg-head .t small{display:block;font-weight:500;font-size:10.5px;color:var(--ink3);margin-top:-2px}
+.tg-head .dots{border:none;background:none;font-size:18px;color:var(--ink2);width:28px}
+@media (max-width:520px){
+  .device-stage{padding:0;display:block}
+  .device{width:100%;height:100vh;height:100dvh;border-radius:0;box-shadow:none}
+  .device .statusbar{display:none}
+  .side-notes{display:none}
+}
+
+/* ── Ilova ichki tuzilmasi ── */
+.app-body{flex:1;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;position:relative}
+.app-body::-webkit-scrollbar{display:none}
+.screen{padding:14px 16px 24px;display:none;animation:fade .18s ease}
+.screen.on{display:block}
+@keyframes fade{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}
+.bnav{flex:none;display:flex;background:var(--bg);padding:7px 6px 14px;box-shadow:0 -3px 10px var(--nm-s);position:relative;z-index:3}
+.bnav button{flex:1;border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;padding:3px 2px;font-size:10px;font-weight:600;color:var(--ink3);position:relative}
+.bnav button svg{width:34px;height:34px;padding:7px;border-radius:11px;color:var(--ink3);transition:all .15s}
+.bnav button.on{color:var(--accent)}.bnav button.on svg{background:var(--bg);box-shadow:var(--raised-s);color:var(--accent)}
+
+.bnav .badge{position:absolute;top:0;right:calc(50% - 22px);min-width:17px;height:17px;border-radius:9px;background:var(--accent);color:#fff;box-shadow:2px 2px 5px rgba(42,125,95,.35);font:700 10px var(--ff);display:flex;align-items:center;justify-content:center;padding:0 4px}
+
+/* ── Sarlavhalar ── */
+.h1{font-size:21px;font-weight:800;letter-spacing:-.3px;line-height:1.2;color:var(--primary)}
+.h2{font-size:15px;font-weight:700;letter-spacing:-.1px;color:var(--primary)}
+.sec{display:flex;align-items:baseline;justify-content:space-between;margin:18px 0 9px}
+.sec .h2{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--ink3)}
+.sec a,.sec button.link{font-size:11px;font-weight:700;color:var(--accent);background:var(--bg);border:none;box-shadow:var(--raised-xs);border-radius:20px;padding:4px 11px;text-decoration:none}
+.back{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.back button{width:36px;height:36px;border-radius:11px;border:none;background:var(--bg);box-shadow:var(--raised-s);color:var(--primary);display:flex;align-items:center;justify-content:center}
+
+/* ── Kartalar ── */
+.card{background:var(--bg);border-radius:20px;box-shadow:var(--raised);overflow:hidden;position:relative}
+.card::before,.stat::before{content:'';position:absolute;top:0;left:10%;right:10%;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.9),transparent);pointer-events:none}
+.card + .card{margin-top:14px}
+.card .ch{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line2)}
+.card .ch .h2{flex:1;font-size:13.5px}
+.card .cb{padding:12px 14px}
+.row{display:flex;align-items:center;gap:10px}
+.grow{flex:1;min-width:0}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.kv .k{font-size:10.5px;color:var(--ink3);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.kv .v{font-size:13.5px;font-weight:600;margin-top:1px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.stat{background:var(--bg);border-radius:16px;padding:13px 14px;box-shadow:var(--raised-s);position:relative;overflow:hidden}
+.stat .l{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.45px;color:var(--ink3)}
+.stat .v{font:800 22px var(--ff-mono);color:var(--primary);letter-spacing:-.5px;margin-top:3px;font-variant-numeric:tabular-nums}
+.stat .v small{font-size:12px;font-weight:600;color:var(--ink3);margin-left:3px;letter-spacing:0}
+.stat .f{font-size:11px;color:var(--ink3);margin-top:2px}
+.stat svg.spark{width:100%;height:34px;margin-top:6px;display:block}
+
+/* ── Tugmalar ── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:40px;padding:0 15px;border-radius:11px;border:none;background:var(--bg);color:var(--accent);font-weight:700;font-size:13px;box-shadow:var(--raised-s);white-space:nowrap;transition:background .15s,box-shadow .15s}
+.btn:hover{box-shadow:var(--raised)}
+.btn:active{box-shadow:var(--pressed)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.primary{background:var(--accent);color:#fff;box-shadow:3px 3px 8px rgba(42,125,95,.3),-1px -1px 4px rgba(255,255,255,.4)}
+.btn.primary:active{box-shadow:inset 2px 2px 5px rgba(0,0,0,.2)}
+.btn.primary:disabled{background:var(--bg);color:var(--subtle);box-shadow:var(--pressed);opacity:1}
+.btn.primary:hover{opacity:.93}
+.btn.block{width:100%;height:48px;font-size:14px;border-radius:14px}
+.btn.sm{height:30px;padding:0 11px;font-size:11.5px;border-radius:9px;box-shadow:var(--raised-xs)}
+.btn.icon{width:38px;padding:0}
+.btn.danger{color:var(--bad)}
+.btn.ok{color:var(--ok)}
+.btn.icon{color:var(--primary)}
+.btns{display:flex;gap:8px}
+.btns > .btn{flex:1}
+
+/* ── Holat belgisi ── */
+.st{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;border:none;font-size:11px;font-weight:700;color:var(--ink3);white-space:nowrap;background:var(--bg);box-shadow:var(--raised-xs)}
+.st::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--neutral)}
+.st.ok{color:var(--ok)}.st.ok::before{background:var(--ok)}
+.st.warn{color:var(--warn)}.st.warn::before{background:var(--warn)}
+.st.bad{color:var(--bad)}.st.bad::before{background:var(--bad)}
+.st.idle::before{background:transparent;border:1px solid var(--ink3)}
+.tag{display:inline-flex;align-items:center;padding:2px 9px;border-radius:20px;font-size:10.5px;font-weight:700;color:var(--ink2);white-space:nowrap;background:var(--bg);box-shadow:var(--raised-xs)}
+.tag.dark{background:var(--bg);color:var(--bad);box-shadow:var(--raised-xs)}
+.plate{font:500 11.5px var(--ff-mono);letter-spacing:.3px;border-radius:7px;padding:2px 7px;white-space:nowrap;background:var(--bg);box-shadow:var(--pressed);color:var(--primary)}
+.demo-tag{font:700 9.5px var(--ff-mono);letter-spacing:.8px;background:var(--bg);color:var(--gold);padding:3px 8px;border-radius:20px;box-shadow:var(--raised-xs)}
+
+/* ── Progress ── */
+.bar{height:7px;border-radius:4px;background:var(--bg);box-shadow:var(--pressed);overflow:hidden}
+.bar > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:4px;transition:width .3s}
+
+.bar.warn > i{background:linear-gradient(90deg,var(--gold),#f5b922)}
+
+/* ── Formalar ── */
+.field{margin-bottom:12px}
+.field > label{display:block;font-size:11px;font-weight:700;color:var(--ink3);margin-bottom:6px;text-transform:uppercase;letter-spacing:.4px}
+.input,.select,textarea.input{width:100%;height:44px;border-radius:11px;border:none;background:var(--bg);box-shadow:var(--inset);padding:0 13px;font-size:13.5px;outline:none;color:var(--ink)}
+textarea.input{height:auto;min-height:64px;padding:10px 12px;resize:vertical}
+.input:focus,.select:focus{box-shadow:var(--inset-d)}
+.hint{font-size:11px;color:var(--ink3);margin-top:4px}
+.seg{display:flex;background:var(--bg);border-radius:11px;padding:4px;box-shadow:var(--inset)}
+.seg button{flex:1;border:none;background:none;height:32px;border-radius:8px;font-size:12.5px;font-weight:600;color:var(--ink3)}
+.seg button.on{background:var(--bg);color:var(--accent);box-shadow:var(--raised-s)}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:30px;padding:0 13px;border-radius:20px;border:none;background:var(--bg);font-size:11.5px;font-weight:700;color:var(--ink3);box-shadow:var(--raised-xs);margin:3px 0}
+.chip.on{color:var(--accent);box-shadow:var(--pressed)}
+.qty{display:inline-flex;align-items:center;border-radius:11px;overflow:hidden;background:var(--bg);box-shadow:var(--inset)}
+.qty button{width:30px;height:30px;border:none;background:none;font-size:16px;font-weight:700;color:var(--accent)}
+.qty input{width:44px;height:30px;border:none;color:var(--primary);text-align:center;font:600 13px var(--ff-mono);background:transparent;outline:none}
+
+/* ── Xarita (placeholder) ── */
+.map{position:relative;background:#dde2e6;overflow:hidden}
+.map.inset{box-shadow:var(--inset-d)}
+.map svg{display:block;width:100%;height:100%}
+.map .map-label{position:absolute;left:8px;bottom:8px;font:600 9.5px var(--ff-mono);letter-spacing:.4px;color:var(--ink3);background:rgba(232,236,239,.9);padding:2px 6px;border-radius:4px}
+.pin-no{font:700 10px var(--ff-mono)}
+
+/* ── Ro'yxatlar ── */
+.list > li{list-style:none;display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line2)}
+.list > li:last-child{border-bottom:none}
+.no{width:28px;height:28px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font:600 11px var(--ff-mono);color:var(--ink2);background:var(--bg);box-shadow:var(--raised-xs)}
+.no.done{color:var(--accent);box-shadow:var(--pressed)}
+.no.cur{background:var(--accent);color:#fff;box-shadow:2px 2px 6px rgba(42,125,95,.35)}
+.ic{width:38px;height:38px;flex:none;border-radius:11px;display:flex;align-items:center;justify-content:center;color:var(--accent);background:var(--bg);box-shadow:var(--raised-s)}
+.ic svg{width:18px;height:18px}
+
+/* ── Toast va bottom sheet ── */
+.toast{position:absolute;left:16px;right:16px;bottom:90px;background:var(--bg);color:var(--primary);box-shadow:var(--raised);border-left:3px solid var(--accent);border-radius:14px;font-weight:600 !important;padding:11px 14px;font-size:12.5px;font-weight:500;opacity:0;transform:translateY(8px);transition:all .2s;pointer-events:none;z-index:50}
+.toast.on{opacity:1;transform:none}
+.sheet-bg{position:absolute;inset:0;background:rgba(30,58,74,.25);z-index:40;display:none}
+.sheet-bg.on{display:block}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:24px 24px 0 0;box-shadow:0 -6px 20px rgba(30,58,74,.15);padding:8px 16px 22px;z-index:41;transform:translateY(105%);transition:transform .22s ease;max-height:86%;overflow-y:auto}
+.sheet.on{transform:none}
+.sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--bg);box-shadow:var(--pressed);margin:0 auto 12px}
+
+/* ── Yon izohlar (ish stolida) ── */
+.side-notes{width:300px;font-size:12.5px;color:var(--ink2);align-self:center}
+.side-notes h3{font-size:13px;color:var(--ink);margin:14px 0 6px}
+.side-notes h3:first-child{margin-top:0}
+.side-notes ol,.side-notes ul{padding-left:18px}
+.side-notes li{margin-bottom:4px}
+.side-notes .nav-proto a{display:inline-block;margin:0 8px 8px 0;color:var(--accent);font-weight:700;text-decoration:none;background:var(--bg);box-shadow:var(--raised-xs);border-radius:20px;padding:4px 11px;font-size:11.5px}
+.side-notes .demo-box{box-shadow:var(--inset);border-radius:14px;padding:12px 14px;margin-top:12px}
+.side-notes .demo-box button{margin-top:6px}
+.btn svg{width:16px;height:16px;flex:none}
+.back button svg{width:18px;height:18px}
+.ic svg,.st svg{flex:none}
+/* Tugma ko'rinishidagi kartalarda brauzer chegarasini olib tashlash */
+button.cat,button.sup,button.bell,.thumb,.nitem{border:none}
+.prod .pimg,.cart-line .thumb,.cat .ci{background:var(--bg);box-shadow:var(--inset)}
+a.btn{text-decoration:none}

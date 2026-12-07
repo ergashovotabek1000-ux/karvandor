@@ -1,14 +1,14 @@
 /**
  * Baza darajasidagi xavfsizlik: barcha migratsiyalardan keyin sd_* funksiyalari
  * anon/authenticated uchun yopiq, RLS yoqilgan, tarix jadvallari append-only.
- * (scripts/check-env.js ham shu tekshiruvlardan foydalanadi.) TEST_DATABASE_URL kerak.
+ * (scripts/check-env.js ham shu tekshiruvlardan foydalanadi.)
  */
 const test = require('node:test');
 const assert = require('node:assert');
 const { createTestDatabase } = require('./helpers/pgDatabase');
 const { runDbChecks } = require('../scripts/dbChecks');
 
-test('Baza xavfsizligi: funksiya huquqlari, RLS, append-only', { skip: !process.env.TEST_DATABASE_URL && 'TEST_DATABASE_URL berilmagan' }, async (t) => {
+test('Baza xavfsizligi: funksiya huquqlari, RLS, append-only', {}, async (t) => {
   const db = await createTestDatabase();
   t.after(() => db.cleanup());
   const { ok, problems } = await runDbChecks(db.pool);

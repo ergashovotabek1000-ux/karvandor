@@ -14,7 +14,9 @@
 (function () {
   'use strict';
 
-  const BASE = (window.KARVANDOR_API_URL || localStorage.getItem('kv_api_url') || 'http://localhost:3000').replace(/\/$/, '');
+  // npm start bilan bir serverdan berilganda (/config.js bor) API shu manzilda
+  const BASE = (window.KARVANDOR_API_URL || localStorage.getItem('kv_api_url') ||
+    (window.KARVANDOR_CONFIG ? location.origin : 'http://localhost:3000')).replace(/\/$/, '');
   const API = BASE + '/api/v1/distribution';
 
   // ── Demo rejimi ─────────────────────────────────────────────
@@ -646,6 +648,7 @@
         <td class="num"><div class="sd-actions" style="justify-content:flex-end">
           ${r.status === 'planned' && sess?.verified_at ? `<button class="sd-btn sm primary" onclick="SD.loadRun('${r.id}', ${r.planned_qty}, ${js(r.vehicle?.plate_number)})">Topshirildi</button>` : ''}
           ${r.status === 'loaded' ? `<button class="sd-btn sm primary" onclick="SD.runDepart('${r.id}')">Yo'lga chiqdi</button>` : ''}
+          ${['planned', 'loaded'].includes(r.status) ? `<button class="sd-btn sm" onclick="SD.labels('${r.id}')" title="Haydovchi yuk olishda skanerlaydi">QR yorliqlar</button>` : ''}
           ${r.status === 'planned' ? `<button class="sd-btn sm danger" onclick="SD.cancelRun('${r.id}')">Bekor</button>` : ''}</div></td></tr>`);
 
       const actions = `<div class="sd-actions">
@@ -1005,6 +1008,23 @@
 
   async function cancelRun(runId) { if (await act(() => api('DELETE', `/runs/${runId}`), 'Reys bekor qilindi')) reload(); }
 
+  // Reys yorliqlari (QR) — chop etish uchun yangi oynada
+  async function labels(runId) {
+    const w = window.open('', '_blank');
+    try {
+      const r = currentRole();
+      const token = state.tokens[r] || (await login(r));
+      const res = await fetch(`${BASE}/api/v1/driver/runs/${runId}/labels`, { headers: { Authorization: `Bearer ${token}` } });
+      const html = await res.text();
+      if (!res.ok) throw new Error((() => { try { return JSON.parse(html).error; } catch { return `Xato (${res.status})`; } })());
+      const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+      if (w) w.location = url; else location.href = url;
+    } catch (e) {
+      if (w) w.close();
+      toast(e.message, 'danger');
+    }
+  }
+
   function loadRun(runId, qty, plateNo) {
     openForm({
       title: `Topshirish: cross-dock → ${plateNo}`, submit: 'Topshirildi',
@@ -1169,7 +1189,7 @@
       });
     },
     newShipment, createDemo, editDestinations, editStoreOrders, assignLinehaul, plan, dispatch, depart, statusAction,
-    arrive, unloading, verify, newRun, cancelRun, loadRun, runDepart, deliver, adjustOrder, audit, quick,
+    arrive, unloading, verify, newRun, cancelRun, loadRun, labels, runDepart, deliver, adjustOrder, audit, quick,
     taskDepart, taskArrive,
   };
 })();

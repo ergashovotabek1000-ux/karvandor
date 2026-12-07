@@ -1,7 +1,7 @@
 {
   "name": "karvandor",
   "version": "1.0.0",
-  "description": "Karvandor — Logistics Platform Backend + Bots",
+  "description": "Karvandor — logistika platformasi: backend, Mini App ilovalar va botlar",
   "private": true,
   "workspaces": [
     "backend",
@@ -13,13 +13,16 @@
     "node": ">=18.0.0"
   },
   "scripts": {
+    "setup": "npm install",
+    "start": "node backend/scripts/start.js",
+    "reset": "node backend/scripts/reset-data.js",
     "dev": "concurrently \"npm run dev -w backend\" \"npm run dev -w bots/admin-bot\" \"npm run dev -w bots/driver-bot\" \"npm run dev -w bots/cargo-bot\"",
     "dev:backend": "npm run dev -w backend",
     "dev:admin": "npm run dev -w bots/admin-bot",
     "dev:driver": "npm run dev -w bots/driver-bot",
     "dev:cargo": "npm run dev -w bots/cargo-bot",
     "build": "npm run build --workspaces",
-    "start": "npm run start --workspaces"
+    "start:all": "npm run start --workspaces"
   },
   "devDependencies": {
     "concurrently": "^8.2.2"
