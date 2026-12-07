@@ -176,4 +176,4 @@ function sameCompany(req, res, next) {
   next();
 }
 
-module.exports = { telegramAuth, requireAuth, requireRole, sameCompany };
+module.exports = { telegramAuth, requireAuth, requireRole, sameCompany, verifyTelegramInitData };

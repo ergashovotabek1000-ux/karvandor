@@ -44,6 +44,8 @@ app.use('/api/documents',     require('./api/routes/documents'));
 app.use('/api/notifications', require('./api/routes/notifications'));
 app.use('/api/smart-match',   require('./api/routes/smartMatch'));
 app.use('/api/v1/distribution', require('./modules/distribution/router'));
+app.use('/api/v1/marketplace',  require('./modules/marketplace/router'));
+app.use('/api/v1/driver',       require('./modules/driver/router'));
 
 // ── Webhook (Telegram botlar shu yerga yuboradi) ──
 app.use('/webhook', require('./api/routes/webhook'));
