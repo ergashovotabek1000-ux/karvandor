@@ -9,7 +9,7 @@
 
 ### project-manager
 - **Fayl:** `.claude/agents/project-manager.md`
-- **Rol:** Chief Project Manager va AI jamoa koordinatori
+- **Rol:** Chief Project Manager va AI jamoa koordinatori — mavjud prototipni (Express backend, grammY botlar, Mini App'lar, Supabase) boshqaradi
 - **Javobgarligi:** strategiya, MVP scope, roadmap, tasklar, koordinatsiya, deliverable
   review, progress tracking, risklar, hujjatlar, hisobot
 - **Chegarasi:** ilova kodini yozmaydi; mahsulot bo'yicha muhim qarorni asoschisiz
