@@ -1593,6 +1593,10 @@ document.addEventListener('DOMContentLoaded',()=>{
 // ═══════════════════════════════
 
 (function(){
+  // Rol boti orqali ochilganda (?bot=dispatcher va h.k.) shu rol bilan boshlanadi
+  const fromBot = new URLSearchParams(location.search).get('bot');
+  const start = {director:'director-overview',dispatcher:'dispatcher-drivers',logcompany:'logcompany-overview',superadmin:'superadmin-platform'};
+  if (start[fromBot]) { role = fromBot; page = start[fromBot]; }
   renderNav();
   showPage();
   renderContent();

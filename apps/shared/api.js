@@ -91,7 +91,9 @@ A.login = async (o) => {
     localStorage.removeItem(tokenKey());
   }
   for (;;) {
-    let initData = A.initData();
+    // DEMO rejimida Telegram ichida ham demo foydalanuvchi tanlanadi (hakam istalgan rolni sinab ko'ra oladi);
+    // production'da faqat Telegram imzosi bilan
+    let initData = CFG.demo ? null : A.initData();
     if (!initData) {
       if (!CFG.demo) {
         const el = document.getElementById('login');
@@ -108,7 +110,7 @@ A.login = async (o) => {
     } catch (e) {
       if (e.status === 404 && o.allowRegister) return { notRegistered: true, initData };
       UI.toast(e.message);
-      if (TG) {
+      if (TG && !CFG.demo) {
         const el = document.getElementById('login');
         el.innerHTML = `<div class="h1">Kirib bo'lmadi</div><div class="err-box" style="margin-top:12px">${UI.esc(e.message)}</div>`;
         el.classList.add('on');

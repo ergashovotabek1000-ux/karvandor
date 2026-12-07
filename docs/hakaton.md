@@ -1,0 +1,96 @@
+# Hakaton: Karvandor MVP'ni serverga qo'yish va ko'rsatish
+
+Maqsad: hakamlar Karvandor'ni **haqiqiy Telegram ichida** telefonda sinab ko'rsin.
+Hakaton uchun server **DEMO rejimida** ishlaydi: soxta (DEMO) ma'lumotlar, hakam istalgan rolni tanlab kira oladi.
+Haqiqiy ma'lumot kiritilmaydi.
+
+## Ko'rsatiladigan qism
+
+| Bot | Ochiladigan ilova | Nima ko'rsatiladi |
+| --- | --- | --- |
+| Haydovchi boti (`DRIVER_BOT_TOKEN`) | `/haydovchi/` | Vazifalar, QR bilan yuk olish, xarita, do'konga tasdiq kodi bilan topshirish |
+| Do'kon boti (`SHOP_BOT_TOKEN`) | `/dokon/` | Ro'yxatdan o'tish, hududiy katalog va reklama, buyurtma, haydovchini kuzatish, qabul |
+| Admin boti (`ADMIN_BOT_TOKEN`) | `/admin/` | Rahbar, dispetcher, Smart Distribution, Marketplace (sotuvchi), superadmin hududiy reklama |
+
+Rahbar, dispetcher va superadmin uchun alohida botlar (`DIRECTOR_BOT_TOKEN` va h.k.) ixtiyoriy: ular ham admin panelni o'sha rol bilan ochadi.
+Yuk egasi ilovasi hakatonda ko'rsatilmaydi.
+
+## 1. Server (HTTPS shart)
+
+Telegram Mini App faqat `https://` manzilda ochiladi. Ikki yo'l:
+
+**A. VPS (tavsiya):** Ubuntu server, domen (masalan `karvandor.uz`) serverga yo'naltirilgan.
+
+```bash
+git clone https://github.com/ergashovotabek1000-ux/karvandor.git && cd karvandor
+cp .env.example .env        # keyin .env ni tahrirlang (pastda)
+docker compose up -d --build
+```
+
+HTTPS uchun Caddy (sertifikatni o'zi oladi):
+
+```bash
+sudo apt install -y caddy
+echo 'karvandor.uz {
+  reverse_proxy localhost:3000
+}' | sudo tee /etc/caddy/Caddyfile
+sudo systemctl restart caddy
+```
+
+**B. Noutbuk + tunnel (zaxira yo'l):** `npm install && npm start`, keyin boshqa terminalda
+`cloudflared tunnel --url http://localhost:3000`. Chiqqan `https://....trycloudflare.com` manzil vaqtinchalik:
+noutbuk o'chsa yoki tunnel qayta ishga tushsa, manzil o'zgaradi (PUBLIC_URL ni yangilash kerak).
+
+## 2. Botlar (Otabek o'zi qiladi, tokenlar hech kimga yuborilmaydi)
+
+@BotFather → `/newbot` → 3 ta bot: haydovchi, do'kon, admin. Tokenlarni **faqat** serverdagi `.env` ga yozing:
+
+```
+KARVANDOR_MODE=demo
+PUBLIC_URL=https://karvandor.uz
+DRIVER_BOT_TOKEN=...
+SHOP_BOT_TOKEN=...
+ADMIN_BOT_TOKEN=...
+YANDEX_MAPS_API_KEY=...     # ixtiyoriy
+```
+
+So'ng `docker compose up -d` (yoki `npm start` ni qayta ishga tushiring). Loglarda har bot uchun
+`@username ishlayapti → https://...` chiqishi kerak: `docker compose logs app | grep boti`.
+Batafsil: [botlar.md](botlar.md).
+
+## 3. Tekshiruv
+
+```bash
+npm run check:server -- https://karvandor.uz
+```
+
+Hammasi `✓` bo'lishi kerak (sahifalar, API, har bir rol demo kirishi). So'ng telefonda har bir botda `/start` → tugma → ilova ochiladi.
+
+## 4. Demo oldidan ma'lumotlarni tozalash
+
+Sinov paytida o'zgargan ma'lumotlarni boshlang'ich DEMO holatiga qaytarish:
+
+- Noutbukda: `npm run reset` (so'ng `npm start`).
+- Docker'da: `docker compose down -v && docker compose up -d` (baza o'chiriladi va demo ma'lumot qayta yuklanadi).
+
+## 5. Hakam uchun ssenariy (8–10 daqiqa)
+
+1. **Superadmin — hududiy reklama** (admin boti → Superadmin → Hududiy reklama): Navoiy shahri uchun reklama yaratish,
+   "Qaysi do'kon ko'radi" bilan tekshirish.
+2. **Do'kon** (do'kon boti → "Oila market"): yuqorida shu reklama; katalogda faqat Navoiy'ga yetkazadigan sotuvchilar;
+   buyurtma berish (narx serverda hisoblanadi, minimal summa tekshiriladi).
+3. **Sotuvchi** (admin boti → Rahbar yoki Dispetcher → Marketplace): yangi buyurtmani qabul qilish, transport va haydovchi biriktirish.
+4. **Haydovchi** (haydovchi boti → Jasur): vazifa, xarita, "yetib keldim"; do'kon ilovasida haydovchi joylashuvi ko'rinadi.
+5. **Topshirish:** haydovchi do'kon aytgan tasdiq kodini kiritadi (B-000001 uchun **4827**); do'kon qabul qiladi,
+   kam kelsa sababini yozadi.
+6. **Smart Distribution** (admin boti → Dispetcher → Smart Distribution): zavod → cross-dock → kichik transportlar → do'konlar;
+   "QR yorliqlar" → haydovchi ilovasida QR skaner bilan yuk olish.
+7. **Xavfsizlik va arxitektura (og'zaki):** har bir korxona ma'lumoti ajratilgan, rollar serverda tekshiriladi,
+   har bir amal audit jurnaliga yoziladi, barcha ilovalar bitta ochiq API orqali ishlaydi (`/api/v1/openapi.json`).
+
+## Nima sinalgan, nima yo'q (7-dekabr holati)
+
+- Sinalgan: avtomatik testlar 69/69 (o'rnatilgan baza va Postgres 16), `check:server` lokal serverda,
+  brauzerda Telegram'ning soxta muhiti bilan (DEMO kirish, rol tanlash).
+- Sinalmagan: haqiqiy Telegram ichida (8-dekabr rejada), haqiqiy Yandex xarita kaliti, iPhone/Safari,
+  Docker obrazi (sinov muhitida Docker yo'q), Supabase'da migratsiyalar.

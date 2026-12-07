@@ -38,6 +38,10 @@ Standart rejim **DEMO**: soxta ma'lumotlar, kirishda demo foydalanuvchi tanlanad
 Batafsil (noutbuk, telefon, server, Telegram): **[docs/ishga-tushirish.md](docs/ishga-tushirish.md)**.
 Eski usul (Supabase + botlar): **SETUP.md**, `npm run start:all`.
 
+## Hakaton
+
+Serverga qo'yish, botlar, tekshiruv (`npm run check:server`) va hakam uchun ssenariy: [docs/hakaton.md](docs/hakaton.md).
+
 ## Ekotizm: har bir rol uchun bot va Mini App
 
 - Rol botlari (superadmin, rahbar, dispetcher, logistika, haydovchi, do'konchi, yuk egasi) bitta jarayonda ishlaydi;

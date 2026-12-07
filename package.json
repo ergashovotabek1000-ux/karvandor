@@ -22,7 +22,8 @@
     "dev:driver": "npm run dev -w bots/driver-bot",
     "dev:cargo": "npm run dev -w bots/cargo-bot",
     "build": "npm run build --workspaces",
-    "start:all": "npm run start --workspaces"
+    "start:all": "npm run start --workspaces",
+    "check:server": "node backend/scripts/check-server.js"
   },
   "devDependencies": {
     "concurrently": "^8.2.2"

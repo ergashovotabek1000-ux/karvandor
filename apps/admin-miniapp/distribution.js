@@ -88,12 +88,14 @@
   const demoTag = (notes) => (isDemo(notes) ? ' <span class="sd-st idle" title="Demo ma\'lumot">DEMO</span>' : '');
   // Bekor qilingan jo'natmada yo'nalishlar ham bekor bo'ladi: ularni yashirmaymiz
   const liveDests = (d) => (d.shipment.status === 'cancelled' ? d.destinations : d.destinations.filter((x) => x.status !== 'cancelled'));
-  const inTelegram = () => Boolean(window.Telegram?.WebApp?.initData);
+  // Haqiqiy Telegram kirishi (production). DEMO rejimida Telegram ichida ham demo paneli ko'rinadi
+  const inTelegram = () => Boolean(window.Telegram?.WebApp?.initData) && !window.KARVANDOR_CONFIG?.demo;
   const TRUCK = '<svg class="truck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6h13v10H1z"/><path d="M14 9h4l4 4v3h-8z"/><circle cx="5.5" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/></svg>';
 
   // ── Auth va API ─────────────────────────────────────────────
   async function login(r) {
-    let initData = window.Telegram?.WebApp?.initData;
+    // DEMO rejimida (server sozlamasi) Telegram ichida ham demo foydalanuvchi: rol almashtirgich ishlaydi
+    let initData = window.KARVANDOR_CONFIG?.demo ? null : window.Telegram?.WebApp?.initData;
     if (!initData) {
       const users = DEMO_USERS[r] || DEMO_USERS.dispatcher;
       const u = users.find((x) => x.tg === state.demo[r]) || users[0];

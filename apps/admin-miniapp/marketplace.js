@@ -32,7 +32,8 @@
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
 
   async function login(r) {
-    let initData = window.Telegram?.WebApp?.initData;
+    // DEMO rejimida (server sozlamasi) Telegram ichida ham demo foydalanuvchi: rol almashtirgich ishlaydi
+    let initData = window.KARVANDOR_CONFIG?.demo ? null : window.Telegram?.WebApp?.initData;
     if (!initData) {
       const tg = DEMO_USERS[r] || DEMO_USERS.dispatcher;
       initData = `user=${encodeURIComponent(JSON.stringify({ id: tg, first_name: 'Demo' }))}&auth_date=${Math.floor(Date.now() / 1000)}&hash=demo`;
