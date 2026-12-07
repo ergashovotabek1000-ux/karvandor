@@ -18,6 +18,7 @@ tekshirilmagan (jonli Supabase loyihasi va botlar bu sessiyadan ko'rinmaydi).
 |---|---|
 | TASK-001 — Project Manager agenti va boshqaruv hujjatlari | `.claude/agents/project-manager.md`, `docs/management/` ichidagi 7 hujjat |
 | Repozitoriya auditi (dastlabki) | Topilmalar `RISK_REGISTER.md` da fayl va qator havolalari bilan |
+| TASK-002 — birja elementlari bo'yicha qaror | D-007, `DECISION_LOG.md` |
 
 ## 3. Faol tasklar
 
@@ -25,11 +26,8 @@ Yo'q — keyingi tasklar asoschi qarorlariga bog'langan.
 
 ## 4. To'siqlar (blockers)
 
-1. **Mahsulot yo'nalishidagi ziddiyat.** Mavjud kodda ommaviy yuk birjasi elementlari bor
-   (`freight_listings` — "Yuk birjasi e'lonlari", `cargo-bot` tashqi yuk beruvchilar uchun),
-   bu "ommaviy marketplace emas" qoidasiga zid. Qaror bo'lmaguncha MVP scope qotirilmaydi.
-2. **Nom nomuvofiqligi.** Topshiriqda "Karvando", repozitoriya va kodda "Karvandor".
-3. **Agent jamoasi tasdiqlanmagan.** `AGENT_REGISTRY.md` dagi 7 agent taklif holatida.
+1. **Nom nomuvofiqligi.** Topshiriqda "Karvando", repozitoriya va kodda "Karvandor".
+2. **Agent jamoasi tasdiqlanmagan.** `AGENT_REGISTRY.md` dagi 7 agent taklif holatida.
 
 ## 5. Aniqlangan risklar
 
@@ -41,23 +39,21 @@ Yuqori darajali 4 ta (to'liq ro'yxat `RISK_REGISTER.md` da):
   `service_role` uchun.
 - **R-003** — `vehicles` jadvalida tasdiqlash (verification) maydonlari yo'q, bu
   tasdiqlangan biznes qoidasiga zid.
-- **R-004** — Kodda ommaviy birja elementlari saqlanib turgani.
+- **R-004** — Kodda ommaviy birja elementlari saqlanib turgani — asoschi tomonidan
+  **qabul qilingan risk** (D-007): hozircha o'zgartirilmaydi, Faza 1 dan keyin qayta ko'riladi.
 
 ## 6. Asoschidan kutilayotgan qarorlar
 
-1. `freight_listings` va `cargo-bot` nima bo'ladi — kompaniya ichki ehtiyoji sifatida
-   qoladimi, qayta ishlanadimi yoki olib tashlanadimi?
-2. Mahsulot nomi: **Karvando** yoki **Karvandor**?
-3. `AGENT_REGISTRY.md` dagi taklif qilingan agentlardan qaysilari yaratilsin? (Tavsiya:
+1. Mahsulot nomi: **Karvando** yoki **Karvandor**?
+2. `AGENT_REGISTRY.md` dagi taklif qilingan agentlardan qaysilari yaratilsin? (Tavsiya:
    `security-engineer`, `database-engineer`, `backend-engineer` — birinchi uchligi.)
-4. Taklif qilingan **ROADMAP** (Faza 0-3) tasdiqlanadimi?
-5. Jonli Supabase loyihasidagi RLS holatini tekshirish uchun ruxsat/ma'lumot berilsinmi
+3. Taklif qilingan **ROADMAP** (Faza 0-3) tasdiqlanadimi?
+4. Jonli Supabase loyihasidagi RLS holatini tekshirish uchun ruxsat/ma'lumot berilsinmi
    (R-001 va R-002 ni yopish uchun kerak)?
 
 ## 7. Keyingi tavsiya etilgan qadamlar
 
-1. 6-savolga javob olish → R-001/R-002 ni darhol tekshirish (xavfsizlik ustuvor).
-2. 1-savolga javob olish → MVP scope ni qotirish (TASK-002).
-3. Birinchi uchta maxsus agentni yaratish (TASK-004).
-4. Arxitektura auditini ishga tushirish (TASK-005) — natijasi Faza 1 rejasini aniqlaydi.
-5. Faza 1 ni boshlashdan oldin minimal test talabini o'rnatish (R-005).
+1. Jonli Supabase RLS holatini tekshirish → R-001/R-002 ni yopish (xavfsizlik ustuvor).
+2. Birinchi uchta maxsus agentni yaratish (TASK-004).
+3. Arxitektura auditini ishga tushirish (TASK-005) — natijasi Faza 1 rejasini aniqlaydi.
+4. Faza 1 ni boshlashdan oldin minimal test talabini o'rnatish (R-005).

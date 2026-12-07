@@ -9,6 +9,7 @@
 | ID | Task | Isbot |
 |---|---|---|
 | TASK-001 | Project Manager agenti va boshqaruv hujjatlari yaratilishi | `.claude/agents/project-manager.md`, `docs/management/*.md` (shu commit) |
+| TASK-002 | `freight_listings` / `cargo-bot` taqdiri bo'yicha qaror | D-007 (`DECISION_LOG.md`): hozircha o'zgarishsiz qoldiriladi |
 
 ## In progress
 
@@ -18,7 +19,6 @@ Yo'q.
 
 | ID | Task | Nima kutilmoqda |
 |---|---|---|
-| TASK-002 | MVP scope ni qotirish | Asoschi javobi: `freight_listings` / `cargo-bot` ommaviy birja modeli saqlanadimi? |
 | TASK-003 | Mahsulot nomini yakunlash (Karvando / Karvandor) | Asoschi qarori |
 | TASK-004 | Maxsus agentlar ro'yxatini tasdiqlash | Asoschi qarori (`AGENT_REGISTRY.md` taklifi) |
 
@@ -45,6 +45,6 @@ Acceptance criteria:
   - 6 qoidaning har biri uchun aniq xulosa va kamida bitta fayl havolasi bor
   - Har bir ziddiyat uchun tuzatish varianti va taxminiy hajmi ko'rsatilgan
   - Hech qanday ilova kodi o'zgartirilmagan
-Dependencies: TASK-002
+Dependencies: none
 Business-rule check: 1-6
 ```

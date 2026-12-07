@@ -101,6 +101,9 @@ verification" and name who can verify it.
 
 1. `freight_listings` ("Yuk birjasi e'lonlari") + `bots/cargo-bot` serving external cargo
    senders look like a public exchange → conflicts with business rule 1. **R-004**
+   *Founder decision D-007: leave this code untouched for now. It is an accepted risk, not
+   a change of direction — rule 1 still holds. Add no feature to these components, keep
+   them out of MVP scope, and plan Phase 1 as if they did not exist.*
 2. All RLS policies are `service_role`-only
    (`supabase/migrations/001_initial_schema.sql:290-299`) → no tenant isolation in the DB,
    conflicts with rule 6. **R-002**
@@ -110,8 +113,9 @@ verification" and name who can verify it.
    → conflicts with rules 2-3. **R-003**
 5. `users.role` mixes a company-type role (`logcompany`) with job roles → **R-006**
 
-Do not plan Phase 1 work that assumes any of these is resolved. Each needs a founder
-decision or a `database-engineer`/`security-engineer` task first.
+Do not plan Phase 1 work that assumes any of these is resolved. Except where a founder
+decision is noted above, each needs a founder decision or a
+`database-engineer`/`security-engineer` task first.
 
 ## 4. Operating loop
 
