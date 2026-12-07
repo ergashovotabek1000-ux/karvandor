@@ -30,6 +30,11 @@ npm run dev:backend
 
 Batafsil: **SETUP.md**
 
+## Smart Distribution
+
+Ishlab chiqaruvchi → cross-docking → do'konlarga taqsimlash moduli: [docs/smart-distribution.md](docs/smart-distribution.md)
+(arxitektura, lokal demo, API, testlar).
+
 ## Texnologiyalar
 
 - **Backend**: Node.js + Express

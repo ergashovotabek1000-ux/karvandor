@@ -85,7 +85,7 @@ async function handleDriverUpdate(update) {
 
   if (text === '/sos') {
     // SOS signal - kompaniyaga xabar yuborish
-    const supabase = require('../db/supabase');
+    const supabase = require('../../db/supabase');
     const { data: user } = await supabase
       .from('users').select('*, drivers(*)')
       .eq('telegram_id', chatId).single();

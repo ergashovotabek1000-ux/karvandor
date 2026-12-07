@@ -6,6 +6,7 @@
  * Keyingi requestlarda JWT token ishlatiladi.
  */
 const crypto = require('crypto');
+const { insecureDevAuthAllowed } = require('../lib/env');
 const jwt    = require('jsonwebtoken');
 const supabase = require('../db/supabase');
 
@@ -28,7 +29,8 @@ function verifyTelegramInitData(initData, botToken) {
   const secretKey = crypto.createHmac('sha256', 'WebAppData').update(botToken).digest();
   const computedHash = crypto.createHmac('sha256', secretKey).update(dataCheckString).digest('hex');
 
-  return computedHash === hash;
+  if (!hash || hash.length !== computedHash.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(computedHash), Buffer.from(hash));
 }
 
 /**
@@ -53,12 +55,20 @@ async function telegramAuth(req, res) {
     const botToken = botTokenMap[botType];
     if (!botToken) return res.status(400).json({ error: 'Noto\'g\'ri botType' });
 
-    // Development da tekshirmaslik (test uchun)
-    if (process.env.NODE_ENV !== 'production') {
-      console.log('⚠️  Dev mode: Telegram auth o\'tkazib yuborildi');
+    // Imzo har doim tekshiriladi. Faqat lokal demoda: ALLOW_INSECURE_DEV_AUTH=true VA
+    // NODE_ENV aniq development/test bo'lsa o'tkazib yuboriladi (src/lib/env.js).
+    const skipCheck = insecureDevAuthAllowed();
+    if (skipCheck) {
+      console.log('⚠️  Dev mode: Telegram imzo tekshiruvi o\'tkazib yuborildi (ALLOW_INSECURE_DEV_AUTH)');
     } else {
       const isValid = verifyTelegramInitData(initData, botToken);
       if (!isValid) return res.status(401).json({ error: 'initData noto\'g\'ri' });
+      // Eski (ushlab qolingan) initData bilan qayta kirishning oldini olish
+      const authDate = Number(new URLSearchParams(initData).get('auth_date'));
+      const maxAge = Number(process.env.TELEGRAM_AUTH_MAX_AGE_SEC) || 24 * 3600;
+      if (!authDate || Date.now() / 1000 - authDate > maxAge) {
+        return res.status(401).json({ error: 'initData eskirgan, Mini App\'ni qayta oching' });
+      }
     }
 
     // initData dan user ma'lumotlarini olish

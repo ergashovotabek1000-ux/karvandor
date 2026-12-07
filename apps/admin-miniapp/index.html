@@ -418,6 +418,7 @@ select.finput{cursor:pointer}
 .confirm-box{background:var(--bg);box-shadow:var(--inset-d);border-radius:var(--r);padding:14px;margin-top:9px}
 .confirm-title{font-size:12px;font-weight:800;color:var(--warn);margin-bottom:8px}
 </style>
+<link rel="stylesheet" href="distribution.css">
 </head>
 <body>
 
@@ -945,6 +946,12 @@ select.finput{cursor:pointer}
       </div>
     </div>
 
+    <!-- ════ SMART DISTRIBUTION (distribution.js, backend API bilan) ════ -->
+    <div class="page fadein" id="p-director-distribution"><div id="sd-director-distribution"></div></div>
+    <div class="page fadein" id="p-dispatcher-distribution"><div id="sd-dispatcher-distribution"></div></div>
+    <div class="page fadein" id="p-logcompany-sdtasks"><div id="sd-logcompany-sdtasks"></div></div>
+    <div class="page fadein" id="p-driver-sdtasks"><div id="sd-driver-sdtasks"></div></div>
+
   </div><!-- /main -->
 </div><!-- /shell -->
 
@@ -1017,6 +1024,7 @@ const NAV = {
         {id:'overview',lbl:'Dashboard',ic:'grid'},
         {id:'avtopark',lbl:'Avtopark',ic:'truck',badge:15},
         {id:'analytics',lbl:'Tahlil',ic:'chart'},
+        {id:'distribution',lbl:'Smart Distribution',ic:'package'},
       ]},
       {lbl:'Boshqaruv',items:[
         {id:'docs',lbl:'Hujjatlar',ic:'shield',badge:3,bwarn:true},
@@ -1032,6 +1040,7 @@ const NAV = {
         {id:'drivers',lbl:'Haydovchilar',ic:'users',badge:6},
         {id:'orders',lbl:'Buyurtmalar',ic:'list',badge:5},
         {id:'map',lbl:'Xarita',ic:'map'},
+        {id:'distribution',lbl:'Smart Distribution',ic:'package'},
       ]},
       {lbl:"Qo'shimcha",items:[
         {id:'freight',lbl:'Yuk birjasi',ic:'package'},
@@ -1049,6 +1058,7 @@ const NAV = {
         {id:'orders',lbl:'Qatnovlarim',ic:'list'},
         {id:'docs',lbl:'Hujjatlarim',ic:'shield',badge:1,bwarn:true},
         {id:'profile',lbl:'Profil',ic:'user'},
+        {id:'sdtasks',lbl:'Taqsimot topshiriqlari',ic:'package'},
       ]},
     ]
   },
@@ -1061,6 +1071,7 @@ const NAV = {
         {id:'dispatchers',lbl:'Dispecherlar',ic:'users',badge:12},
         {id:'avtopark',lbl:'Avtopark',ic:'truck',badge:28},
         {id:'analytics',lbl:'Tahlil',ic:'chart'},
+        {id:'sdtasks',lbl:'Taqsimot topshiriqlari',ic:'package'},
       ]},
       {lbl:'Boshqaruv',items:[
         {id:'docs',lbl:'Hujjatlar',ic:'shield',badge:4,bwarn:true},
@@ -1191,6 +1202,7 @@ function showPage(){
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   const t=document.getElementById('p-'+page);
   if(t){t.classList.remove('fadein');void t.offsetWidth;t.classList.add('active','fadein');}
+  if(window.SD) SD.onPage(page);
 }
 
 // ═══════════════════════════════
@@ -1577,5 +1589,6 @@ document.addEventListener('DOMContentLoaded',()=>{
   renderContent();
 })();
 </script>
+<script src="distribution.js"></script>
 </body>
 </html>
