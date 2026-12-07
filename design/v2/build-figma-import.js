@@ -38,7 +38,7 @@ function build(name) {
     if (!s) throw new Error(`${name}: unknown icon #${id}`);
     return `<svg${attrs} viewBox="${s.vb}">${s.inner}</svg>`;
   });
-  html = html.replace(/src="assets\/([\w-]+\.(jpg|png))"/g, (_, file, ext) => {
+  html = html.replace(/src="assets\/([\w/-]+\.(jpg|png))"/g, (_, file, ext) => {
     const b64 = fs.readFileSync(path.join(dir, 'assets', file)).toString('base64');
     return `src="data:image/${ext === 'jpg' ? 'jpeg' : 'png'};base64,${b64}"`;
   });

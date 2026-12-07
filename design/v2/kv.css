@@ -21,9 +21,9 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 /* ===== Sidebar ===== */
 .sb{width:256px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:16px 14px}
 .brand{display:flex;align-items:center;gap:10px;padding:4px 6px 14px}
-.logo{width:32px;height:32px;border-radius:9px;background:linear-gradient(145deg,#25A046,#145C2A);display:flex;align-items:center;justify-content:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 2px 6px rgba(22,101,52,.35)}
-.logo svg{width:18px;height:18px;stroke:#fff;stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.brand b{font-size:16px;font-weight:700;letter-spacing:-.01em}
+.logo{width:32px;height:32px;border-radius:9px;background:#fff;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;box-shadow:0 1px 2px rgba(15,23,42,.06),0 4px 10px -4px rgba(15,23,42,.12);color:#0F172A}
+.logo svg{width:24px;height:24px;stroke:#0F172A;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.brand b{font-size:13px;font-weight:500;letter-spacing:.32em;text-transform:uppercase}
 .brand .collapse{margin-left:auto;color:var(--text-3)}
 .search{display:flex;align-items:center;gap:8px;height:36px;padding:0 10px;border:1px solid var(--border);border-radius:10px;color:var(--text-3);font-size:13px;margin-bottom:18px}
 .kbd{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--text-2);background:var(--surface-2);border:1px solid var(--border);border-radius:5px;padding:1px 5px}
@@ -235,3 +235,4 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .tabbar span{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:#94A3B8;font-weight:500}
 .tabbar span svg{width:20px;height:20px}
 .tabbar span.on{color:#fff}.tabbar span.on svg{color:#4ADE80}
+.m1 .logo-w{letter-spacing:.3em;font-weight:500;font-size:13px;text-transform:uppercase}

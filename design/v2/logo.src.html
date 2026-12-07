@@ -2,86 +2,40 @@
 <html lang="uz">
 <head>
 <meta charset="utf-8">
-<title>Karvandor — logotip konseptlari</title>
+<title>Karvandor — brend</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="kv.css">
 <style>
-.lg{width:1440px;height:auto;background:#fff;padding:64px 72px 72px}
-.lg h1{font-size:30px;font-weight:700;letter-spacing:-.02em}
-.lg>p{font-size:14px;color:var(--text-2);margin:6px 0 36px}
-.concept{display:grid;grid-template-columns:300px 1fr;gap:36px;padding:32px 0;border-top:1px solid var(--border)}
-.c-t .n{font-family:var(--mono);font-size:12px;color:var(--text-3)}
-.c-t h2{font-size:20px;font-weight:700;letter-spacing:-.01em;margin:4px 0 8px}
-.c-t p{font-size:13px;line-height:1.55;color:var(--text-2)}
-.c-t .why{margin-top:12px;font-size:12.5px;color:var(--text);background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;line-height:1.5}
-.tiles{display:grid;grid-template-columns:1.6fr 1fr 1fr 150px;gap:14px}
-.tile{border-radius:18px;height:190px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
-.tile small{position:absolute;left:14px;bottom:10px;font-size:11px;font-family:var(--mono);opacity:.55}
-.t-light{background:#F6F7F8;border:1px solid var(--border)}
-.t-green{background:#0F4D22;color:#fff}
-.t-ink{background:#0F172A;color:#fff}
-.lock{display:flex;align-items:center;gap:14px}
-.word{font-size:34px;font-weight:700;letter-spacing:-.035em;line-height:1}
-.word i{font-style:normal;color:#1F8A3B}
-.t-green .word i,.t-ink .word i{color:#4ADE80}
-.app{display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center}
-.appicon{width:96px;height:96px;border-radius:24px;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 24px -10px rgba(15,23,42,.45),inset 0 1px 0 rgba(255,255,255,.2)}
-.appicon.g{background:linear-gradient(150deg,#27A34A,#145C2A)}
-.fav{display:flex;gap:10px;align-items:center}
-.fav span{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center}
-.fav span.s{width:20px;height:20px;border-radius:5px}
+.lg{width:1440px;height:auto;background:#fff;padding:56px 72px 64px}
+.lg h1{font-size:28px;font-weight:700;letter-spacing:-.02em}
+.lg>p{font-size:14px;color:var(--text-2);margin:6px 0 28px}
+.orig{border:1px solid var(--border);border-radius:20px;overflow:hidden}
+.orig img{display:block;width:100%}
+.use{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-top:20px}
+.use>div{border:1px solid var(--border);border-radius:16px;padding:20px;background:var(--surface-2)}
+.use small{display:block;font-family:var(--mono);font-size:11px;color:var(--text-3);margin-bottom:14px}
+.sb{background:#fff;border-radius:12px;padding:14px;border:1px solid var(--border)}
+.sb .brand{padding:0}
+.icons{display:flex;gap:16px;align-items:flex-end}
+.icons .logo{border-radius:22%}
+.dark{background:#0F172A !important;color:#fff}
+.dark .logo-w{display:flex;align-items:center;gap:10px;font-size:13px;letter-spacing:.3em;font-weight:500}
 </style>
 </head>
 <body>
 <!--SPRITE-->
 <div class="kv-board">
-<div class="kv-screen lg" data-name="Brend / Logotip konseptlari">
-  <h1>Karvandor — logotip konseptlari</h1>
-  <p>Uch yo‘nalish · har biri: yorug‘ fon, brend yashil, qorong‘i fon, ilova ikonkasi va favicon</p>
-
-  <!-- ───── 1. Tarmoqlanuvchi yo‘l ───── -->
-  <div class="concept">
-    <div class="c-t"><div class="n">01</div><h2>“Tarmoq” — K harfi marshrutdan</h2>
-      <p>K harfining tik chizig‘i — fura yo‘li. Undan chiqqan ikki shox — uzatish nuqtasidan tumanlarga ketayotgan kichik mashinalar. Uchlaridagi nuqtalar — do‘konlar.</p>
-      <div class="why">Dilersiz yetkazishning o‘zini ko‘rsatadi: bitta yo‘l → bir nechta do‘kon. Eng “ma’noli” variant.</div></div>
-    <div class="tiles">
-      <div class="tile t-light"><div class="lock">
-        <svg width="56" height="56" viewBox="0 0 56 56"><rect width="56" height="56" rx="15" fill="#1F8A3B"/><path d="M19 13v30" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/><path d="M19 30 L33 18.5" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M24 26 L35 40" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="37.5" cy="15.5" r="4.6" fill="#fff"/><circle cx="38.5" cy="43" r="4.6" fill="#BDF0CB"/></svg>
-        <span class="word">karvan<i>dor</i></span></div><small>Asosiy</small></div>
-      <div class="tile t-green"><svg width="84" height="84" viewBox="0 0 56 56"><path d="M19 13v30" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/><path d="M19 30 L33 18.5" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M24 26 L35 40" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="37.5" cy="15.5" r="4.6" fill="#4ADE80"/><circle cx="38.5" cy="43" r="4.6" fill="#4ADE80"/></svg><small>Belgi</small></div>
-      <div class="tile t-ink"><div class="lock"><svg width="40" height="40" viewBox="0 0 56 56"><rect width="56" height="56" rx="15" fill="#1F8A3B"/><path d="M19 13v30" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/><path d="M19 30 L33 18.5" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M24 26 L35 40" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="37.5" cy="15.5" r="4.6" fill="#fff"/><circle cx="38.5" cy="43" r="4.6" fill="#BDF0CB"/></svg><span class="word" style="font-size:24px">karvan<i>dor</i></span></div><small>Qorong‘i</small></div>
-      <div class="tile t-light app"><div class="appicon g"><svg width="64" height="64" viewBox="0 0 56 56"><path d="M19 13v30" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/><path d="M19 30 L33 18.5" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M24 26 L35 40" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="37.5" cy="15.5" r="4.6" fill="#fff"/><circle cx="38.5" cy="43" r="4.6" fill="#BDF0CB"/></svg></div><div class="fav"><span style="background:#1F8A3B"><svg width="22" height="22" viewBox="0 0 56 56"><path d="M19 13v30M19 30 L33 18.5M24 26 L35 40" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg></span><span class="s" style="background:#1F8A3B"><svg width="14" height="14" viewBox="0 0 56 56"><path d="M19 13v30M19 30 L33 18.5M24 26 L35 40" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg></span></div></div>
-    </div>
-  </div>
-
-  <!-- ───── 2. Karvon ───── -->
-  <div class="concept">
-    <div class="c-t"><div class="n">02</div><h2>“Karvon” — Ipak yo‘li merosi</h2>
-      <p>Tuyaning o‘rkachlari ikki tepalik va yo‘l chizig‘iga aylangan. Oxiridagi nuqta — manzil. Karvon — qadimdan yukni ishonchli yetkazuvchi, “karvandor” esa karvon boshlig‘i.</p>
-      <div class="why">Nomning ma’nosiga eng yaqin, milliy va esda qoladigan. Biroz “an’anaviy” ko‘rinadi.</div></div>
-    <div class="tiles">
-      <div class="tile t-light"><div class="lock">
-        <svg width="62" height="56" viewBox="0 0 62 56"><path d="M4 40 C10 40 12 22 20 22 S28 36 31 36 S36 16 44 16 S52 40 58 40" fill="none" stroke="#1F8A3B" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 48 H58" stroke="#0F172A" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="1 7"/><circle cx="58" cy="40" r="4.5" fill="#0F172A"/></svg>
-        <span class="word">karvan<i>dor</i></span></div><small>Asosiy</small></div>
-      <div class="tile t-green"><svg width="96" height="86" viewBox="0 0 62 56"><path d="M4 40 C10 40 12 22 20 22 S28 36 31 36 S36 16 44 16 S52 40 58 40" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 48 H58" stroke="#4ADE80" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="1 7"/><circle cx="58" cy="40" r="4.5" fill="#4ADE80"/></svg><small>Belgi</small></div>
-      <div class="tile t-ink"><div class="lock"><svg width="46" height="42" viewBox="0 0 62 56"><path d="M4 40 C10 40 12 22 20 22 S28 36 31 36 S36 16 44 16 S52 40 58 40" fill="none" stroke="#4ADE80" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 48 H58" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="1 7"/><circle cx="58" cy="40" r="4.5" fill="#fff"/></svg><span class="word" style="font-size:24px">karvan<i>dor</i></span></div><small>Qorong‘i</small></div>
-      <div class="tile t-light app"><div class="appicon g"><svg width="70" height="64" viewBox="0 0 62 56"><path d="M4 40 C10 40 12 22 20 22 S28 36 31 36 S36 16 44 16 S52 40 58 40" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="58" cy="40" r="4.5" fill="#BDF0CB"/></svg></div><div class="fav"><span style="background:#1F8A3B"><svg width="24" height="22" viewBox="0 0 62 56"><path d="M4 40 C10 40 12 22 20 22 S28 36 31 36 S36 16 44 16 S52 40 58 40" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg></span><span class="s" style="background:#1F8A3B"><svg width="15" height="14" viewBox="0 0 62 56"><path d="M4 40 C10 40 12 22 20 22 S28 36 31 36 S36 16 44 16 S52 40 58 40" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/></svg></span></div></div>
-    </div>
-  </div>
-
-  <!-- ───── 3. Monogram ───── -->
-  <div class="concept">
-    <div class="c-t"><div class="n">03</div><h2>“Harakat” — K monogramma</h2>
-      <p>Ikki qalin parallelogramm K harfini hosil qiladi va oldinga intiladi. Ichidagi bo‘shliq — yo‘l. Qat’iy, korporativ, B2B uslubi.</p>
-      <div class="why">Eng sodda va universal: kichik o‘lchamda ham aniq o‘qiladi. Lekin dilersiz g‘oyani aytib bermaydi.</div></div>
-    <div class="tiles">
-      <div class="tile t-light"><div class="lock">
-        <svg width="56" height="56" viewBox="0 0 56 56"><rect width="56" height="56" rx="15" fill="#0F172A"/><path d="M14 12h9l-4 32h-9z" fill="#fff"/><path d="M27 28 L42 12h10L36 28l12 16H38z" fill="#4ADE80"/></svg>
-        <span class="word">karvandor</span></div><small>Asosiy</small></div>
-      <div class="tile t-green"><svg width="84" height="84" viewBox="0 0 56 56"><path d="M14 12h9l-4 32h-9z" fill="#fff"/><path d="M27 28 L42 12h10L36 28l12 16H38z" fill="#4ADE80"/></svg><small>Belgi</small></div>
-      <div class="tile t-ink"><div class="lock"><svg width="40" height="40" viewBox="0 0 56 56"><rect width="56" height="56" rx="15" fill="#1F8A3B"/><path d="M14 12h9l-4 32h-9z" fill="#fff"/><path d="M27 28 L42 12h10L36 28l12 16H38z" fill="#BDF0CB"/></svg><span class="word" style="font-size:24px">karvandor</span></div><small>Qorong‘i</small></div>
-      <div class="tile t-light app"><div class="appicon" style="background:linear-gradient(150deg,#1E293B,#0F172A)"><svg width="62" height="62" viewBox="0 0 56 56"><path d="M14 12h9l-4 32h-9z" fill="#fff"/><path d="M27 28 L42 12h10L36 28l12 16H38z" fill="#4ADE80"/></svg></div><div class="fav"><span style="background:#0F172A"><svg width="22" height="22" viewBox="0 0 56 56"><path d="M14 12h9l-4 32h-9z" fill="#fff"/><path d="M27 28 L42 12h10L36 28l12 16H38z" fill="#4ADE80"/></svg></span><span class="s" style="background:#0F172A"><svg width="14" height="14" viewBox="0 0 56 56"><path d="M14 12h9l-4 32h-9z" fill="#fff"/><path d="M27 28 L42 12h10L36 28l12 16H38z" fill="#4ADE80"/></svg></span></div></div>
-    </div>
+<div class="kv-screen lg" data-name="Brend / Logotip">
+  <h1>Karvandor — logotip</h1>
+  <p>Rasmiy logotip (o‘zgarmas). Pastda: ekranlarda qo‘llanishi.</p>
+  <div class="orig"><img src="assets/brand/karvandor-logo-original.png" alt="Karvandor logotipi"></div>
+  <div class="use">
+    <div><small>Sidebar · veb panellar</small><div class="sb"><div class="brand"><div class="logo"><svg><use href="#k"/></svg></div><b>Karvandor</b></div></div></div>
+    <div><small>Ilova ikonkasi · 64 / 48 / 32</small><div class="icons">
+      <div class="logo" style="width:64px;height:64px"><svg style="width:48px;height:48px"><use href="#k"/></svg></div>
+      <div class="logo" style="width:48px;height:48px"><svg style="width:36px;height:36px"><use href="#k"/></svg></div>
+      <div class="logo"><svg><use href="#k"/></svg></div></div></div>
+    <div class="dark"><small style="color:#94A3B8">Qorong‘i fon · mobil onboarding</small><div class="logo-w"><div class="logo"><svg><use href="#k"/></svg></div>KARVANDOR</div></div>
   </div>
 </div>
 </div>
