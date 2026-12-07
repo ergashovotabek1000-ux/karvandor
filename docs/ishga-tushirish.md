@@ -1,0 +1,82 @@
+# Karvandor'ni ishga tushirish
+
+Bitta buyruq: `npm start`. U o'zi bazani yaratadi, jadvallarni qo'llaydi, demo ma'lumotlarni yuklaydi va
+barcha ilovalarni bitta manzilda beradi.
+
+| Manzil | Ilova |
+|---|---|
+| `/` | Qaysi ilovani ochishni tanlash |
+| `/admin/` | Admin panel: rahbar, dispetcher, Smart Distribution, **Marketplace**, Superadmin **Hududiy reklama** |
+| `/haydovchi/` | Haydovchi Mini App |
+| `/dokon/` | Do'kon Mini App |
+
+## 1. Noutbukda (Windows, macOS, Linux)
+
+1. [Node.js](https://nodejs.org) o'rnating (18 yoki yangiroq, "LTS").
+2. Loyiha papkasida terminal oching va:
+   ```bash
+   npm install
+   npm start
+   ```
+3. Brauzerda `http://localhost:3000` ni oching.
+
+Ma'lumotlar `data/` papkasida saqlanadi (o'rnatilgan PGlite bazasi — alohida Postgres kerak emas).
+Demo holatiga qaytarish: `npm run reset` (so'ng yana `npm start`). Boshqa port: `PORT=3001 npm start`
+(Windows PowerShell: `$env:PORT=3001; npm start`).
+
+## 2. Telefonda
+
+* **Eng oson:** noutbukda `npm start` qiling, telefon va noutbuk bitta Wi-Fi'da bo'lsin, terminaldagi QR kodni
+  telefon kamerasi bilan skanerlang (yoki `http://192.168.x.x:3000` manzilini yozing).
+  Windows'da birinchi marta "Firewall" so'rasa — "Allow" bosing.
+* **Cheklov:** oddiy `http://` manzilda brauzer telefon GPS'i va kamerasiga ruxsat bermaydi. Shuning uchun:
+  haydovchi joylashuvi o'rniga demo tugma bor ("do'kon tomon 300 m yurish"), QR o'rniga kodni qo'lda kiritish.
+  To'liq ishlashi uchun HTTPS kerak (pastdagi 4-bo'lim).
+
+## 3. Serverda (VPS, Docker)
+
+```bash
+git clone <repo> && cd karvandor
+docker compose up -d --build
+```
+
+Bu Postgres va ilovani ishga tushiradi: `http://SERVER_IP:3000`. Ma'lumotlar Docker volume'da saqlanadi.
+Docker'siz: Node.js o'rnating va `DATABASE_URL=postgres://... npm start` (pm2 yoki systemd bilan).
+
+Standart rejim — **demo** (soxta ma'lumotlar, istalgan kishi demo foydalanuvchi sifatida kira oladi).
+Haqiqiy foydalanish uchun `.env` faylida:
+
+```
+KARVANDOR_MODE=production
+JWT_SECRET=<kamida 32 belgili tasodifiy satr>
+ADMIN_BOT_TOKEN=...   DRIVER_BOT_TOKEN=...   SHOP_BOT_TOKEN=...
+YANDEX_MAPS_API_KEY=...   # ixtiyoriy, bo'lmasa sxematik xarita
+```
+
+production rejimida demo kirish o'chadi va Telegram imzosi majburiy tekshiriladi.
+
+## 4. Telegram ichida (Mini App)
+
+Telegram Mini App faqat **HTTPS** manzilni ochadi.
+
+* Sinov uchun noutbukdan: `npm start`, keyin boshqa terminalda
+  `npx cloudflared tunnel --url http://localhost:3000` — chiqqan `https://....trycloudflare.com` manzilini oling.
+* Serverda: domen + HTTPS (masalan Caddy yoki Nginx + Let's Encrypt) ilovaning 3000-portiga.
+
+@BotFather → botingiz → *Bot Settings → Menu Button* (yoki `/newapp`) ga manzilni bering:
+`https://<manzil>/haydovchi/` (haydovchi boti), `https://<manzil>/dokon/` (do'kon boti), `https://<manzil>/admin/` (admin boti).
+Telegram ichida GPS va QR skaner (Telegram'ning o'z skaneri) ishlaydi.
+
+## Xarita
+
+`YANDEX_MAPS_API_KEY` berilsa — Yandex Maps JS API (bepul tarif, kalit: developer.tech.yandex.ru).
+Berilmasa — haqiqiy koordinatalar asosidagi sxematik xarita ("SXEMA" yozuvi bilan).
+
+## Muammolar
+
+| Belgi | Yechim |
+|---|---|
+| `EADDRINUSE` / port band | `PORT=3001 npm start` |
+| Telefonda ochilmaydi | Bir Wi-Fi'dami? Firewall 3000-portga ruxsat berdimi? |
+| Ma'lumotlar aralashib ketdi | `npm run reset` |
+| Telegram "ochib bo'lmadi" | Manzil `https://` bilan boshlanadimi? |

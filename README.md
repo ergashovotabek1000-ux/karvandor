@@ -12,23 +12,35 @@ karvandor/
 │   ├── driver-bot/   — Haydovchi boti
 │   └── cargo-bot/    — Yuk beruvchi boti
 ├── apps/
-│   └── admin-miniapp/ — Telegram Mini App (HTML prototip)
+│   ├── admin-miniapp/  — Admin panel (rahbar, dispetcher, Smart Distribution, Marketplace, Superadmin reklama)
+│   ├── driver-miniapp/ — Haydovchi Mini App (transport, QR yuk olish, xarita, topshirish)
+│   ├── shop-miniapp/   — Do'kon Mini App (hududiy katalog va reklama, buyurtma, kuzatish, qabul)
+│   └── shared/         — Mini App'lar uchun umumiy uslub va API
 ├── shared/           — API client kutubxonasi
 ├── supabase/         — DB migratsiyalar
 ├── .env.example      — API key'lar namunasi
 └── SETUP.md          — Ishga tushirish qo'llanmasi
 ```
 
-## Tezkor boshlash
+## Tezkor boshlash (bitta buyruq)
+
+Kerak: [Node.js 18+](https://nodejs.org). Baza, Supabase yoki `.env` shart emas.
 
 ```bash
-cp .env.example .env
-# .env ni to'ldiring (Telegram token, Supabase key)
-npm install
-npm run dev:backend
+npm install      # bir marta
+npm start        # ishga tushirish
 ```
 
-Batafsil: **SETUP.md**
+Terminalda chiqqan manzilni oching (`http://localhost:3000`): u yerdan **Admin panel**, **Haydovchi** va **Do'kon** ilovalari ochiladi.
+Telefonda — terminaldagi QR kodni skanerlang (telefon va kompyuter bir Wi-Fi'da bo'lsin).
+Standart rejim **DEMO**: soxta ma'lumotlar, kirishda demo foydalanuvchi tanlanadi.
+
+Batafsil (noutbuk, telefon, server, Telegram): **[docs/ishga-tushirish.md](docs/ishga-tushirish.md)**.
+Eski usul (Supabase + botlar): **SETUP.md**, `npm run start:all`.
+
+## Marketplace, haydovchi va hududiy reklama
+
+[docs/marketplace-haydovchi.md](docs/marketplace-haydovchi.md) — jarayonlar, API, nima sinalgan va nima hali yo'q.
 
 ## Smart Distribution
 

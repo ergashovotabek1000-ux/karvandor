@@ -239,7 +239,7 @@
         <div class="sd-panel"><div class="sd-ph"><h3>Bannerlar</h3></div><div class="sd-pb flush sd-scroll"><table class="sd-table"><thead><tr>
           <th>Reklama</th><th>Hududlar</th><th>Muddat</th><th class="num">Qamrov</th><th class="num">Ko'r. / bos.</th><th>Holat</th><th></th></tr></thead><tbody>
           ${d.ads.map((a) => `<tr><td><span class="sd-mono sd-dim">${esc(a.ad_no)}</span> <b>${esc(a.title)}</b><div class="sd-dim">${esc(a.advertiser)}</div></td>
-            <td style="max-width:200px">${esc(regionText(a.regions))}</td><td class="sd-dim">${esc(a.starts_on)} — ${esc(a.ends_on)}</td>
+            <td style="max-width:200px">${esc(regionText(a.regions))}</td><td class="sd-dim" style="white-space:nowrap">${esc(a.starts_on)}<br>${esc(a.ends_on)}</td>
             <td class="num">${a.reach} do'kon</td><td class="num">${n(a.views)} / ${n(a.clicks)}</td><td>${st(AD_ST, a.state)}</td>
             <td class="num"><div class="sd-actions" style="justify-content:flex-end"><button class="sd-btn sm" onclick="MP.ad('${a.id}')">Tahrirlash</button>
               <button class="sd-btn sm" onclick="MP.adStatus('${a.id}','${a.status === 'active' ? 'paused' : 'active'}')">${a.status === 'active' ? "To'xtatish" : 'Yoqish'}</button>

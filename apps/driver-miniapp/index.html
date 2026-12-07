@@ -120,7 +120,8 @@ const App = {
     ]});
     if (Api.user.role !== 'driver') { P.toast('Bu ilova faqat haydovchilar uchun'); setTimeout(Api.logout, 1500); return; }
     document.getElementById('demoTag').classList.toggle('hidden', !Api.cfg.demo);
-    document.getElementById('today').textContent = new Date().toLocaleDateString('uz-UZ', {weekday:'long', day:'numeric', month:'long'});
+    const now = new Date();
+    document.getElementById('today').textContent = `${['Yakshanba','Dushanba','Seshanba','Chorshanba','Payshanba','Juma','Shanba'][now.getDay()]}, ${now.getDate()} ${['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'][now.getMonth()]}`;
     P.hydrateIcons();
     document.querySelectorAll('#bnav button').forEach(b => b.onclick = () => this.go(b.dataset.go));
     await this.refresh();
