@@ -46,6 +46,7 @@ app.use('/api/smart-match',   require('./api/routes/smartMatch'));
 app.use('/api/v1/distribution', require('./modules/distribution/router'));
 app.use('/api/v1/marketplace',  require('./modules/marketplace/router'));
 app.use('/api/v1/driver',       require('./modules/driver/router'));
+app.use('/api/v1/core',         require('./modules/core/router'));
 // API hujjati (OpenAPI 3.1): mustaqil ilovalar va tashqi tizimlar uchun
 const { buildSpec } = require('./openapi/spec');
 app.get('/api/v1/openapi.json', (req, res) => res.json(buildSpec()));

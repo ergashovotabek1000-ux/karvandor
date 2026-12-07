@@ -21,6 +21,23 @@ const R = {
 const ROUTES = [
   ['post', '/api/auth/telegram', 'Kirish', "Telegram Mini App initData bilan kirish → JWT (rol shu botga mos bo'lishi kerak)", null],
 
+  ['get', '/api/v1/core/me', 'Asosiy', 'Joriy foydalanuvchi va korxona', ['any']],
+  ['get', '/api/v1/core/admin/companies', 'Asosiy: superadmin', "Korxonalar ro'yxati va ko'rsatkichlari", R.admin],
+  ['post', '/api/v1/core/admin/companies', 'Asosiy: superadmin', 'Korxona yaratish', R.admin],
+  ['put', '/api/v1/core/admin/companies/{id}', 'Asosiy: superadmin', "Korxonani o'zgartirish yoki faolsizlantirish", R.admin],
+  ['get', '/api/v1/core/staff', 'Asosiy: xodimlar', "Xodimlar ro'yxati (superadmin: ?company_id=)", R.sd],
+  ['post', '/api/v1/core/staff', 'Asosiy: xodimlar', "Xodim qo'shish (Telegram ID, rol)", ['director', 'superadmin']],
+  ['put', '/api/v1/core/staff/{id}', 'Asosiy: xodimlar', "Xodimni o'zgartirish", ['director', 'superadmin']],
+  ['post', '/api/v1/core/staff/{id}/active', 'Asosiy: xodimlar', 'Faollashtirish yoki faolsizlantirish', ['director', 'superadmin']],
+  ['get', '/api/v1/core/vehicles', 'Asosiy: transport', "Transport ro'yxati", R.sd],
+  ['post', '/api/v1/core/vehicles', 'Asosiy: transport', "Transport qo'shish", R.boss],
+  ['put', '/api/v1/core/vehicles/{id}', 'Asosiy: transport', "Transportni o'zgartirish, haydovchi biriktirish", R.boss],
+  ['get', '/api/v1/core/orders', 'Asosiy: buyurtmalar', "Buyurtmalar (?status=pending|loading|on_road|delivered|cancelled|active)", [...R.boss, 'driver']],
+  ['get', '/api/v1/core/orders/{id}', 'Asosiy: buyurtmalar', 'Buyurtma va uning tarixi', [...R.boss, 'driver']],
+  ['post', '/api/v1/core/orders', 'Asosiy: buyurtmalar', 'Buyurtma yaratish (Idempotency-Key)', R.boss],
+  ['post', '/api/v1/core/orders/{id}/assign', 'Asosiy: buyurtmalar', 'Haydovchi va transport biriktirish', R.boss],
+  ['post', '/api/v1/core/orders/{id}/status', 'Asosiy: buyurtmalar', "Holat: loading → on_road → delivered yoki cancelled (sabab bilan)", [...R.boss, 'driver']],
+
   ['get', '/api/v1/distribution/dashboard', 'Smart Distribution', "Bosh sahifa ko'rsatkichlari", R.sd],
   ['get', '/api/v1/distribution/settings', 'Smart Distribution', 'Korxona sozlamalari', R.sd],
   ['put', '/api/v1/distribution/settings', 'Smart Distribution', "Sozlamalarni o'zgartirish", ['director']],

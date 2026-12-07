@@ -7,7 +7,7 @@ const request = require('supertest');
 const { loadAppWithFake } = require('./helpers/fakeSupabase');
 const { ROUTES, buildSpec } = require('../src/openapi/spec');
 
-const MOUNTS = { '/api/v1/distribution': 'distribution', '/api/v1/marketplace': 'marketplace', '/api/v1/driver': 'driver' };
+const MOUNTS = { '/api/v1/distribution': 'distribution', '/api/v1/marketplace': 'marketplace', '/api/v1/driver': 'driver', '/api/v1/core': 'core' };
 
 test("OpenAPI: har bir /api/v1 marshruti hujjatda bor va aksincha", () => {
   loadAppWithFake();

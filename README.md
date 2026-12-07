@@ -38,6 +38,14 @@ Standart rejim **DEMO**: soxta ma'lumotlar, kirishda demo foydalanuvchi tanlanad
 Batafsil (noutbuk, telefon, server, Telegram): **[docs/ishga-tushirish.md](docs/ishga-tushirish.md)**.
 Eski usul (Supabase + botlar): **SETUP.md**, `npm run start:all`.
 
+## Ekotizm: har bir rol uchun bot va Mini App
+
+- Rol botlari (superadmin, rahbar, dispetcher, logistika, haydovchi, do'konchi, yuk egasi) bitta jarayonda ishlaydi;
+  tokenlar faqat `.env` da. Yo'riqnoma: [docs/botlar.md](docs/botlar.md).
+- Barcha ilovalar faqat API orqali ishlaydi. API hujjati (OpenAPI 3.1): `GET /api/v1/openapi.json`.
+- Asosiy API (`/api/v1/core`): korxonalar, xodimlar, transport, buyurtmalar.
+- Umumiy kod: `apps/shared` (dizayn `ui.css`/`ui.js`, API mijoz `api.js`, platforma adapteri `platform.js`).
+
 ## Marketplace, haydovchi va hududiy reklama
 
 [docs/marketplace-haydovchi.md](docs/marketplace-haydovchi.md) — jarayonlar, API, nima sinalgan va nima hali yo'q.
