@@ -121,8 +121,10 @@ A.setToken = (t, user) => { localStorage.setItem(tokenKey(), t); A.user = user; 
 A.logout = () => { localStorage.removeItem(tokenKey()); location.reload(); };
 
 /** QR skanerlash: Telegram'da showScanQrPopup, aks holda null (qo'lda kiritish) */
-A.canScan = () => !!(TG && TG.showScanQrPopup && TG.isVersionAtLeast && TG.isVersionAtLeast('6.4'));
+// platform.js ulangan bo'lsa o'sha ishlatiladi (bitta adapter), aks holda avvalgi Telegram kodi
+A.canScan = () => (window.Platform ? window.Platform.canScan() : !!(TG && TG.showScanQrPopup && TG.isVersionAtLeast && TG.isVersionAtLeast('6.4')));
 A.scanQr = (text, onCode) => {
+  if (window.Platform) return window.Platform.scanQr(text, onCode);
   if (!A.canScan()) return false;
   TG.showScanQrPopup({ text }, (code) => { onCode(code); return true; });
   return true;
