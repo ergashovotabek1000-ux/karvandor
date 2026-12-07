@@ -6,7 +6,7 @@
  * takroriy tasdiqlash, transport sig'imi/tasdig'i, tenant izolyatsiyasi, hamkor ko'rinishi,
  * holat mashinasi, cross-docking kechikishi, tarix va audit log.
  *
- * TEST_DATABASE_URL bo'lmasa o'tkazib yuboriladi.
+ * TEST_DATABASE_URL bo'lmasa o'rnatilgan PGlite ishlatiladi.
  */
 const test    = require('node:test');
 const assert  = require('node:assert');
@@ -15,7 +15,7 @@ const { loadAppWithFake, tokenFor } = require('./helpers/fakeSupabase');
 const { createTestDatabase, pgRpc } = require('./helpers/pgDatabase');
 const rpc = require('../src/modules/distribution/rpc');
 
-const SKIP = !process.env.TEST_DATABASE_URL && 'TEST_DATABASE_URL berilmagan';
+const SKIP = false; // TEST_DATABASE_URL bo'lmasa o'rnatilgan PGlite ishlatiladi
 
 const M = '22222222-0000-0000-0000-000000000001';   // Navoiy Un Zavodi (ishlab chiqaruvchi)
 const T = '11111111-0000-0000-0000-000000000001';   // Navoiy Trans (tasdiqlangan hamkor)
