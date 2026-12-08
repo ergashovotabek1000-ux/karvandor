@@ -54,6 +54,7 @@ function createDealerlessService({ store, clock, notifier }) {
   function createShipment(actor, orderIds) {
     role(actor, 'shipper');
     need(Array.isArray(orderIds) && orderIds.length > 0, 400, 'NO_ORDERS', 'Buyurtma tanlanmagan');
+    need(new Set(orderIds).size === orderIds.length, 400, 'DUP_ORDER', 'Buyurtma ikki marta tanlangan');
     const orders = orderIds.map(id => found('shop_orders', id));
     need(orders.every(o => o.shipper_company_id === actor.company_id), 403, 'FORBIDDEN', 'Bu buyurtmalar sizniki emas');
     need(orders.every(o => o.status === 'open'), 409, 'ORDER_NOT_OPEN', 'Buyurtma allaqachon jo‘natmaga kiritilgan');
@@ -159,8 +160,13 @@ function createDealerlessService({ store, clock, notifier }) {
     return leg;
   }
 
+  const openLeg = leg => {
+    need(leg.status !== 'completed' && store.get('shipments', leg.shipment_id).status !== 'completed', 409, 'SHIPMENT_CLOSED', 'Jo‘natma yakunlangan');
+    return leg;
+  };
+
   function confirmLeg(actor, legId) {
-    const leg = ownLeg(actor, legId);
+    const leg = openLeg(ownLeg(actor, legId));
     if (leg.assignment_status === 'confirmed') return legView(leg);
     need(leg.vehicle_id, 409, 'NO_VEHICLE', 'Mashina tanlanmagan');
     const v = vehicleOf(leg.vehicle_id);
@@ -172,15 +178,16 @@ function createDealerlessService({ store, clock, notifier }) {
   }
 
   function replaceVehicle(actor, legId, vehicleId) {
-    const leg = ownLeg(actor, legId);
+    const leg = openLeg(ownLeg(actor, legId));
     need(leg.kind === 'lastmile', 409, 'NOT_LASTMILE', 'Faqat tuman mashinasini almashtirish mumkin');
+    need(!handoffDone(store.all('handoffs', h => h.lastmile_leg_id === leg.id)[0]), 409, 'HANDOFF_DONE', 'Yuk allaqachon topshirilgan');
     const v = found('vehicles', vehicleId);
     need(v.company_id === actor.company_id, 403, 'FORBIDDEN', 'Bu sizning korxonangiz mashinasi emas');
     if (v.id !== leg.vehicle_id) need(!takenVehicles(leg.id).has(v.id), 409, 'TAKEN', 'Mashina boshqa yo‘nalishga biriktirilgan');
     const ok = isEligible(v.id === leg.vehicle_id ? { ...v, status: 'available' } : v, driverOf(v), { kg: leg.kg, region: leg.region, kind: 'small' });
     need(ok.ok, 409, ok.reason, { NOT_APPROVED: 'Mashina yoki haydovchi korxona tomonidan tasdiqlanmagan', TOO_SMALL: 'Sig‘imi yetmaydi', BUSY: 'Mashina band', WRONG_REGION: 'Boshqa hududda' }[ok.reason]);
     if (leg.assignment_status === 'confirmed' && leg.vehicle_id !== v.id) store.update('vehicles', leg.vehicle_id, { status: 'available' });
-    store.update('legs', leg.id, { vehicle_id: v.id, assignment_status: 'proposed' });
+    store.update('legs', leg.id, { vehicle_id: v.id, assignment_status: 'proposed', ...(v.id !== leg.vehicle_id ? { alerted_at: null } : {}) });
     return legView(leg);
   }
 
@@ -271,7 +278,7 @@ function createDealerlessService({ store, clock, notifier }) {
   function driverLegs(actor) {
     const v = myVehicle(actor);
     const live = new Set(store.all('shipments', activeShipment).map(s => s.id));
-    return store.all('legs', l => l.vehicle_id === v.id && live.has(l.shipment_id) && l.status !== 'completed').map(leg => ({
+    return store.all('legs', l => l.vehicle_id === v.id && live.has(l.shipment_id) && l.status !== 'completed' && (l.kind !== 'lastmile' || l.assignment_status === 'confirmed')).map(leg => ({
       ...legView(leg),
       stops: stopsOf(leg.id).map(s => ({
         ...s,
@@ -297,6 +304,7 @@ function createDealerlessService({ store, clock, notifier }) {
     const lm = store.get('legs', h.lastmile_leg_id);
     const side = v.id === lh.vehicle_id ? 'linehaul_confirmed_at' : v.id === lm.vehicle_id ? 'lastmile_confirmed_at' : null;
     need(side, 403, 'FORBIDDEN', 'Bu topshirish sizga tegishli emas');
+    need(side !== 'lastmile_confirmed_at' || lm.assignment_status === 'confirmed', 409, 'NOT_CONFIRMED', 'Dispecher hali tasdiqlamagan');
     need(store.get('shipments', h.shipment_id).status === 'in_transit', 409, 'NOT_STARTED', 'Jo‘natma hali yo‘lga chiqmagan');
     if (h[side]) return h;
     store.update('handoffs', h.id, { [side]: clock.iso() });

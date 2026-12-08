@@ -47,7 +47,7 @@ function inboundCard() {
 
 function rows() {
   if (!view.lastmile.length) return `<tr><td colspan="7"><div class="empty">Tayinlash yo‘q</div></td></tr>`;
-  return view.lastmile.map(({ leg, vehicle, driver, candidates }) => {
+  return view.lastmile.map(({ leg, vehicle, driver, candidates, handoff }) => {
     const st = leg.assignment_status;
     const cap = vehicle ? Math.round((leg.kg / (vehicle.capacity_t * 1000)) * 100) : 0;
     let acts = '';
@@ -56,7 +56,7 @@ function rows() {
         <button class="btn primary" data-save="${leg.id}" ${candidates.length ? '' : 'disabled'}>Saqlash</button><button class="btn" data-cancel>Bekor</button>`;
     } else if (leg.status !== 'completed') {
       acts = `${st === 'proposed' ? `<button class="btn primary" data-confirm="${leg.id}">${icon('check')}Tasdiqlash</button>` : ''}
-        ${st !== 'confirmed' || !leg.handoff_done ? `<button class="btn icon" title="Almashtirish" data-replace="${leg.id}">${icon('exchange')}</button>` : ''}`;
+        ${!(handoff && handoff.linehaul_confirmed_at && handoff.lastmile_confirmed_at) ? `<button class="btn icon" title="Almashtirish" data-replace="${leg.id}">${icon('exchange')}</button>` : ''}`;
     }
     return `<tr class="${st === 'confirmed' ? '' : 'tr-w'}">
       <td><b>${esc(leg.district)}</b><div class="tsub">${leg.stops.length} do‘kon</div></td>
