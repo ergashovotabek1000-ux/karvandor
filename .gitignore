@@ -4,3 +4,5 @@ node_modules/
 *.log
 dist/
 .vercel/
+.superpowers/
+demo/out/
