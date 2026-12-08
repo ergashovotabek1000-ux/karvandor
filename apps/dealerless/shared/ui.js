@@ -58,3 +58,20 @@ const assignPill = leg => ({
   proposed: pill('Taklif', 'w'),
   confirmed: leg.status === 'completed' ? pill('Yakunlandi', 'g') : pill('Tasdiqlandi', 'g'),
 }[leg.assignment_status]);
+
+// Demo clock for the phone status bar (real devices use their own time).
+async function demoNow() {
+  try { return (await (await fetch('/api/dl/demo/state')).json()).now; } catch { return new Date().toISOString(); }
+}
+function phoneShell({ cls = '', time, title, sub, body, extra = '' }) {
+  return `<div class="phone ${cls}">
+    <div class="sbar"><span>${fmtTime(time)}</span><span class="ind">●●● <span class="bat"><i></i></span></span></div>
+    ${title ? `<div class="m-head"><a class="cbtn" href="/">${icon('back')}</a><div class="m-title">${esc(title)}<small>${esc(sub || '')}</small></div><span class="cbtn">${icon('more')}</span></div>` : ''}
+    ${extra}<div class="flow">${body}</div><div class="home-ind"></div></div>`;
+}
+function haversineKm(a, b) {
+  const r = d => (d * Math.PI) / 180;
+  const h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+const roadKm = (a, b) => haversineKm(a, b) * 1.3;

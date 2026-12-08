@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<title>Karvandor — Superadmin · Hududiy reklama</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/kv/kv.css">
+<link rel="stylesheet" href="shared/dl.css">
+<style>
+.ads-grid{display:grid;grid-template-columns:1fr 380px;gap:14px;align-items:start}
+.ad-row{display:grid;grid-template-columns:1fr 150px 190px 110px;gap:12px;align-items:center;padding:12px 18px;border-top:1px solid var(--border-2);font-size:12.5px}
+.ad-row b{font-size:13.5px;display:block}.ad-row small{color:var(--text-3)}
+.ad-row.h{font-size:10.5px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:.06em;padding:9px 18px}
+.form{padding:4px 18px 18px;display:flex;flex-direction:column;gap:12px}
+.form label{font-size:12px;font-weight:600;color:var(--text-2);display:flex;flex-direction:column;gap:6px}
+.form input[type=text],.form input[type=date],.form textarea{height:36px;border:1px solid var(--border);border-radius:9px;padding:0 10px;font:inherit;font-size:13px;color:var(--text)}
+.form textarea{height:64px;padding:8px 10px;resize:none}
+.regs{display:flex;flex-wrap:wrap;gap:6px}
+.regs span{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:1px solid var(--border);border-radius:8px;font-size:12.5px;cursor:pointer;user-select:none}
+.regs span.on{background:var(--brand-soft);border-color:var(--brand-line);color:var(--brand-strong);font-weight:600}
+.dates{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+</style>
+</head>
+<body class="desk-page">
+<div class="app" id="app"></div>
+<script src="shared/api.js"></script>
+<script src="shared/ui.js"></script>
+<script>
+const REGIONS = ['Samarqand', 'Qashqadaryo', 'Navoiy', 'Buxoro', 'Toshkent'];
+let me, ads = [], now, form = { title: '', body: '', regions: new Set(['Samarqand']), starts_on: '2026-12-08', ends_on: '2026-12-31' };
+
+async function load() {
+  [me, ads, now] = await Promise.all([api('/me'), api('/ads'), demoNow()]);
+  render();
+}
+const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent' }).format(new Date(now));
+const status = a => (!a.active ? pill('O‘chirilgan') : a.ends_on < today() ? pill('Muddati tugagan') : a.starts_on > today() ? pill('Rejada', 'b') : pill('Faol', 'g'));
+
+function render() {
+  const app = document.getElementById('app');
+  app.innerHTML = `${sidebar({ active: 'ads', ws: { icon: 'k', name: 'Karvandor', sub: 'Superadmin' }, nav: [['dash', 'Boshqaruv paneli', 'grid'], ['co', 'Kompaniyalar', 'building'], ['ads', 'Hududiy reklama', 'tag', ads.length], ['users', 'Foydalanuvchilar', 'users']] })}
+  <section class="main">
+    <header class="top"><div class="crumb">Superadmin <span class="faint">/</span> <b>Hududiy reklama</b></div><div class="avatar">SA</div></header>
+    <div class="content"><div class="ads-grid">
+      <div class="card" style="overflow:hidden">
+        <div class="card-h"><h2>Reklamalar</h2>${pill('Faqat tanlangan viloyat do‘konlarida ko‘rinadi', 'g')}</div>
+        <div class="ad-row h"><span>Reklama</span><span>Hudud</span><span>Muddat</span><span>Holat</span></div>
+        ${ads.map(a => `<div class="ad-row"><div><b>${esc(a.title)}</b><small>${esc(a.body || '')}</small></div><div>${a.regions.map(r => pill(r)).join(' ')}</div><div class="mono">${a.starts_on} → ${a.ends_on}</div><div>${status(a)}</div></div>`).join('')}
+      </div>
+      <div class="card"><div class="card-h"><h2>Yangi reklama</h2></div>
+        <div class="form">
+          <label>Sarlavha<input type="text" id="f-title" value="${esc(form.title)}" placeholder="Masalan: Oliy nav un — yangi hosil"></label>
+          <label>Matn<textarea id="f-body" placeholder="Qisqa izoh">${esc(form.body)}</textarea></label>
+          <label>Viloyatlar<div class="regs">${REGIONS.map(r => `<span data-r="${r}" class="${form.regions.has(r) ? 'on' : ''}">${form.regions.has(r) ? icon('check', 'i', 'width:13px;height:13px') : ''}${r}</span>`).join('')}</div></label>
+          <div class="dates"><label>Boshlanishi<input type="date" id="f-from" value="${form.starts_on}"></label><label>Tugashi<input type="date" id="f-to" value="${form.ends_on}"></label></div>
+          <button class="btn primary lg" id="save">${icon('plus')}Reklamani joylash</button>
+        </div></div>
+    </div></div>
+  </section>`;
+  const sync = () => { form.title = app.querySelector('#f-title').value; form.body = app.querySelector('#f-body').value; form.starts_on = app.querySelector('#f-from').value; form.ends_on = app.querySelector('#f-to').value; };
+  app.querySelectorAll('[data-r]').forEach(el => el.onclick = () => { sync(); const r = el.dataset.r; form.regions.has(r) ? form.regions.delete(r) : form.regions.add(r); render(); });
+  app.querySelector('#save').onclick = async () => {
+    sync();
+    try {
+      await api('/ads', { method: 'POST', body: { ...form, regions: [...form.regions] } });
+      toast('Reklama joylandi', 'ok');
+      form = { ...form, title: '', body: '' };
+      await load();
+    } catch (e) { fail(e); }
+  };
+}
+injectSprite().then(() => load().catch(fail));
+</script>
+</body>
+</html>

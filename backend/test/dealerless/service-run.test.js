@@ -147,6 +147,8 @@ test('driverLegs lists the driver leg with stops and position', () => {
   assert.equal(legs.length, 1);
   assert.equal(legs[0].stops[0].shop.name.length > 0, true);
   assert.ok(legs[0].handoff && legs[0].position);
+  const nod = legs[0].stops.find(x => x.shop_id === 'shop-nodira');
+  assert.deepEqual(nod.delivery.items.map(i => [i.name, i.ordered]), [['Un · Oliy nav', 20], ['Un · Birinchi nav', 5]]);
 });
 
 test('reportLocation upserts the driver vehicle location', () => {

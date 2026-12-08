@@ -55,3 +55,9 @@ test('order in a region without a transfer point fails with NO_TRANSFER_POINT', 
   seed.shops.find(s => s.id === 'shop-nodira').region = 'Buxoro';
   assert.deepEqual(buildPlan(planInput(seed)), { ok: false, error: 'NO_TRANSFER_POINT', region: 'Buxoro' });
 });
+
+test('Nodira Market is the first stop of the Samarqand sh. leg (demo story)', () => {
+  const plan = buildPlan(planInput());
+  const leg = plan.lastmile.find(l => l.district === 'Samarqand sh.');
+  assert.equal(leg.stops[0].shop_id, 'shop-nodira');
+});

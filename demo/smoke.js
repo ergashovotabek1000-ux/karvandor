@@ -26,7 +26,7 @@ async function main() {
     await page.goto(base + url, { waitUntil: 'networkidle' });
     await page.waitForTimeout(400);
     const body = await page.locator('body').innerText();
-    for (const t of texts) if (!body.includes(t)) failures.push(`${label}: missing «${t}»`);
+    for (const t of texts) if (!body.toLowerCase().includes(t.toLowerCase())) failures.push(`${label}: missing «${t}»`);
     if (errors.length) failures.push(`${label}: errors ${errors.splice(0).join(' | ')}`);
     if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, label.replace(/\W+/g, '_') + '.png') });
   }

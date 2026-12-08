@@ -259,6 +259,8 @@ function createDealerlessService({ store, clock, notifier }) {
     return { now: clock.iso() };
   }
 
+  const withNames = d => d && { ...d, items: d.items.map(i => ({ ...i, name: store.get('products', i.product_id)?.name })) };
+
   const myVehicle = actor => {
     role(actor, 'driver');
     const d = store.all('drivers', x => x.user_id === actor.id)[0];
@@ -275,7 +277,7 @@ function createDealerlessService({ store, clock, notifier }) {
         ...s,
         shop: s.shop_id ? store.get('shops', s.shop_id) : null,
         transfer_point: s.transfer_point_id ? store.get('transfer_points', s.transfer_point_id) : null,
-        delivery: s.shop_id ? store.all('deliveries', d => d.stop_id === s.id)[0] : null,
+        delivery: s.shop_id ? withNames(store.all('deliveries', d => d.stop_id === s.id)[0]) : null,
         handoffs: s.transfer_point_id ? store.all('handoffs', h => h.linehaul_leg_id === leg.id && h.transfer_point_id === s.transfer_point_id).map(h => ({ ...h, lastmile: legView(store.get('legs', h.lastmile_leg_id)) })) : [],
       })),
       handoff: leg.kind === 'lastmile' ? store.all('handoffs', h => h.lastmile_leg_id === leg.id)[0] : null,

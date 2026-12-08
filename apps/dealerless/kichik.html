@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karvandor — Kichik mashina · Tarqatish</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/kv/kv.css">
+<link rel="stylesheet" href="shared/dl.css">
+</head>
+<body class="phone-stage">
+<div id="app"></div>
+<script src="shared/api.js"></script>
+<script src="shared/ui.js"></script>
+<script src="shared/map.js"></script>
+<script>
+async function load() {
+  const [legs, now] = await Promise.all([api('/driver/legs'), demoNow()]);
+  const leg = legs.find(l => l.kind === 'lastmile');
+  const app = document.getElementById('app');
+  if (!leg) {
+    app.innerHTML = phoneShell({ cls: 's4', time: now, title: 'Tarqatish', sub: 'Kichik mashina', body: `<div class="mbody mcard done-card"><div class="ok">${icon('truck')}</div><b>Hozircha yo‘nalish yo‘q</b><small>Dispecher tasdiqlagach shu yerda chiqadi</small></div>` });
+    return;
+  }
+  const h = leg.handoff;
+  const handed = h.linehaul_confirmed_at && h.lastmile_confirmed_at;
+  const next = leg.stops.find(s => s.status !== 'done');
+  const waiting = leg.stops.filter(s => s.status === 'done' && s.delivery.status === 'awaiting_shop');
+  const accepted = leg.stops.filter(s => s.delivery.status === 'accepted').length;
+  const alert = [...leg.notifications].pop();
+
+  let sheet;
+  if (!handed) {
+    const lhStop = leg.linehaul.stops.find(s => s.transfer_point_id === leg.transfer_point_id);
+    const mine = Boolean(h.lastmile_confirmed_at);
+    sheet = `<div class="sh-h">${pill('1-qadam: furadan yuk olish', 'g')}</div><div class="steps">${leg.stops.map(() => '<i></i>').join('')}</div>
+      <div class="shop-h"><span class="ic">${icon('hub')}</span><div><b>${esc(leg.transferPoint.name)}</b><small>${fmtTime(leg.arrive_by)} gacha yetib keling · fura ETA ${fmtTime(lhStop.eta)}</small></div></div>
+      <div class="cargo"><div class="ci">Fura ${plate(leg.linehaul.vehicle?.plate)}<b>${leg.bags} qop</b></div><div class="ci">${leg.stops.length} do‘kon · ${esc(leg.district)}<b>${(leg.kg / 1000).toFixed(1)} t</b></div></div>
+      <button class="big-btn" id="take" ${mine ? 'disabled' : ''}>${icon('check')}${mine ? 'Fura haydovchisi tasdig‘i kutilmoqda' : `Furadan ${leg.bags} qopni oldim`}</button>`;
+  } else if (next) {
+    const d = next.delivery;
+    sheet = `<div class="sh-h">${pill(`${next.seq}-do‘kon / ${leg.stops.length}`, 'g')}<small>${waiting.length ? `${esc(waiting[waiting.length - 1].shop.name)}: do‘kon tasdig‘i kutilmoqda` : accepted ? `${accepted} ta do‘kon qabul qildi ✓` : ''}</small></div>
+      <div class="steps">${leg.stops.map(s => `<i class="${s.status === 'done' ? 'd' : s.seq === next.seq ? 'n' : ''}"></i>`).join('')}</div>
+      <div class="shop-h"><span class="ic">${icon('store')}</span><div><b>“${esc(next.shop.name)}”</b><small>${esc(next.shop.district)} · ${esc(next.shop.phone || '')}</small></div></div>
+      <div class="cargo">${d.items.map(i => `<div class="ci">${esc(i.name)} · 50 kg<b>${i.ordered} qop</b></div>`).join('')}</div>
+      <div class="btns"><span class="sq">${icon('phone')}</span><span class="sq">${icon('nav')}</span><button class="big-btn" data-stop="${next.id}">${icon('check')}Yetkazdim</button></div>`;
+  } else {
+    sheet = `<div class="done-card"><div class="ok">${icon('check')}</div><b>Barcha do‘konlarga yetkazildi</b><small>Qabul qilgan: ${accepted} / ${leg.stops.length} do‘kon${waiting.length ? ' · qolganlari tasdiqlamoqda' : ''}</small></div>`;
+  }
+
+  const etaCard = handed && next ? `<div class="eta-c">Navbatdagi do‘kongacha<b>${Math.max(0, Math.round(minsBetween(now, next.eta)))} daq · ${roadKm(leg.position, next).toFixed(1)} km</b></div>` : '';
+  app.innerHTML = `<div class="phone s4">
+    <div class="fullmap" id="map"></div>
+    <div class="sbar"><span>${fmtTime(now)}</span><span class="ind">●●● <span class="bat"><i></i></span></span></div>
+    <div class="m-head"><a class="cbtn" href="/">${icon('back')}</a><div class="m-title" style="background:#fff;padding:6px 14px;border-radius:14px;border:1px solid var(--border)">${esc(leg.district)} · ${leg.stops.length} do‘kon<small>${esc(leg.vehicle.plate)} · ${leg.bags} qop</small></div><span class="cbtn">${icon('more')}</span></div>
+    ${alert && !handed ? `<div class="notice">${icon('bell')}<div>${esc(alert.text)}</div></div>` : ''}
+    ${etaCard}
+    <div class="sheet"><div class="grab"></div>${sheet}</div>
+    <div class="home-ind"></div></div>`;
+
+  renderMap(document.getElementById('map'), {
+    pad: 0.16,
+    points: [
+      { ...leg.origin, kind: 'hub', label: 'Kross-dok' },
+      ...leg.stops.map(s => ({ lat: s.lat, lng: s.lng, kind: 'num', label: String(s.seq), done: s.status === 'done', sub: '' })),
+      { ...leg.position, kind: 'truck', label: leg.vehicle.plate },
+    ],
+    lines: [{ pts: [leg.origin, ...leg.stops], style: 'lastmile' }],
+  });
+
+  const take = document.getElementById('take');
+  if (take) take.onclick = () => act(() => api(`/handoffs/${h.id}/confirm`, { method: 'POST' }), 'Yuk qabul qilindi');
+  app.querySelectorAll('[data-stop]').forEach(b => b.onclick = () => act(() => api(`/stops/${b.dataset.stop}/delivered`, { method: 'POST' }), 'Yetkazildi — do‘kon tasdiqlashi kutilmoqda'));
+}
+async function act(fn, ok) { try { await fn(); toast(ok, 'ok'); } catch (e) { fail(e); } load(); }
+injectSprite().then(() => poll(load, 2000));
+</script>
+</body>
+</html>

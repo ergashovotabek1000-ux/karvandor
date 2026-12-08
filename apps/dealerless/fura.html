@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karvandor — Fura haydovchisi</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/kv/kv.css">
+<link rel="stylesheet" href="shared/dl.css">
+</head>
+<body class="phone-stage">
+<div id="app"></div>
+<script src="shared/api.js"></script>
+<script src="shared/ui.js"></script>
+<script>
+const short = n => { const [a, b] = String(n || '').split(' '); return b ? `${a} ${b[0]}.` : a; };
+
+async function load() {
+  const [legs, now] = await Promise.all([api('/driver/legs'), demoNow()]);
+  const lh = legs.find(l => l.kind === 'linehaul');
+  const app = document.getElementById('app');
+  if (!lh) {
+    app.innerHTML = phoneShell({ cls: 's3', time: now, title: 'Qatnovlar', sub: 'Fura haydovchisi', body: `<div class="mbody mcard done-card"><div class="ok">${icon('truck')}</div><b>Hozircha qatnov yo‘q</b><small>Zavod jo‘natma yaratgach shu yerda chiqadi</small></div>` });
+    return;
+  }
+  const stops = lh.stops;
+  const pts = [lh.origin, ...stops];
+  const legKm = stops.map((s, i) => roadKm(pts[i], s));
+  const totalKm = legKm.reduce((a, b) => a + b, 0);
+  // km driven: completed segments + part of the current one, from the live position
+  let done = 0;
+  for (let i = 0; i < stops.length; i++) {
+    const s = stops[i];
+    if (s.status === 'done' || lh.position.atStopSeq === s.seq) { done += legKm[i]; if (s.status !== 'done') break; continue; }
+    done += Math.max(0, legKm[i] - roadKm(lh.position, s));
+    break;
+  }
+  const cur = stops.find(s => s.status !== 'done');
+  const arrived = cur && lh.position.atStopSeq === cur.seq;
+  const started = Boolean(lh.departed_at);
+  const dots = [0, ...legKm.map((_, i) => legKm.slice(0, i + 1).reduce((a, b) => a + b, 0) / totalKm * 100)];
+
+  const prog = `<div class="mbody mcard prog">
+    <div class="r"><div><span class="lbl" style="display:block">Bosib o‘tildi</span><b>${Math.round(done)} / ${Math.round(totalKm)} km</b></div>${pill(cur ? `${stops.filter(s => s.status !== 'done').length} to‘xtash qoldi` : 'Yakunlandi', 'g')}</div>
+    <div class="bar"><i style="width:${(done / totalKm) * 100}%"></i>${dots.map((d, i) => `<s class="${i === 0 || stops[i - 1]?.status === 'done' ? 'd' : ''}" style="left:${d}%"></s>`).join('')}</div>
+    <div class="ax"><span>Navoiy ${fmtTime(lh.start_at)}</span>${stops.map(s => `<span>${esc(s.transfer_point.name.replace(' kross-dok', ''))} ${fmtTime(s.eta)}</span>`).join('')}</div>
+  </div>`;
+
+  let curCard = '';
+  if (cur) {
+    const items = cur.handoffs.map(h => {
+      const both = h.linehaul_confirmed_at && h.lastmile_confirmed_at;
+      const sub = both ? `${esc(h.lastmile.district)} · topshirildi ${fmtTime(h.lastmile_confirmed_at)}` : h.linehaul_confirmed_at ? `${esc(h.lastmile.district)} · kichik mashina tasdig‘i kutilmoqda` : `${esc(h.lastmile.district)} · kutilmoqda`;
+      return `<div class="hand-i"><span class="st ${both ? '' : 'p'}">${icon(both ? 'check' : 'clock')}</span><div><b>${esc(h.lastmile.vehicle?.plate || '—')} · ${esc(short(h.lastmile.driver?.full_name))}</b><small>${sub}</small></div><span class="q">${h.bags} qop</span>
+        ${h.linehaul_confirmed_at ? '' : `<button class="btn primary" data-h="${h.id}" ${started ? '' : 'disabled'}>Topshirdim</button>`}</div>`;
+    }).join('');
+    curCard = `<div class="mbody mcard cur">
+      <div class="ctag ${arrived ? '' : 'wait'}">${icon('hub', 'i', 'width:13px;height:13px')}${arrived ? 'Hozirgi to‘xtash · yetib keldingiz' : started ? `Navbatdagi to‘xtash · ETA ${fmtTime(cur.eta)}` : 'Yo‘lga chiqish kutilmoqda'}</div>
+      <h3>${esc(cur.transfer_point.name)}</h3>
+      <div class="csub">${cur.bags} qopni ${cur.handoffs.length} ta kichik mashinaga topshiring. Har bir mashina haydovchisi ilovada tasdiqlaydi.</div>
+      <div class="hand">${items}</div>
+      <button class="big-btn sec" disabled style="margin-top:12px">${icon('qr')}QR kodni skanerlash · tez kunda</button>
+    </div>`;
+  } else {
+    curCard = `<div class="mbody mcard done-card"><div class="ok">${icon('check')}</div><b>Barcha yuk topshirildi</b><small>${lh.bags} qop · ${stops.length} ta uzatish nuqtasi</small></div>`;
+  }
+  const rest = stops.filter(s => cur && s.seq > cur.seq);
+  const next = rest.length ? `<div class="mbody mcard nxt">${rest.map(s => `<div class="nx"><span class="ic">${icon('hub')}</span><div><b>${esc(s.transfer_point.name)}</b><small>${s.bags} qop · ${s.handoffs.length} mashina kutadi</small></div><div class="t">${fmtTime(s.eta)}<small>${Math.round(legKm[s.seq - 1])} km</small></div></div>`).join('')}</div>` : '';
+
+  app.innerHTML = phoneShell({ cls: 's3', time: now, title: `Qatnov ${'JN-' + String(lh.shipment_id).replace(/\D/g, '').padStart(4, '0')}`, sub: ['Navoiy', ...stops.map(s => s.transfer_point.name.replace(' kross-dok', ''))].join(' → '), body: prog + curCard + next });
+  app.querySelectorAll('[data-h]').forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    try { await api(`/handoffs/${b.dataset.h}/confirm`, { method: 'POST' }); toast('Topshirish tasdiqlandi', 'ok'); } catch (e) { fail(e); }
+    load();
+  });
+}
+injectSprite().then(() => poll(load, 2000));
+</script>
+</body>
+</html>

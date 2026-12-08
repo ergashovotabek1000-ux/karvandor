@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karvandor — Yukni qabul qilish</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/kv/kv.css">
+<link rel="stylesheet" href="shared/dl.css">
+</head>
+<body class="phone-stage">
+<div id="app"></div>
+<script src="shared/api.js"></script>
+<script src="shared/ui.js"></script>
+<script>
+const DID = new URLSearchParams(location.search).get('d');
+let inc, now, qty = {}, photo = null;
+
+async function boot() {
+  const [home, t] = await Promise.all([api('/shop/home'), demoNow()]);
+  now = t;
+  inc = home.incoming.find(x => x.delivery.id === DID);
+  if (inc) inc.delivery.items.forEach(i => { qty[i.product_id] = { received: i.ordered, damaged: 0 }; });
+  render();
+}
+
+function clamp(pid, field, delta) {
+  const it = inc.delivery.items.find(i => i.product_id === pid);
+  const q = qty[pid];
+  const other = field === 'received' ? q.damaged : q.received;
+  q[field] = Math.max(0, Math.min(it.ordered - other, q[field] + delta));
+  render();
+}
+
+function render() {
+  const app = document.getElementById('app');
+  if (!inc) {
+    app.innerHTML = phoneShell({ cls: 's6', time: now, title: 'Yukni qabul qilish', body: `<div class="mbody mcard done-card"><div class="ok">${icon('check')}</div><b>Bu yuk allaqachon qabul qilingan yoki topilmadi</b><small><a href="${asLink('dokon.html')}">Bosh sahifaga qaytish</a></small></div>` });
+    return;
+  }
+  const d = inc.delivery;
+  const ready = d.status === 'awaiting_shop';
+  const ordered = d.items.reduce((a, i) => a + i.ordered, 0);
+  const received = d.items.reduce((a, i) => a + qty[i.product_id].received, 0);
+  const damaged = d.items.reduce((a, i) => a + qty[i.product_id].damaged, 0);
+  const stepper = (pid, field, val) => `<div class="step"><span data-pid="${pid}" data-f="${field}" data-d="-1">${icon('minus')}</span><b>${val}</b><span data-pid="${pid}" data-f="${field}" data-d="1">${icon('plus')}</span></div>`;
+
+  const items = d.items.map(i => {
+    const q = qty[i.product_id];
+    const missing = i.ordered - q.received - q.damaged;
+    const note = missing > 0 ? pill(`${missing} qop kam`, 'w') : q.damaged ? pill(`${q.damaged} qop shikastlangan`, 'r') : pill('To‘liq', 'g');
+    return `<div class="it">
+      <div class="it-h"><span class="pi">${icon('wheat')}</span><div><b>${esc(i.name)} · 50 kg</b><small>Buyurtma: ${i.ordered} qop</small></div>${stepper(i.product_id, 'received', q.received)}</div>
+      <div class="it-n">${note}<span class="faint" style="margin-left:auto">Shikastlangan</span>${stepper(i.product_id, 'damaged', q.damaged)}</div></div>`;
+  }).join('');
+
+  app.innerHTML = phoneShell({ cls: 's6', time: now, title: 'Yukni qabul qilish', sub: `Buyurtma ${d.order_id.toUpperCase()}`, body: `
+    <div class="mbody mcard arr"><span class="ok">${icon('truck')}</span><div><b>${ready ? 'Mashina yetib keldi' : 'Mashina yo‘lda'}</b><small>${esc(inc.driver?.full_name || '')}${d.delivered_at ? ` · ${fmtTime(d.delivered_at)}` : ''}</small></div>${plate(inc.vehicle?.plate)}</div>
+    <div class="mbody mcard items">${items}</div>
+    <div class="mbody mcard dmg"><div class="dmg-h"><span class="ic">${icon('camera')}</span><b>Rasm (ixtiyoriy)</b>${photo ? pill('1 ta rasm', 'g') : ''}</div>
+      <div class="photos">${photo ? `<div class="ph" style="background:url('${photo}') center/cover"></div>` : ''}<label class="ph add">${icon('camera')}Qo‘shish<input class="ph-in" type="file" accept="image/*" id="photo"></label></div>
+      <div class="note">Kam yoki shikastlangan qop bo‘lsa, sonini kiriting — zavod buni ko‘radi.</div></div>
+    <div class="mbody mcard sum6"><div><small>Buyurtma</small><b>${ordered} qop</b></div><div><small>Keldi</small><b>${received + damaged}</b></div><div><small>Qabul</small><b style="color:var(--brand)">${received}</b></div></div>
+    <div class="mbody"><button class="big-btn" id="ok" ${ready ? '' : 'disabled'}>${icon('check')}${ready ? `${received} qopni qabul qildim` : 'Haydovchi hali yetkazmagan'}</button></div>` });
+
+  app.querySelectorAll('[data-pid]').forEach(b => b.onclick = () => clamp(b.dataset.pid, b.dataset.f, Number(b.dataset.d)));
+  document.getElementById('photo').onchange = e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => { photo = r.result; render(); };
+    r.readAsDataURL(f);
+  };
+  document.getElementById('ok').onclick = async e => {
+    e.target.disabled = true;
+    try {
+      await api(`/deliveries/${d.id}/confirm`, { method: 'POST', body: { items: d.items.map(i => ({ product_id: i.product_id, ...qty[i.product_id] })), photo } });
+      location.href = asLink('dokon.html', '&ok=1');
+    } catch (err) { fail(err); e.target.disabled = false; }
+  };
+}
+injectSprite().then(() => boot().catch(fail));
+</script>
+</body>
+</html>

@@ -72,7 +72,9 @@ function demoSeed() {
   const shops = [], shop_orders = [], shop_order_items = [];
   SHOPS.forEach(([id, name, district, items], i) => {
     const d = DISTRICTS[district];
-    const { dLat, dLng } = spread(i);
+    // Nodira Market sits on the west side of the city, nearest the cross-dock,
+    // so it is the first stop in the demo story.
+    const { dLat, dLng } = id === 'shop-nodira' ? { dLat: 0.003, dLng: -0.027 } : spread(i);
     const owner = `u-${id}`;
     users.push({ id: owner, full_name: `${name} egasi`, role: 'shop', company_id: null });
     shops.push({ id, name, owner_user_id: owner, region: d.region, district, lat: +(d.lat + dLat).toFixed(5), lng: +(d.lng + dLng).toFixed(5), phone: `+998 90 ${100 + i} ${10 + i} ${20 + i}` });
