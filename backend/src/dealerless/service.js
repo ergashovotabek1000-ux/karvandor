@@ -3,6 +3,7 @@ const C = require('./constants');
 const { buildPlan, addMin } = require('./planner');
 const { isEligible, rankCandidates, proposeAssignments } = require('./assign');
 const { positionAt } = require('./movement');
+const { adsForShop } = require('./ads');
 
 class DlError extends Error {
   constructor(status, code, message) {
@@ -208,9 +209,204 @@ function createDealerlessService({ store, clock, notifier }) {
     return positionAt({ ...leg, start_ready: ready }, stopsOf(leg.id), leg.origin, clock.now());
   }
 
+
+  // ---------- part 2: execution ----------
+  const hhmm = iso => new Intl.DateTimeFormat('uz-UZ', { timeZone: 'Asia/Tashkent', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso));
+  const minsUntil = iso => Math.round((Date.parse(iso) - clock.now().getTime()) / 60000);
+  const liveShipmentIds = () => new Set(store.all('shipments', s => s.status === 'in_transit').map(s => s.id));
+  const linehaulStopFor = leg => {
+    const lh = store.all('legs', l => l.shipment_id === leg.shipment_id && l.kind === 'linehaul')[0];
+    return store.all('leg_stops', s => s.leg_id === lh.id && s.transfer_point_id === leg.transfer_point_id)[0];
+  };
+  const handoffDone = h => Boolean(h && h.linehaul_confirmed_at && h.lastmile_confirmed_at);
+
+  function shiftStops(legId, fromSeq, min) {
+    if (min <= 0) return;
+    const ms = min * 60000;
+    for (const s of stopsOf(legId).filter(x => x.seq >= fromSeq)) {
+      store.update('leg_stops', s.id, { eta: new Date(Date.parse(s.eta) + ms).toISOString(), depart: s.depart ? new Date(Date.parse(s.depart) + ms).toISOString() : s.depart });
+    }
+  }
+
+  function upsertLocation(vehicleId, lat, lng) {
+    const row = store.all('vehicle_locations', l => l.vehicle_id === vehicleId)[0];
+    if (row) store.update('vehicle_locations', row.id, { lat, lng, at: clock.iso() });
+    else store.insert('vehicle_locations', { vehicle_id: vehicleId, lat, lng, at: clock.iso() });
+  }
+
+  function tick(minutes) {
+    clock.advance(Number(minutes) || 0);
+    const live = liveShipmentIds();
+    for (const leg of store.all('legs', l => live.has(l.shipment_id) && l.vehicle_id && l.status !== 'completed')) {
+      const p = vehiclePosition(leg);
+      upsertLocation(leg.vehicle_id, p.lat, p.lng);
+      if (leg.kind !== 'lastmile' || leg.alerted_at) continue;
+      const stop = linehaulStopFor(leg);
+      if (stop.status === 'done' || minsUntil(stop.eta) > C.ALERT_BEFORE_MIN) continue;
+      const du = driverUser(vehicleOf(leg.vehicle_id));
+      const tp = found('transfer_points', leg.transfer_point_id);
+      const text = `Fura ${tp.name}ga taxminan ${Math.max(0, minsUntil(stop.eta))} daqiqada yetadi. Sizga ${leg.bags} qop. ${hhmm(leg.arrive_by)} gacha yetib boring.`;
+      const msg = { user_id: du.id, text, at: clock.iso(), leg_id: leg.id };
+      store.insert('notifications', msg);
+      notifier.send(msg);
+      store.update('legs', leg.id, { alerted_at: clock.iso() });
+    }
+    return { now: clock.iso() };
+  }
+
+  const myVehicle = actor => {
+    role(actor, 'driver');
+    const d = store.all('drivers', x => x.user_id === actor.id)[0];
+    need(d, 403, 'FORBIDDEN', 'Haydovchi topilmadi');
+    return found('vehicles', d.vehicle_id);
+  };
+
+  function driverLegs(actor) {
+    const v = myVehicle(actor);
+    const live = new Set(store.all('shipments', activeShipment).map(s => s.id));
+    return store.all('legs', l => l.vehicle_id === v.id && live.has(l.shipment_id) && l.status !== 'completed').map(leg => ({
+      ...legView(leg),
+      stops: stopsOf(leg.id).map(s => ({
+        ...s,
+        shop: s.shop_id ? store.get('shops', s.shop_id) : null,
+        transfer_point: s.transfer_point_id ? store.get('transfer_points', s.transfer_point_id) : null,
+        delivery: s.shop_id ? store.all('deliveries', d => d.stop_id === s.id)[0] : null,
+        handoffs: s.transfer_point_id ? store.all('handoffs', h => h.linehaul_leg_id === leg.id && h.transfer_point_id === s.transfer_point_id).map(h => ({ ...h, lastmile: legView(store.get('legs', h.lastmile_leg_id)) })) : [],
+      })),
+      handoff: leg.kind === 'lastmile' ? store.all('handoffs', h => h.lastmile_leg_id === leg.id)[0] : null,
+      linehaul: leg.kind === 'lastmile' ? legView(store.all('legs', l => l.shipment_id === leg.shipment_id && l.kind === 'linehaul')[0]) : null,
+      transferPoint: leg.transfer_point_id ? store.get('transfer_points', leg.transfer_point_id) : null,
+      position: vehiclePosition(leg),
+      shipment: store.get('shipments', leg.shipment_id),
+      notifications: store.all('notifications', n => n.user_id === actor.id),
+    }));
+  }
+
+  function confirmHandoff(actor, handoffId) {
+    role(actor, 'driver');
+    const h = found('handoffs', handoffId);
+    const v = myVehicle(actor);
+    const lh = store.get('legs', h.linehaul_leg_id);
+    const lm = store.get('legs', h.lastmile_leg_id);
+    const side = v.id === lh.vehicle_id ? 'linehaul_confirmed_at' : v.id === lm.vehicle_id ? 'lastmile_confirmed_at' : null;
+    need(side, 403, 'FORBIDDEN', 'Bu topshirish sizga tegishli emas');
+    need(store.get('shipments', h.shipment_id).status === 'in_transit', 409, 'NOT_STARTED', 'Jo‘natma hali yo‘lga chiqmagan');
+    if (h[side]) return h;
+    store.update('handoffs', h.id, { [side]: clock.iso() });
+    if (handoffDone(h)) {
+      const late = (clock.now().getTime() - Date.parse(lm.start_at)) / 60000;
+      if (late > 0) { shiftStops(lm.id, 1, late); store.update('legs', lm.id, { start_at: clock.iso() }); }
+      store.update('legs', lm.id, { status: 'active' });
+      const stop = linehaulStopFor(lm);
+      const all = store.all('handoffs', x => x.linehaul_leg_id === lh.id && x.transfer_point_id === h.transfer_point_id);
+      if (all.every(handoffDone)) {
+        const lateLh = (clock.now().getTime() - Date.parse(stop.depart)) / 60000;
+        store.update('leg_stops', stop.id, { status: 'done', done_at: clock.iso() });
+        if (lateLh > 0) { store.update('leg_stops', stop.id, { depart: clock.iso() }); shiftStops(lh.id, stop.seq + 1, lateLh); }
+      }
+    }
+    return h;
+  }
+
+  function markDelivered(actor, stopId) {
+    const v = myVehicle(actor);
+    const stop = found('leg_stops', stopId);
+    const leg = store.get('legs', stop.leg_id);
+    need(leg.vehicle_id === v.id && stop.shop_id, 403, 'FORBIDDEN', 'Bu to‘xtash sizga tegishli emas');
+    need(handoffDone(store.all('handoffs', h => h.lastmile_leg_id === leg.id)[0]), 409, 'HANDOFF_PENDING', 'Avval furadan yukni qabul qiling');
+    const delivery = store.all('deliveries', d => d.stop_id === stop.id)[0];
+    if (stop.status === 'done') return delivery;
+    const late = (clock.now().getTime() - Date.parse(stop.eta)) / 60000;
+    store.update('leg_stops', stop.id, { status: 'done', delivered_at: clock.iso(), ...(late > 0 ? { eta: clock.iso() } : {}) });
+    if (late > 0) shiftStops(leg.id, stop.seq + 1, late);
+    return store.update('deliveries', delivery.id, { status: 'awaiting_shop', delivered_at: clock.iso() });
+  }
+
+  const shopOf = actor => {
+    role(actor, 'shop');
+    const shop = store.all('shops', s => s.owner_user_id === actor.id)[0];
+    need(shop, 403, 'FORBIDDEN', 'Do‘kon topilmadi');
+    return shop;
+  };
+
+  function shopHome(actor) {
+    const shop = shopOf(actor);
+    const live = new Set(store.all('shipments', activeShipment).map(s => s.id));
+    const productName = id => store.get('products', id)?.name;
+    const incoming = store.all('deliveries', d => d.shop_id === shop.id && live.has(d.shipment_id) && d.status !== 'accepted').map(d => {
+      const stop = store.get('leg_stops', d.stop_id);
+      const leg = store.get('legs', d.leg_id);
+      const vehicle = vehicleOf(leg.vehicle_id);
+      const du = driverUser(vehicle);
+      const reported = vehicle && store.all('vehicle_locations', l => l.vehicle_id === vehicle.id)[0];
+      const location = reported ? { lat: reported.lat, lng: reported.lng, at: reported.at } : vehicle ? vehiclePosition(leg) : null;
+      return {
+        delivery: { ...d, items: d.items.map(i => ({ ...i, name: productName(i.product_id) })) },
+        stop, etaMin: Math.max(0, minsUntil(stop.eta)), vehicle, driver: du ? { id: du.id, full_name: du.full_name } : null,
+        location, transferPoint: store.get('transfer_points', leg.transfer_point_id),
+        shipmentStatus: store.get('shipments', d.shipment_id).status,
+      };
+    });
+    const orders = store.all('shop_orders', o => o.shop_id === shop.id).map(o => ({
+      ...o, items: store.all('shop_order_items', i => i.order_id === o.id).map(i => ({ ...i, name: productName(i.product_id) })),
+    }));
+    return { shop, ads: adsForShop(store.all('ads'), shop, clock.now()), incoming, orders };
+  }
+
+  function confirmDelivery(actor, deliveryId, body = {}) {
+    const shop = shopOf(actor);
+    const d = found('deliveries', deliveryId);
+    need(d.shop_id === shop.id, 403, 'FORBIDDEN', 'Bu yuk sizning do‘koningizga emas');
+    if (d.status === 'accepted') return d;
+    need(d.status === 'awaiting_shop', 409, 'NOT_DELIVERED', 'Haydovchi hali yetkazganini belgilamagan');
+    const given = Array.isArray(body.items) ? body.items : [];
+    const isQty = n => Number.isInteger(n) && n >= 0;
+    const items = d.items.map(it => {
+      const g = given.find(x => x.product_id === it.product_id);
+      need(g && isQty(g.received) && isQty(g.damaged ?? 0) && g.received + (g.damaged ?? 0) <= it.ordered, 400, 'BAD_QTY', 'Miqdor noto‘g‘ri');
+      return { ...it, received: g.received, damaged: g.damaged ?? 0 };
+    });
+    store.update('deliveries', d.id, { items, photo: body.photo || null, confirmed_at: clock.iso(), status: 'accepted' });
+    store.update('shop_orders', d.order_id, { status: 'delivered' });
+
+    const leg = store.get('legs', d.leg_id);
+    if (store.all('deliveries', x => x.leg_id === leg.id).every(x => x.status === 'accepted')) {
+      store.update('legs', leg.id, { status: 'completed', completed_at: clock.iso() });
+      store.update('vehicles', leg.vehicle_id, { status: 'available' });
+    }
+    if (store.all('deliveries', x => x.shipment_id === d.shipment_id).every(x => x.status === 'accepted')) {
+      store.update('shipments', d.shipment_id, { status: 'completed', completed_at: clock.iso() });
+      for (const l of store.all('legs', x => x.shipment_id === d.shipment_id && x.status !== 'completed')) {
+        store.update('legs', l.id, { status: 'completed', completed_at: clock.iso() });
+        if (l.vehicle_id) store.update('vehicles', l.vehicle_id, { status: 'available' });
+      }
+    }
+    return d;
+  }
+
+  function reportLocation(actor, { lat, lng } = {}) {
+    const v = myVehicle(actor);
+    need(Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180, 400, 'BAD_LOCATION', 'Koordinata noto‘g‘ri');
+    upsertLocation(v.id, lat, lng);
+    return store.all('vehicle_locations', l => l.vehicle_id === v.id)[0];
+  }
+
+  function listAds(actor) {
+    role(actor, 'superadmin');
+    return store.all('ads');
+  }
+
+  function createAd(actor, { title, body, image, regions, starts_on, ends_on, company_id } = {}) {
+    role(actor, 'superadmin');
+    const isDate = x => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x);
+    need(typeof title === 'string' && title.trim() && Array.isArray(regions) && regions.length && isDate(starts_on) && isDate(ends_on) && starts_on <= ends_on, 400, 'BAD_AD', 'Sarlavha, hudud va sanalar kerak');
+    return store.insert('ads', { company_id: company_id || null, title: title.trim(), body: body || '', image: image || null, regions, starts_on, ends_on, active: true });
+  }
+
   return {
     store, clock, notifier, need, role, found, legView, stopsOf, vehicleOf, driverOf, driverUser, vehiclePosition,
     getShipment, createShipment, dispatchView, confirmLeg, replaceVehicle, startShipment,
+    tick, driverLegs, confirmHandoff, markDelivered, shopHome, confirmDelivery, reportLocation, listAds, createAd,
   };
 }
 
