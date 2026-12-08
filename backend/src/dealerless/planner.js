@@ -54,6 +54,7 @@ function buildPlan({ origin, departAt, orders, transferPoints, products }) {
         transfer_point_id: tp.id,
         region: tp.region,
         district,
+        hub: { lat: tp.lat, lng: tp.lng },
         kg: list.reduce((a, o) => a + o.kg, 0),
         bags: list.reduce((a, o) => a + o.bags, 0),
         arrive_by: addMin(stop.eta, -C.ARRIVE_BEFORE_MIN),
@@ -66,6 +67,7 @@ function buildPlan({ origin, departAt, orders, transferPoints, products }) {
 
   return {
     ok: true,
+    origin,
     linehaul: { kind: 'linehaul', stops: lhStops },
     lastmile,
     totals: { bags: sized.reduce((a, o) => a + o.bags, 0), kg: sized.reduce((a, o) => a + o.kg, 0) },
