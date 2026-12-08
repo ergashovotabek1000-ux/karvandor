@@ -35,7 +35,8 @@ function createDealerlessService({ store, clock, notifier }) {
   function legView(leg) {
     const v = vehicleOf(leg.vehicle_id);
     const du = driverUser(v);
-    return { ...leg, stops: stopsOf(leg.id), vehicle: v, driver: du ? { id: du.id, full_name: du.full_name } : null };
+    const stops = stopsOf(leg.id).map(st => (st.shop_id ? { ...st, shop: { id: st.shop_id, name: store.get('shops', st.shop_id)?.name } } : st));
+    return { ...leg, stops, vehicle: v, driver: du ? { id: du.id, full_name: du.full_name } : null };
   }
 
   function getShipment(id) {
@@ -45,6 +46,8 @@ function createDealerlessService({ store, clock, notifier }) {
       legs: store.all('legs', l => l.shipment_id === id).map(legView),
       handoffs: store.all('handoffs', h => h.shipment_id === id),
       deliveries: store.all('deliveries', d => d.shipment_id === id),
+      transferPoints: [...new Set(store.all('legs', l => l.shipment_id === id && l.kind === 'linehaul').flatMap(l => stopsOf(l.id).map(x => x.transfer_point_id)))].map(tp => store.get('transfer_points', tp)),
+      locations: store.all('vehicle_locations', l => store.all('legs', x => x.shipment_id === id && x.vehicle_id === l.vehicle_id && x.status !== 'completed').length > 0),
     };
   }
 
@@ -142,7 +145,9 @@ function createDealerlessService({ store, clock, notifier }) {
       leg: legView(store.get('legs', stop.leg_id)), stop, eta: stop.eta,
       minutesLeft: Math.round((Date.parse(stop.eta) - clock.now().getTime()) / 60000),
     } : null;
-    return { transferPoint: tp, company, inbound, lastmile, handoffs: lastmile.map(x => x.handoff), rule: RULE };
+    const pendingApproval = store.all('vehicles', v => v.company_id === company.id && (!v.approved_by_company_at || !driverOf(v)?.approved_by_company_at))
+      .map(v => ({ vehicle: v, driver: driverUser(v) && { id: driverUser(v).id, full_name: driverUser(v).full_name } }));
+    return { transferPoint: tp, company, inbound, lastmile, handoffs: lastmile.map(x => x.handoff), pendingApproval, rule: RULE };
   }
 
   function ownLeg(actor, legId) {

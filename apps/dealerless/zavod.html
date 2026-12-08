@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<title>Karvandor — Zavod · Jo‘natmalar</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/kv/kv.css">
+<link rel="stylesheet" href="shared/dl.css">
+</head>
+<body class="desk-page">
+<div class="app s1" id="app"></div>
+<script src="shared/api.js"></script>
+<script src="shared/ui.js"></script>
+<script src="shared/map.js"></script>
+<script>
+const REG_COLORS = ['#1F8A3B', '#6FBF85', '#A7D8B4'];
+let me, orders = [], current = null, selected = null;
+
+const tpName = id => (current?.transferPoints || []).find(t => t.id === id)?.name || id;
+const tpCity = id => tpName(id).replace(' kross-dok', '');
+const shipNo = id => 'JN-' + String(id).replace(/\D/g, '').padStart(4, '0');
+const groupOrders = list => {
+  const regions = {};
+  for (const o of list) {
+    const r = (regions[o.shop.region] ||= { name: o.shop.region, bags: 0, kg: 0, districts: {} });
+    const d = (r.districts[o.shop.district] ||= { name: o.shop.district, bags: 0, orders: [] });
+    const bags = o.items.reduce((a, i) => a + i.qty, 0);
+    d.bags += bags; r.bags += bags; r.kg += bags * 50; d.orders.push(o);
+  }
+  return Object.values(regions);
+};
+
+async function load() {
+  [me, orders] = await Promise.all([api('/me'), api('/shop-orders')]);
+  const list = await api('/shipments');
+  current = list.find(s => s.shipment.status !== 'completed') || list[0] || null;
+  if (!current && !selected) selected = new Set(orders.filter(o => o.status === 'open').map(o => o.id));
+  render();
+}
+
+function kpis() {
+  if (!current) {
+    const sel = orders.filter(o => selected.has(o.id));
+    const bags = sel.reduce((a, o) => a + o.items.reduce((x, i) => x + i.qty, 0), 0);
+    const dists = new Set(sel.map(o => o.shop.district)).size;
+    const regs = new Set(sel.map(o => o.shop.region)).size;
+    return [
+      ['cart', 'Buyurtmalar', `${sel.length} <em>ta</em>`, 'Do‘konlar ilova orqali bergan'],
+      ['box', 'Jami yuk', `${bags} <em>qop</em>`, `${(bags * 0.05).toFixed(1)} t un`],
+      ['store', 'Tumanlar', `${dists} <em>ta</em>`, `${regs} viloyat`],
+      ['hub', 'Uzatish nuqtalari', `${regs} <em>ta</em>`, 'Har viloyatda bittadan'],
+    ];
+  }
+  const lh = current.legs.find(l => l.kind === 'linehaul');
+  const lms = current.legs.filter(l => l.kind === 'lastmile');
+  const lastEta = lms.flatMap(l => l.stops).reduce((m, s) => (s.eta > m ? s.eta : m), lh.start_at);
+  const accepted = current.deliveries.filter(d => d.status === 'accepted').length;
+  return [
+    ['clock', 'Do‘konlarga yetkazish', fmtDur(minsBetween(lh.start_at, lastEta)), `${fmtTime(lh.start_at)} → ${fmtTime(lastEta)}, zavoddan oxirgi do‘kongacha`],
+    ['store', 'Do‘konlar', `${current.deliveries.length} <em>ta · ${lms.length} tuman</em>`, `Qabul qilgan: ${accepted} ta`],
+    ['truck', 'Transport', `1 + ${lms.length} <em>mashina</em>`, `1 fura · ${lms.length} tuman mashinasi`],
+    ['hub', 'Uzatish nuqtalari', `${lh.stops.length} <em>ta</em>`, lh.stops.map(s => tpCity(s.transfer_point_id)).join(', ')],
+  ];
+}
+
+function ordersCard() {
+  const list = current ? orders.filter(o => o.shipment_id === current.shipment.id) : orders.filter(o => o.status === 'open');
+  if (!list.length) return `<div class="card orders"><div class="card-h"><h2>Buyurtmalar</h2></div><div class="empty">Yangi buyurtmalar yo‘q</div></div>`;
+  const regions = groupOrders(list);
+  const sel = current ? new Set(list.map(o => o.id)) : selected;
+  const selKg = list.filter(o => sel.has(o.id)).reduce((a, o) => a + o.items.reduce((x, i) => x + i.qty, 0) * 50, 0);
+  return `<div class="card orders">
+    <div class="card-h"><h2>Buyurtmalar</h2>${pill(`${list.length} do‘kon`)}</div>
+    ${regions.map((r, ri) => `<div class="reg">
+      <div class="reg-h"><span class="rn">${ri + 1}</span><b>${esc(r.name)} viloyati</b><span class="q">${r.bags} qop</span></div>
+      ${Object.values(r.districts).map(d => {
+        const on = d.orders.every(o => sel.has(o.id));
+        return `<div class="dist" data-ids="${d.orders.map(o => o.id).join(',')}"><span class="chk${on ? '' : ' off'}">${icon('check')}</span><b>${esc(d.name)}</b>
+          <div class="shops">${d.orders.slice(0, 3).map(o => `<i title="${esc(o.shop.name)}">${initials(o.shop.name)}</i>`).join('')}${d.orders.length > 3 ? `<i>+${d.orders.length - 3}</i>` : ''}</div><span class="q">${d.bags} qop</span></div>`;
+      }).join('')}
+    </div>`).join('')}
+    <div class="load">
+      <div class="row" style="justify-content:space-between"><span class="h3">Fura yuklanishi</span><span style="font-size:12.5px"><b>${(selKg / 1000).toFixed(1)} t</b> <span class="faint">/ 20 t · ${Math.round(selKg / 200)}%</span></span></div>
+      <div class="bar">${regions.map((r, i) => `<i style="width:${(r.kg / 20000) * 100}%;background:${REG_COLORS[i % 3]}"></i>`).join('')}</div>
+      <div class="lg">${regions.map((r, i) => `<span><i style="background:${REG_COLORS[i % 3]}"></i>${esc(r.name)} · ${(r.kg / 1000).toFixed(1)} t</span>`).join('')}</div>
+    </div>
+  </div>`;
+}
+
+function timeline() {
+  if (!current) return `<div class="card"><div class="card-h"><h2>Marshrut</h2></div><div class="empty">«Jo‘natma yaratish» bosilganda tizim bosqichlarni o‘zi tuzadi: fura → uzatish nuqtasi → tuman mashinasi → do‘kon.</div></div>`;
+  const lh = current.legs.find(l => l.kind === 'linehaul');
+  const lms = current.legs.filter(l => l.kind === 'lastmile');
+  const lastEta = lms.flatMap(l => l.stops).reduce((m, s) => (s.eta > m ? s.eta : m), lh.start_at);
+  const rows = [`<div class="tl-row"><div class="tl-t">${fmtTime(lh.start_at)}<small>${fmtDay(lh.start_at)}</small></div><div class="tl-a solid first"><span class="nd"></span></div>
+    <div class="tl-c"><div class="stop-t">${esc(me.company.name)} ${pill(lh.departed_at ? 'Yo‘lga chiqdi' : 'Yuklash')}</div>
+    <div class="seg-l" style="margin-top:8px"><span class="vic">${icon('truck')}</span><span><b>Fura</b> · ${esc(lh.driver?.full_name || 'tanlanmagan')}</span>${plate(lh.vehicle?.plate)}<span style="margin-left:auto"><b>${lh.bags} qop</b> · ${(lh.kg / 1000).toFixed(1)} t</span></div></div></div>`];
+  lh.stops.forEach((s, i) => {
+    const legs = lms.filter(l => l.transfer_point_id === s.transfer_point_id);
+    const prevDep = i ? lh.stops[i - 1].depart : lh.start_at;
+    const left = lh.stops.slice(i).reduce((a, x) => a + x.bags, 0);
+    rows.push(`<div class="tl-row"><div class="tl-t">${fmtTime(s.eta)}<small>${fmtDur(minsBetween(s.eta, s.depart))}</small></div><div class="tl-a solid"><span class="nd hub">${icon('hub')}</span></div>
+      <div class="tl-c">${i ? `<div class="seg-l" style="margin-bottom:8px"><span class="vic">${icon('truck')}</span><span>Fura davom etadi · qolgan <b>${left} qop</b></span><span style="margin-left:auto">${fmtDur(minsBetween(prevDep, s.eta))}</span></div>` : ''}
+      <div class="stop-t">${esc(tpName(s.transfer_point_id))} ${pill(`${s.bags} qop → ${legs.length} mashina`, 'g')}${s.status === 'done' ? pill('Topshirildi', 'g') : ''}</div>
+      <div class="lm${legs.length === 2 ? ' two' : ''}">${legs.map(l => `<div class="lmc${l.assignment_status === 'confirmed' ? '' : ' wait'}">
+        <div class="t1">${esc(l.district)}${assignPill(l)}</div>
+        <div class="t2">${icon('truck', 'i', 'width:13px;height:13px')}${l.vehicle ? `${esc(l.vehicle.plate)} · ${esc(l.driver?.full_name)}` : 'mashina yo‘q'}</div>
+        <div class="t3"><span>${l.stops.length} do‘kon · <b>${l.bags} qop</b></span><span>${fmtTime(l.arrive_by)} gacha</span></div></div>`).join('')}
+      ${i === lh.stops.length - 1 ? `<div class="lmc" style="background:var(--brand-soft);border-color:var(--brand-line)"><div class="t1" style="color:var(--brand-strong)">${icon('check', 'i', 'width:14px;height:14px')}Yakun · ${fmtTime(lastEta)}</div><div class="t2">Oxirgi do‘kon</div></div>` : ''}
+      </div></div></div>`);
+  });
+  return `<div class="card" style="overflow:hidden"><div class="card-h"><h2>Tizim tuzgan marshrut</h2><span class="muted" style="font-size:12px">Har bir bosqich, uzatish nuqtasi va mashina</span></div><div class="tl">${rows.join('')}</div></div>`;
+}
+
+function drawMap() {
+  const el = document.getElementById('map');
+  if (!el) return;
+  const points = [{ lat: me.company.lat, lng: me.company.lng, kind: 'origin', label: 'Navoiy', sub: current ? `Zavod · ${fmtTime(current.legs.find(l => l.kind === 'linehaul').start_at)}` : 'Zavod' }];
+  const lines = [];
+  const src = current ? orders.filter(o => o.shipment_id === current.shipment.id) : orders.filter(o => selected.has(o.id));
+  const byDistrict = {};
+  for (const o of src) (byDistrict[o.shop.district] ||= []).push(o.shop);
+  for (const shops of Object.values(byDistrict)) for (const s of shops) points.push({ lat: s.lat, lng: s.lng, kind: 'dot', label: s.name });
+  for (const [name, shops] of Object.entries(byDistrict)) {
+    const c = { lat: shops.reduce((a, s) => a + s.lat, 0) / shops.length, lng: shops.reduce((a, s) => a + s.lng, 0) / shops.length };
+    points.push({ ...c, kind: 'shop', label: name });
+  }
+  if (current) {
+    const lh = current.legs.find(l => l.kind === 'linehaul');
+    lines.push({ pts: [lh.origin, ...lh.stops], style: 'linehaul' });
+    lh.stops.forEach(s => points.push({ lat: s.lat, lng: s.lng, kind: 'hub', label: tpName(s.transfer_point_id), sub: fmtTime(s.eta) }));
+    current.legs.filter(l => l.kind === 'lastmile').forEach(l => lines.push({ pts: [l.origin, ...l.stops], style: l.status === 'completed' ? 'done' : 'lastmile' }));
+    const moving = current.shipment.status === 'in_transit';
+    for (const loc of current.locations || []) {
+      const leg = current.legs.find(l => l.vehicle_id === loc.vehicle_id);
+      if (moving && leg && (leg.kind === 'linehaul' || leg.status === 'active')) points.push({ lat: loc.lat, lng: loc.lng, kind: 'truck', label: leg.vehicle.plate, sub: leg.kind === 'linehaul' ? 'fura' : leg.district });
+    }
+  }
+  renderMap(el, { points, lines });
+}
+
+function topActions() {
+  if (!current) return `<button class="btn primary" id="create" ${selected.size ? '' : 'disabled'}>${icon('route')}Jo‘natma yaratish</button>`;
+  const st = current.shipment.status;
+  const lms = current.legs.filter(l => l.kind === 'lastmile');
+  const ok = lms.filter(l => l.assignment_status === 'confirmed').length;
+  if (st === 'planned') return `${pill(`Dispecher tasdig‘i: ${ok}/${lms.length}`, ok === lms.length ? 'g' : 'w')}<button class="btn primary" id="start">${icon('truck')}Yo‘lga chiqarish</button>`;
+  if (st === 'in_transit') return pill('Yo‘lda', 'b');
+  return pill('Yakunlandi', 'g');
+}
+
+function render() {
+  const app = document.getElementById('app');
+  const title = current ? `${shipNo(current.shipment.id)} · ${current.legs.find(l => l.kind === 'linehaul').bags} qop` : 'Yangi jo‘natma';
+  const route = current ? ['Navoiy', ...current.legs.find(l => l.kind === 'linehaul').stops.map(s => tpCity(s.transfer_point_id))].join(' → ') : 'Do‘kon buyurtmalari';
+  const totalBags = current ? current.legs.find(l => l.kind === 'linehaul').bags : orders.filter(o => selected.has(o.id)).reduce((a, o) => a + o.items.reduce((x, i) => x + i.qty, 0), 0);
+  app.innerHTML = `${sidebar({ active: 'ship', ws: { icon: 'wheat', name: me.company.name, sub: 'Ishlab chiqaruvchi' }, nav: [['dash', 'Boshqaruv paneli', 'grid'], ['ship', 'Jo‘natmalar', 'route'], ['ord', 'Do‘kon buyurtmalari', 'cart', orders.filter(o => o.status === 'open').length || ''], ['prod', 'Mahsulotlar', 'box'], ['shops', 'Do‘konlar tarmog‘i', 'store'], ['tr', 'Transport', 'truck']] })}
+  <section class="main">
+    <header class="top"><div class="crumb">Jo‘natmalar <span class="faint">/</span> <b>${esc(title)}</b></div>${topActions()}<div class="avatar">${initials(me.full_name)}</div></header>
+    <div class="content">
+      <div class="card kstrip">
+        <div class="card-h"><h2>${esc(route)} · ${totalBags} qop un</h2>${current ? pill('Marshrut avtomatik tuzildi', 'g') : ''}</div>
+        <div class="vs">${kpis().map(([ic, l, v, c]) => `<div><small>${icon(ic)}${l}</small><b>${v}</b><div class="vs-c">${esc(c)}</div></div>`).join('')}</div>
+      </div>
+      ${ordersCard()}
+      <div class="right"><div class="card mapc" id="map"></div>${timeline()}</div>
+    </div>
+  </section>`;
+  drawMap();
+  app.querySelectorAll('.dist').forEach(el => el.onclick = () => {
+    if (current) return;
+    const ids = el.dataset.ids.split(',');
+    const on = ids.every(id => selected.has(id));
+    ids.forEach(id => (on ? selected.delete(id) : selected.add(id)));
+    render();
+  });
+  const c = document.getElementById('create');
+  if (c) c.onclick = async () => {
+    c.disabled = true;
+    try { current = await api('/shipments', { method: 'POST', body: { orderIds: [...selected] } }); toast('Jo‘natma yaratildi, marshrut tuzildi', 'ok'); await load(); } catch (e) { fail(e); c.disabled = false; }
+  };
+  const s = document.getElementById('start');
+  if (s) s.onclick = async () => {
+    try { await api(`/shipments/${current.shipment.id}/start`, { method: 'POST' }); toast('Fura yo‘lga chiqdi', 'ok'); await load(); } catch (e) { fail(e); }
+  };
+}
+
+injectSprite().then(() => poll(load, 2500));
+</script>
+</body>
+</html>

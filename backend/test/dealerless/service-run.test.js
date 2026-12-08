@@ -168,3 +168,11 @@ test('ads: superadmin only', () => {
   assert.deepEqual(t.svc.shopHome(t.u('u-shop-nasaf')).ads.map(a => a.title), ['Yangi']);
   rejects(() => t.svc.createAd(t.u('u-admin'), { title: '', regions: [] }), 400);
 });
+
+test('getShipment includes current vehicle locations for the map', () => {
+  const t = started();
+  t.svc.tick(30);
+  const s = t.svc.getShipment(t.sid);
+  assert.ok(s.locations.some(l => l.vehicle_id === 'veh-fura'));
+  assert.deepEqual(s.transferPoints.map(t => t.name), ['Samarqand kross-dok', 'Qarshi kross-dok']);
+});

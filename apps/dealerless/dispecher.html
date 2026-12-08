@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<title>Karvandor — Dispecher · Uzatish nuqtasi</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/kv/kv.css">
+<link rel="stylesheet" href="shared/dl.css">
+<style>.s2 .content{grid-template-rows:auto auto auto 1fr}.inbound .cd b.late{color:#B45309}</style>
+</head>
+<body class="desk-page">
+<div class="app s2" id="app"></div>
+<script src="shared/api.js"></script>
+<script src="shared/ui.js"></script>
+<script>
+const TP = new URLSearchParams(location.search).get('tp') || 'tp-sam';
+let me, view, replacing = null;
+
+async function load() {
+  if (replacing) return; // don't redraw while a select is open
+  [me, view] = await Promise.all([api('/me'), api(`/dispatch/${TP}`)]);
+  render();
+}
+
+const short = n => { const [a, b] = String(n || '').split(' '); return b ? `${a} ${b[0]}.` : a; };
+
+function inboundCard() {
+  const ib = view.inbound;
+  if (!ib) return `<div class="card"><div class="empty">Hozircha bu uzatish nuqtasiga kelayotgan fura yo‘q</div></div>`;
+  const lh = ib.leg;
+  const after = lh.stops.filter(s => s.seq > ib.stop.seq).reduce((a, s) => a + s.bags, 0);
+  const departed = Boolean(lh.departed_at);
+  const total = Math.max(1, (Date.parse(ib.eta) - Date.parse(lh.start_at)) / 60000);
+  const progress = ib.stop.status === 'done' ? 100 : departed ? Math.min(100, Math.max(4, 100 - (ib.minutesLeft / total) * 100)) : 0;
+  const left = Math.max(0, ib.minutesLeft);
+  const cd = ib.stop.status === 'done' ? 'Topshirildi' : `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
+  return `<div class="card inbound">
+    <div class="img"><img src="/kv/assets/front-3q.jpg" alt=""></div>
+    <div class="mid">
+      <div class="row" style="gap:8px"><span class="chip ${departed ? '' : 'off'}"><i></i>${departed ? 'Yo‘lda' : 'Yuklanmoqda'}</span>${plate(lh.vehicle?.plate)}<span class="muted" style="font-size:12px">${esc(lh.driver?.full_name || '')}</span></div>
+      <div class="rt">Navoiy<div class="ln"><i style="width:${progress}%"></i><span style="left:${progress}%">${icon('truck')}</span></div>${esc(view.transferPoint.name.replace(' kross-dok', ''))}</div>
+      <div class="row" style="gap:18px;font-size:12px;color:var(--text-2)"><span>Tushiriladi: <b style="color:var(--text)">${ib.stop.bags} qop</b></span>${after ? `<span>Furada qoladi: <b style="color:var(--text)">${after} qop</b></span>` : ''}</div>
+    </div>
+    <div class="cd"><span class="lbl">Fura yetib kelishiga</span><b>${cd}</b><span style="font-size:12px;color:var(--text-2)">ETA ${fmtTime(ib.eta)}</span></div>
+  </div>`;
+}
+
+function rows() {
+  if (!view.lastmile.length) return `<tr><td colspan="7"><div class="empty">Tayinlash yo‘q</div></td></tr>`;
+  return view.lastmile.map(({ leg, vehicle, driver, candidates }) => {
+    const st = leg.assignment_status;
+    const cap = vehicle ? Math.round((leg.kg / (vehicle.capacity_t * 1000)) * 100) : 0;
+    let acts = '';
+    if (replacing === leg.id) {
+      acts = `<select id="rep-sel">${candidates.map(c => `<option value="${c.id}">${esc(c.plate)} · ${c.capacity_t} t</option>`).join('')}</select>
+        <button class="btn primary" data-save="${leg.id}" ${candidates.length ? '' : 'disabled'}>Saqlash</button><button class="btn" data-cancel>Bekor</button>`;
+    } else if (leg.status !== 'completed') {
+      acts = `${st === 'proposed' ? `<button class="btn primary" data-confirm="${leg.id}">${icon('check')}Tasdiqlash</button>` : ''}
+        ${st !== 'confirmed' || !leg.handoff_done ? `<button class="btn icon" title="Almashtirish" data-replace="${leg.id}">${icon('exchange')}</button>` : ''}`;
+    }
+    return `<tr class="${st === 'confirmed' ? '' : 'tr-w'}">
+      <td><b>${esc(leg.district)}</b><div class="tsub">${leg.stops.length} do‘kon</div></td>
+      <td>${vehicle ? `<div class="who"><span class="av">${initials(driver?.full_name)}</span><div><b>${esc(driver?.full_name)}</b><div class="tsub">${esc(vehicle.plate)} · ${vehicle.capacity_t} t</div></div></div>` : '<span class="faint">—</span>'}</td>
+      <td><b>${leg.bags} qop</b><div class="tsub">${(leg.kg / 1000).toFixed(1)} t</div></td>
+      <td><div class="capb">${vehicle ? `${cap}%<div class="b"><i style="width:${Math.min(cap, 100)}%"></i></div>` : ''}</div></td>
+      <td><div class="ontime"><i class="${st === 'confirmed' ? '' : 'w'}"></i>${fmtTime(leg.arrive_by)} gacha</div></td>
+      <td>${assignPill(leg)}</td>
+      <td><div class="acts">${acts}</div></td></tr>`;
+  }).join('');
+}
+
+function render() {
+  const app = document.getElementById('app');
+  const pending = view.lastmile.filter(x => x.leg.assignment_status === 'proposed');
+  const bags = view.lastmile.reduce((a, x) => a + x.leg.bags, 0);
+  const handed = view.lastmile.filter(x => x.handoff?.linehaul_confirmed_at && x.handoff?.lastmile_confirmed_at).reduce((a, x) => a + x.leg.bags, 0);
+  app.innerHTML = `${sidebar({ active: 'tp', ws: { icon: 'truck', name: me.company.name, sub: 'Logistika korxonasi' }, nav: [['dash', 'Boshqaruv paneli', 'grid'], ['tp', 'Uzatish nuqtalari', 'hub'], ['fleet', 'Avtopark', 'truck'], ['drv', 'Haydovchilar', 'users', view.pendingApproval.length || ''], ['trips', 'Qatnovlar', 'route']] })}
+  <section class="main">
+    <header class="top"><div class="crumb">Uzatish nuqtalari <span class="faint">/</span> <b>${esc(view.transferPoint.name)}</b></div><button class="btn" id="refresh">${icon('refresh')}Yangilash</button><div class="avatar">${initials(me.full_name)}</div></header>
+    <div class="content">
+      <div class="head"><h2>${esc(view.transferPoint.name)}</h2>${pill(`${view.transferPoint.region} viloyati`)}
+        ${pending.length ? `<button class="btn primary" style="margin-left:auto" id="confirm-all">${icon('check')}Barcha tayinlashni tasdiqlash</button>` : ''}</div>
+      ${inboundCard()}
+      <div class="card" style="overflow:hidden;align-self:start">
+        <div class="card-h"><h2>Avtomatik tayinlangan kichik mashinalar</h2>${pill('Tuman · sig‘im · masofa bo‘yicha', 'g')}</div>
+        <table class="tbl"><thead><tr><th>Tuman</th><th>Mashina va haydovchi</th><th>Yuk</th><th>Sig‘im</th><th>Kelishi</th><th>Holat</th><th></th></tr></thead><tbody>${rows()}</tbody></table>
+        <div class="rule"><span class="ic">${icon('check')}</span><div><b>Qoida:</b> ${esc(view.rule)}.${view.pendingApproval.length ? ` Tasdiqlanmagan ${view.pendingApproval.length} ta mashina tanlovga kirmadi.` : ''}</div></div>
+      </div>
+      <div class="card" style="grid-column:1;align-self:start">
+        <div class="card-h"><h2>Do‘konlar bo‘yicha taqsimot</h2>${pill(`${view.lastmile.reduce((a, x) => a + x.leg.stops.length, 0)} do‘kon · ${bags} qop`)}</div>
+        <div class="dgrid">${view.lastmile.map(({ leg, vehicle }) => `<div class="dcol"><div class="dh"><b>${esc(leg.district)}</b><span>${esc(vehicle?.plate || '—')}</span></div>
+          ${leg.stops.map(s => `<div class="ds"><i>${s.seq}</i>${esc(s.shop?.name)}<b>${s.bags}</b></div>`).join('')}</div>`).join('')}</div>
+      </div>
+      <div class="side">
+        <div class="card"><div class="card-h"><h2>Topshirish holati</h2>${pill(`${handed} / ${bags} qop`)}</div>
+          <div class="ho">${view.lastmile.map(({ leg, vehicle, driver, handoff }) => {
+            const done = handoff?.linehaul_confirmed_at && handoff?.lastmile_confirmed_at;
+            const sub = done ? `Topshirildi · ${fmtTime(handoff.lastmile_confirmed_at)}` : handoff?.lastmile_confirmed_at || handoff?.linehaul_confirmed_at ? 'Bir tomon tasdiqladi' : 'Kutilmoqda';
+            return `<div class="ho-i"><span class="st ${done ? '' : 'p'}">${icon(done ? 'check' : 'clock')}</span><div><b>${esc(short(driver?.full_name) || leg.district)} · ${esc(vehicle?.plate || '—')}</b><small>${sub}</small></div><span class="q">${done ? leg.bags : 0}/${leg.bags}</span></div>`;
+          }).join('') || '<div class="empty">—</div>'}</div></div>
+        <div class="card"><div class="card-h"><h2>Tasdiq kutayotgan haydovchilar</h2>${pill(String(view.pendingApproval.length), 'w')}</div>
+          <div class="pend">${view.pendingApproval.map(p => `<div class="pend-i"><span class="av" style="width:32px;height:32px;border-radius:50%;background:#FEF3C7;color:#B45309;font-weight:700;font-size:11px;display:flex;align-items:center;justify-content:center">${initials(p.driver?.full_name)}</span><div><b>${esc(p.driver?.full_name)}</b><small>${esc(p.vehicle.plate)} · ${p.vehicle.capacity_t} t · tayinlanmaydi</small></div></div>`).join('') || '<div class="empty">Hammasi tasdiqlangan</div>'}</div></div>
+      </div>
+    </div>
+  </section>`;
+
+  app.querySelector('#refresh').onclick = load;
+  const act = async (fn, okText) => { try { await fn(); toast(okText, 'ok'); } catch (e) { fail(e); } replacing = null; await load(); };
+  app.querySelectorAll('[data-confirm]').forEach(b => b.onclick = () => act(() => api(`/legs/${b.dataset.confirm}/confirm`, { method: 'POST' }), 'Tayinlash tasdiqlandi'));
+  app.querySelectorAll('[data-replace]').forEach(b => b.onclick = () => { replacing = b.dataset.replace; render(); });
+  app.querySelectorAll('[data-cancel]').forEach(b => b.onclick = () => { replacing = null; load(); });
+  app.querySelectorAll('[data-save]').forEach(b => b.onclick = () => act(() => api(`/legs/${b.dataset.save}/replace`, { method: 'POST', body: { vehicleId: document.getElementById('rep-sel').value } }), 'Mashina almashtirildi'));
+  const all = app.querySelector('#confirm-all');
+  if (all) all.onclick = () => act(async () => { for (const x of pending) await api(`/legs/${x.leg.id}/confirm`, { method: 'POST' }); }, 'Barcha tayinlashlar tasdiqlandi');
+}
+
+injectSprite().then(() => poll(load, 2500));
+</script>
+</body>
+</html>

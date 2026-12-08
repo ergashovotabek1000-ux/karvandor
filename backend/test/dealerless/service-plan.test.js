@@ -46,6 +46,9 @@ test('dispatchView for Samarqand dispatcher lists 3 lastmile legs and inbound 15
   assert.equal(v.lastmile.length, 3);
   assert.equal(v.inbound.stop.bags, 150);
   assert.ok(v.rule.includes('tasdiqlagan'));
+  assert.ok(v.lastmile[0].leg.stops.every(st => st.shop && st.shop.name));
+  assert.deepEqual(v.pendingApproval.map(x => x.vehicle.id), ['veh-bekzod']);
+  assert.equal(v.pendingApproval[0].driver.full_name, 'Bekzod Aliyev');
   assert.ok(v.lastmile.every(l => l.candidates.every(c => c.company_id === 'co-sam-trans' && c.id !== 'veh-bekzod')));
 });
 

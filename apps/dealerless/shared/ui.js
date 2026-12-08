@@ -1,0 +1,60 @@
+// Shared UI helpers for the dealerless demo pages (v2 design, design/v2/kv.css).
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const icon = (id, cls = 'i', style = '') => `<svg class="${cls}"${style ? ` style="${style}"` : ''}><use href="#${id}"/></svg>`;
+
+async function injectSprite() {
+  const html = await (await fetch('/kv/sprite.svg.html')).text();
+  const holder = document.createElement('div');
+  holder.innerHTML = html;
+  document.body.prepend(holder);
+}
+
+const TZ = 'Asia/Tashkent';
+const fmtTime = iso => (iso ? new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso)) : '—');
+const MONTHS = ['yan', 'fev', 'mar', 'apr', 'may', 'iyun', 'iyul', 'avg', 'sen', 'okt', 'noy', 'dek'];
+const fmtDay = iso => { const d = new Date(new Date(iso).toLocaleString('en-US', { timeZone: TZ })); return `${d.getDate()}-${MONTHS[d.getMonth()]}`; };
+const fmtDur = min => { min = Math.max(0, Math.round(min)); const h = Math.floor(min / 60); return h ? `${h} s ${min % 60} d` : `${min} daq`; };
+const minsBetween = (a, b) => (Date.parse(b) - Date.parse(a)) / 60000;
+
+function plate(p, size = '') {
+  if (!p) return '';
+  const [rg, ...rest] = p.split(' ');
+  return `<span class="plate ${size}"><span class="rg">${esc(rg)}</span><span class="nm">${esc(rest.join(' '))}</span><span class="uz"><s></s>UZ</span></span>`;
+}
+const initials = name => String(name || '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
+
+let toastTimer;
+function toast(text, kind = '') {
+  let el = document.querySelector('.toast');
+  if (!el) { el = document.createElement('div'); document.body.appendChild(el); }
+  el.className = `toast ${kind}`;
+  el.textContent = text;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.remove(), 3500);
+}
+const fail = e => toast(e?.message || 'Xatolik yuz berdi', 'err');
+
+// Runs fn now and every `ms`; errors are shown once, not every tick.
+function poll(fn, ms = 2000) {
+  let last = '';
+  const run = () => Promise.resolve(fn()).catch(e => { if (e?.message !== last) { last = e?.message; fail(e); } });
+  run();
+  return setInterval(run, ms);
+}
+
+function sidebar({ active, ws, nav }) {
+  return `<aside class="sb">
+    <div class="brand"><div class="logo">${icon('k', '')}</div><b>Karvandor</b>${icon('sidebar', 'i collapse')}</div>
+    ${ws ? `<div class="ws"><div class="wl">${icon(ws.icon)}</div><div><b>${esc(ws.name)}</b><small>${esc(ws.sub)}</small></div>${icon('chev', 'i c')}</div>` : ''}
+    <div class="grp">Asosiy</div>
+    ${nav.map(([id, label, ic, badge]) => `<div class="nav${id === active ? ' active' : ''}">${icon(ic)}${esc(label)}${badge ? `<span class="badge">${badge}</span>` : ''}</div>`).join('')}
+    <div class="sb-foot" style="margin-top:auto"><a class="nav" href="/" style="text-decoration:none">${icon('back')}Rollar ro‘yxati</a></div>
+  </aside>`;
+}
+
+const pill = (text, kind = 'n') => `<span class="pill ${kind}">${esc(text)}</span>`;
+const assignPill = leg => ({
+  unassigned: pill('Mos mashina yo‘q', 'r'),
+  proposed: pill('Taklif', 'w'),
+  confirmed: leg.status === 'completed' ? pill('Yakunlandi', 'g') : pill('Tasdiqlandi', 'g'),
+}[leg.assignment_status]);

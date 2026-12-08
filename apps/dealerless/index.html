@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karvandor — Dilersiz yetkazish demo</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/kv/kv.css">
+<link rel="stylesheet" href="shared/dl.css">
+<style>
+.hero{max-width:1040px;margin:0 auto;padding:56px 24px 28px}
+.hero .brand{padding:0 0 26px}
+.hero h1{font-size:30px;font-weight:700;letter-spacing:-.02em}
+.hero p{font-size:15px;color:var(--text-2);margin-top:8px;max-width:640px;line-height:1.5}
+.flow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:18px;font-size:13px;font-weight:600}
+.flow span{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:9px;background:#fff;border:1px solid var(--border)}
+.flow em{font-style:normal;color:var(--text-3)}
+.reset{margin-top:22px}
+</style>
+</head>
+<body class="desk-page">
+<div class="hero">
+  <div class="brand"><div class="logo"><svg><use href="#k"/></svg></div><b>Karvandor</b></div>
+  <h1>Dilersiz yetkazish — demo</h1>
+  <p>Navoiy Un Kombinati 14 do‘konga 370 qop un jo‘natadi: bitta fura Samarqand va Qarshidagi uzatish nuqtalariga, u yerdan tuman mashinalari do‘konlarga olib boradi.</p>
+  <div class="flow"><span><svg class="i"><use href="#wheat"/></svg>Zavod</span><em>→</em><span><svg class="i"><use href="#truck"/></svg>Fura</span><em>→</em><span><svg class="i"><use href="#hub"/></svg>Uzatish nuqtasi</span><em>→</em><span><svg class="i"><use href="#truck"/></svg>Kichik mashina</span><em>→</em><span><svg class="i"><use href="#store"/></svg>Do‘kon</span></div>
+  <button class="btn reset" id="reset"><svg class="i"><use href="#refresh"/></svg>Demoni boshidan boshlash</button>
+</div>
+<div class="role-grid">
+  <a class="role" href="zavod.html?as=u-zavod"><span class="ri"><svg class="i"><use href="#wheat"/></svg></span><b>Zavod</b><p>Do‘kon buyurtmalaridan jo‘natma yaratadi va yo‘lga chiqaradi.</p><small>Navoiy Un Kombinati</small></a>
+  <a class="role" href="dispecher.html?as=u-disp-sam&tp=tp-sam"><span class="ri"><svg class="i"><use href="#hub"/></svg></span><b>Dispecher</b><p>Uzatish nuqtasida tuman mashinalarini tasdiqlaydi.</p><small>Samarqand Trans Logistik</small></a>
+  <a class="role" href="dispecher.html?as=u-disp-qar&tp=tp-qar"><span class="ri"><svg class="i"><use href="#hub"/></svg></span><b>Dispecher (Qarshi)</b><p>Qarshi kross-dokdagi mashinalar.</p><small>Qarshi Trans Servis</small></a>
+  <a class="role" href="fura.html?as=u-fura"><span class="ri"><svg class="i"><use href="#truck"/></svg></span><b>Fura haydovchisi</b><p>Yukni uzatish nuqtasida kichik mashinalarga topshiradi.</p><small>Jasur Karimov · 40 N 777 AA</small></a>
+  <a class="role" href="kichik.html?as=u-sanjar"><span class="ri"><svg class="i"><use href="#truck"/></svg></span><b>Kichik mashina</b><p>Tumandagi do‘konlarga tarqatadi.</p><small>Sanjar Nazarov · 01 A 112 BA</small></a>
+  <a class="role" href="dokon.html?as=u-shop-nodira"><span class="ri"><svg class="i"><use href="#store"/></svg></span><b>Do‘kon</b><p>Mashinani xaritada ko‘radi va yukni qabul qiladi.</p><small>Nodira Market · Samarqand</small></a>
+  <a class="role" href="admin-reklama.html?as=u-admin"><span class="ri"><svg class="i"><use href="#tag"/></svg></span><b>Superadmin</b><p>Hududiy reklamalarni boshqaradi.</p><small>Reklama paneli</small></a>
+</div>
+<script src="shared/api.js"></script>
+<script src="shared/ui.js"></script>
+<script>
+injectSprite();
+document.getElementById('reset').onclick = async () => {
+  await fetch('/api/dl/demo/reset', { method: 'POST' });
+  toast('Demo boshidan boshlandi', 'ok');
+};
+</script>
+</body>
+</html>
