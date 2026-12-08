@@ -30,6 +30,24 @@ npm run dev:backend
 
 Batafsil: **SETUP.md**
 
+## Demo: dilersiz yetkazish
+
+Ma'lumotlar bazasisiz (xotirada) ishlaydigan demo: zavod → kross-dok → kichik mashina → do'kon.
+
+```bash
+cd backend && npm install && npm run demo
+```
+
+Brauzerda: http://localhost:4000 — rolni tanlang (zavod, dispecher, fura, kichik mashina, do'kon, admin).
+
+Video yozib olish (Playwright + ffmpeg kerak):
+
+```bash
+node demo/record.js
+```
+
+Natija: `demo/out/karvandor-dilersiz-demo.mp4`. Tekshiruv: `node demo/smoke.js`, testlar: `cd backend && npm test`.
+
 ## Texnologiyalar
 
 - **Backend**: Node.js + Express
