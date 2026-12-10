@@ -7,19 +7,21 @@
     "backend",
     "bots/admin-bot",
     "bots/driver-bot",
-    "bots/cargo-bot"
+    "bots/cargo-bot",
+    "bots/team-bot"
   ],
   "engines": {
     "node": ">=18.0.0"
   },
   "scripts": {
-    "dev": "concurrently \"npm run dev -w backend\" \"npm run dev -w bots/admin-bot\" \"npm run dev -w bots/driver-bot\" \"npm run dev -w bots/cargo-bot\"",
+    "dev": "concurrently \"npm run dev -w backend\" \"npm run dev -w bots/admin-bot\" \"npm run dev -w bots/driver-bot\" \"npm run dev -w bots/cargo-bot\" \"npm run dev -w bots/team-bot\"",
     "dev:backend": "npm run dev -w backend",
     "dev:admin": "npm run dev -w bots/admin-bot",
     "dev:driver": "npm run dev -w bots/driver-bot",
     "dev:cargo": "npm run dev -w bots/cargo-bot",
     "build": "npm run build --workspaces",
-    "start": "npm run start --workspaces"
+    "start": "npm run start --workspaces",
+    "dev:team": "npm run dev -w bots/team-bot"
   },
   "devDependencies": {
     "concurrently": "^8.2.2"

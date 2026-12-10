@@ -10,7 +10,8 @@ karvandor/
 ├── bots/
 │   ├── admin-bot/    — Dispatcher / Rahbar / Superadmin boti
 │   ├── driver-bot/   — Haydovchi boti
-│   └── cargo-bot/    — Yuk beruvchi boti
+│   ├── cargo-bot/    — Yuk beruvchi boti
+│   └── team-bot/     — Jamoa uchun AI agentlar (Claude)
 ├── apps/
 │   └── admin-miniapp/ — Telegram Mini App (HTML prototip)
 ├── shared/           — API client kutubxonasi
@@ -36,4 +37,5 @@ Batafsil: **SETUP.md**
 - **Botlar**: Grammy.js (Telegram Bot API)
 - **Database**: Supabase (PostgreSQL)
 - **Mini App**: Telegram WebApp API
+- **AI agentlar**: Claude API (`@anthropic-ai/sdk`)
 - **Deploy**: Railway.app + Vercel

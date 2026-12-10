@@ -137,6 +137,42 @@ Railway da redeploy qiling.
 
 ---
 
+## AI agentlar boti (team-bot)
+
+Startap jamoasi uchun Telegramdagi AI agentlar. Har bir agent — alohida rol:
+
+| Buyruq | Agent | Nima qiladi |
+|---|---|---|
+| `/strategiya` | Bosh maslahatchi | Ustuvorliklar, biznes model, investorlar |
+| `/marketing` | Marketing | Postlar, reklama matnlari, kontent-reja |
+| `/sotuv` | Sotuv | Skriptlar, tijorat taklifi, e'tirozlar |
+| `/cto` | Texnik direktor | Arxitektura, kod, xavfsizlik, deploy |
+| `/operatsiya` | Operatsiya | Supabase'dan jonli hisobot (faqat o'qiydi) |
+
+### Sozlash
+
+1. @BotFather → `/newbot` → masalan `karvandor_team_bot`. Tokenni `.env` ga `TEAM_BOT_TOKEN=` qilib yozing.
+2. **platform.claude.com** → API Keys → kalit yarating → `.env` ga `ANTHROPIC_API_KEY=` qilib yozing.
+3. Jamoa a'zolarining Telegram ID larini `TEAM_BOT_ALLOWED_IDS=` ga vergul bilan yozing
+   (ID ni bilmasangiz: botga `/start` yozing — bot sizga ID ni ko'rsatadi).
+4. `/operatsiya` jonli ma'lumot berishi uchun `SUPABASE_URL` va `SUPABASE_SERVICE_KEY` to'ldirilgan bo'lishi kerak.
+
+### Ishga tushirish
+
+```bash
+npm install
+npm run dev:team
+```
+
+Botga `/start` yozing, agentni tanlang va savol bering. Tez so'rash: `/marketing haydovchilar uchun Telegram post yoz`.
+`/yangi` — suhbatni tozalash. Agent almashtirilganda suhbat ham yangidan boshlanadi.
+
+**Eslatma:** suhbat tarixi server xotirasida saqlanadi — bot qayta ishga tushsa, tozalanadi.
+Railway'da `bots/team-bot` ni alohida servis (worker) sifatida `npm start` bilan ishga tushiring — webhook kerak emas.
+Yangi agent qo'shish: `bots/team-bot/src/agents.js` ga yangi rol qo'shing.
+
+---
+
 ## Papka tuzilishi
 
 ```

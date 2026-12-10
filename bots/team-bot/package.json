@@ -1,0 +1,20 @@
+{
+  "name": "karvandor-team-bot",
+  "version": "1.0.0",
+  "description": "Karvandor jamoasi uchun AI agentlar (Telegram)",
+  "main": "src/index.js",
+  "scripts": {
+    "dev": "nodemon src/index.js",
+    "start": "node src/index.js",
+    "build": "echo 'No build step needed'"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.19.0",
+    "@supabase/supabase-js": "^2.45.4",
+    "dotenv": "^16.4.5",
+    "grammy": "^1.31.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.7"
+  }
+}
