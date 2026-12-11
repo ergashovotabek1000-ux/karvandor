@@ -1,0 +1,16 @@
+{
+  "name": "karvandor-plugins",
+  "description": "Claude Code plugins kept in the karvandor repository",
+  "owner": {
+    "name": "ergashovotabek1000-ux",
+    "url": "https://github.com/ergashovotabek1000-ux"
+  },
+  "plugins": [
+    {
+      "name": "omniroute",
+      "source": "./plugins/omniroute",
+      "description": "Connects Claude Code to a running OmniRoute AI gateway over MCP.",
+      "version": "1.0.1"
+    }
+  ]
+}
