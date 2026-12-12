@@ -23,7 +23,7 @@ Yo'q.
 | ID | Task | Nima kutilmoqda |
 |---|---|---|
 | TASK-004 | Maxsus agentlar ro'yxatini tasdiqlash | Asoschi qarori (`AGENT_REGISTRY.md` taklifi) |
-| TASK-008 | Smart Return Matching spetsifikatsiyasi (Faza 1, D-012, D-013) — quyidagi to'liq formatga qarang | Asoschi qarori: Telegram manbasi bosqichi va D-002 talqini |
+| TASK-008 | Smart Return Matching spetsifikatsiyasi (Faza 1, D-012…D-014) — quyidagi to'liq formatga qarang | Agent jamoasi (TASK-004); asoschi qarorlari olindi |
 | TASK-016 | Boshqa branchlar taqdiri (`focused-lovelace`, `gracious-cori`, `exciting-gates`, `zen-thompson`) | Asoschi qarori; tavsiya: `focused-lovelace` dan dizayn v2 va demo videoni saqlash, qolganini birlashtirmaslik |
 
 ## Pending (tasdiqdan keyin boshlanadi)
@@ -79,8 +79,10 @@ Business-rule check: 1, 2, 6
 ```
 TASK-008: Smart Return Matching spetsifikatsiyasi
 Owner agent: product-analyst + backend-engineer (tasdiqlanmagan)
-Objective: Qaysi mashina, qayerda, qachon bo'shashini aniq bilib, unga uch manbadan
-  (o'z buyurtmalari, hamkorlar, Telegram guruhlari/birjalari) mos qaytish yukini taklif qilish.
+Objective: Qaysi mashina, qayerda, qachon bo'shashini aniq bilib, dispetcherga aniq
+  "qaytish ehtiyoji" ni ko'rsatish (yo'nalish, vaqt, sig'im, kuzov) va o'z buyurtmalari hamda
+  hamkorlar yuklaridan mos takliflar berish. Tashqi Telegram guruhlarida dispetcher o'zi
+  qidiradi — tizim ularga ulanmaydi (D-014).
 Scope: faqat spetsifikatsiya (docs/specs/SMART_RETURN_MATCHING.md). Kod yozilmaydi.
 Expected output — hujjat quyidagilarni aniqlaydi:
   1. Mashina "bo'sh oynasi": qayerda (tushirish manzili + haydovchining oxirgi joylashuvi,
@@ -91,17 +93,18 @@ Expected output — hujjat quyidagilarni aniqlaydi:
   3. Moslash va saralash qoidasi + "nega shu taklif" izohi (Master document 13.3).
   4. Qidiruv qachon boshlanadi (hozirgi "90% vaqt" o'rniga ETA oynasiga asoslangan) va
      qanchalik tez-tez yangilanadi.
-  5. Har bir manba uchun ko'rinish huquqi: hamkor faqat kelishuv doirasida; tashqi
-     e'lonlar faqat o'qiladi; kompaniya ma'lumoti tashqariga chiqmaydi (D-002).
-  6. Telegram e'lonini tuzilgan yukka aylantirish: maydonlar, ishonch darajasi,
-     takroriy e'lonlarni birlashtirish, eskirgan e'lonni o'chirish.
+  5. Ko'rinish huquqi: hamkor faqat kelishuv doirasida ko'rinadi; kompaniya ma'lumoti
+     tashqariga chiqmaydi (D-002).
+  6. Dispetcher ekrani "Qaytish yuki kerak": mashinalar ro'yxati bo'shash vaqti bo'yicha,
+     har birida yo'nalish, vaqt oynasi, bo'sh sig'im/hajm, kuzov; tashqarida kelishilgan
+     yukni bir bosishda buyurtma sifatida kiritish (asoschi tasdig'i kerak).
   7. O'lchov: bo'sh qaytish ulushi, qabul qilingan takliflar ulushi, taklif aniqligi.
 Acceptance criteria:
   - 1-7 bandlarning har biri uchun aniq qoida va kamida bitta misol
   - Har bir ma'lumot maydoni uchun manba (mavjud jadval/ustun yoki "yangi kerak")
   - D-002, D-003, tenant izolyatsiyasi bo'yicha tekshiruv bo'limi
   - Asoschi tasdiqlagan
-Dependencies: Telegram manbasi bosqichi bo'yicha asoschi qarori
+Dependencies: TASK-004 (owner agent)
 Business-rule check: 1, 2, 3, 6
 ```
 

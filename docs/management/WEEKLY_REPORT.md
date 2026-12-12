@@ -29,7 +29,7 @@ Yo'q — keyingi tasklar asoschi qarorlari va agent jamoasiga bog'liq.
 ## 4. To'siqlar (blockers)
 
 1. **Agent jamoasi tasdiqlanmagan** (TASK-004) — implementatsiya tasklarining owner'i yo'q.
-2. **SRM uchun qaytish yuki manbai aniqlanmagan** (TASK-008). SRM MVPga kirishi 2026-12-12 da tasdiqlandi (D-012).
+2. SRM bo'yicha asoschi qarorlari olindi (D-012…D-014); spetsifikatsiya (TASK-008) owner agentni kutmoqda.
 
 ## 5. Aniqlangan risklar
 
@@ -40,11 +40,11 @@ Yo'q — keyingi tasklar asoschi qarorlari va agent jamoasiga bog'liq.
 - **R-012** (O'rta) — toza o'rnatishda testlar yiqiladi (`pg`).
 - **R-014** (O'rta) — asos kod chuqur review qilinmagan.
 - **R-015** (Yuqori) — mavjud SRM kodi barcha kompaniyalarning e'lonlaridan filtrsiz qidiradi.
-- **R-016** (Yuqori) — Telegram guruhlaridan yuk olish: sifat, qoidalar, bloklanish va huquqiy xavf.
+- ~~R-016~~ — yopildi (D-014): Telegram guruhlariga ulanish yo'q.
 
 ## 6. Asoschidan kutilayotgan qarorlar
 
-1. ~~SRM MVPga kiradimi~~ — ha (D-012); manbalar — o'z buyurtmalari, hamkorlar, Telegram guruhlari/birjalari (D-013). **Yangi:** Telegram manbasi MVPda qo'lda yoki avtomatik?
+1. ~~SRM MVPga kiradimi~~ — ha (D-012); manbalar — o'z buyurtmalari, hamkorlar, Telegram guruhlari/birjalari (D-013). Tizim tashqi guruhlarga ulanmaydi, dispetcherga aniq qaytish ehtiyojini ko'rsatadi (D-014).
 2. Qaysi maxsus agentlar yaratilsin? (Tavsiya: `backend-engineer`, `security-engineer`, `qa-engineer`.)
 3. `claude/pm-baseline-etidry` ni `main` ga birlashtirishga ruxsat (TASK-014).
 4. `focused-lovelace` va boshqa branchlar taqdiri (TASK-016).

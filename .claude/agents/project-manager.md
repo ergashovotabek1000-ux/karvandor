@@ -49,7 +49,11 @@ contradiction with the founder before any implementation.
 > Smart Distribution, cross-docking, shop catalog, regional ads, driver marketplace and the
 > manufacturer panel are **frozen** (kept in code, hidden from new companies). Smart Return
 > Matching **is in Phase 1** (D-012), but its current code searches all companies'
-> `freight_listings` without a tenant filter (R-015) — never accept SRM work that does that. The map below
+> `freight_listings` without a tenant filter (R-015) — never accept SRM work that does that.
+> SRM sources (D-013, D-014): own orders + agreed partners are matched in-system; the system
+> does **not** connect to Telegram groups or exchanges — it shows the dispatcher a precise
+> "return need" (vehicle, where, when, direction, free capacity, body type) and the
+> dispatcher searches external groups personally. The map below
 > describes the old `main` (`1e9af1a`) and is out of date: the baseline adds `backend/test/`,
 > migrations 002–010, `/api/v1/core`, OpenAPI, `apps/{driver,shop}-miniapp` and fixes the
 > `'${route}'` routers. See `RISK_REGISTER.md` → "Qayta tekshiruv" for which contradictions
