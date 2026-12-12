@@ -15,6 +15,7 @@
 | D-008 | 2026-12-12 | Asosiy kod repozitoriyasi — `ergashovotabek1000-ux/karvandor`. `karvandorMVP` hujjat va kontent (Master document, pitch deck, demo, brend) uchun qoladi | Ikki repoda parallel ish va chalkashlik; ishlaydigan kod shu yerda | Otabek |
 | D-009 | 2026-12-12 | Birinchi pul to'laydigan mijoz — **logistika (dispetcher) kompaniyasi**. MVP yadrosi: kompaniya hisobi va rollar, avtopark, haydovchilar (kompaniya qo'shadi va tasdiqlaydi), buyurtma/reyslar, haydovchi Mini App, rahbar dashboardi | Yangi foydalanuvchi uchun murakkablik: Smart Distribution qiymati 4-5 tomon bir vaqtda ulanishini talab qiladi; logistika kompaniyasi esa birinchi kunidan yolg'iz o'zi foyda ko'radi | Otabek |
 | D-010 | 2026-12-12 | Kod bazasi asosi — `claude/project-thread-etidry` branchi (`3be25bb`, `c95hc0` ni o'z ichiga oladi). MVPdan tashqari modullar **o'chirilmaydi, muzlatiladi**: zavod/mijoz kuzatish paneli, Smart Distribution va cross-docking, do'kon katalogi, hududiy reklama, haydovchi marketplace'i | Eng to'liq branch; core API, kompaniya izolyatsiyasi, testlar (`pg` qo'shilganda 69/69 o'tdi, 2026-12-12) | Otabek |
+| D-012 | 2026-12-12 | **Smart Return Matching MVPga (Faza 1) kiradi** | D-009 dan keyin SRM logistika kompaniyasiga bevosita daromad beradi (bo'sh qaytishni kamaytiradi); D-005 bilan mos | Otabek |
 | D-011 | 2026-12-07 | Rasmiy nom — **Karvandor** | `karvandorMVP/docs/MASTER_PROJECT_DOCUMENT.md` boshida qayd etilgan asoschi tasdig'i | Otabek |
 
 ## Qaror kutilayotgan masalalar
@@ -23,7 +24,7 @@ Quyidagilar hali **qaror emas**:
 
 - Obuna/pricing modeli
 - Texnologiya steki: D-010 bilan amalda Node.js/Express + grammY + Supabase (Postgres funksiyalari) saqlanadi, lekin alohida rasmiy qaror sifatida tasdiqlanmagan
-- Smart Return Matching MVPga kiradimi? D-005 uni asosiy farqlovchi deb belgilaydi, Master document esa "kelajakdagi funksiya" deydi; D-009 dan keyin u logistika kompaniyasiga bevosita daromad beradigan imkoniyat
+- **SRM uchun qaytish yuki manbai** (D-012 dan kelib chiqadi): faqat kompaniyaning o'z buyurtmalari/mijozlari, kelishilgan hamkor kompaniyalar, yoki ikkalasi. Ommaviy umumiy pul D-002 bo'yicha mumkin emas. Hozirgi kod (`backend/src/services/smartMatch.js:88-93`) barcha kompaniyalarning `freight_listings` e'lonlaridan `company_id` filtrisiz qidiradi — R-015
 - `focused-lovelace-8s0zze` (dilersiz yetkazish, dizayn v2) va boshqa branchlar taqdiri
 - Muzlatilgan modullar texnik jihatdan qanday o'chiriladi (feature flag, kompaniya sozlamasi yoki marshrutni ulamaslik)
 

@@ -31,6 +31,7 @@ Bu birinchi pul to'laydigan mijoz (D-009) — u boshqa tomonlar ulanishini kutma
 | M1.5 Dispetcher ish joyi | Dispetcher safarni tayinlaydi va holatni kuzatadi |
 | M1.6 Haydovchi Mini App | Haydovchi vazifani oladi, holatni yangilaydi, topshirishni tasdiqlaydi |
 | M1.7 Rahbar dashboardi | Reyslar, mashinalar va haydovchilar holati bitta ekranda |
+| M1.9 Smart Return Matching (D-012) | Reys oxiriga yaqinlashganda dispetcher va haydovchiga faqat ruxsat etilgan manbadan (kompaniyaning o'z buyurtmalari va/yoki kelishilgan hamkorlar) qaytish yuki taklif qilinadi; boshqa kompaniya ma'lumoti ko'rinmaydi (test bilan); mezon va natija o'lchanadi (bo'sh qaytish ulushi) |
 | M1.8 Muzlatilgan modullar yopiq | Yangi kompaniya faqat Faza 1 imkoniyatlarini ko'radi (TASK-013) |
 
 ## Faza 2 — Farqlovchi imkoniyatlar
@@ -38,7 +39,7 @@ Bu birinchi pul to'laydigan mijoz (D-009) — u boshqa tomonlar ulanishini kutma
 | Milestone | Chiqish mezoni |
 |---|---|
 | M2.0 Zavod/mijoz kuzatish paneli | Logistika kompaniyasi o'z mijozini taklif qiladi, mijoz yukini kuzatadi |
-| M2.1 Smart Return Matching | Qaytish yuki taklifi o'lchanadigan mezon bo'yicha ishlaydi. **Ochiq savol:** Faza 1 ga ko'chirilsinmi? |
+| ~~M2.1 Smart Return Matching~~ | Faza 1 ga ko'chirildi (D-012) → M1.9 |
 | M2.4 Smart Distribution va cross-docking | Kodi `etidry` da bor, D-010 bo'yicha muzlatilgan; yoqish asoschi qarori bilan |
 | M2.2 To'g'ridan-to'g'ri taqsimot | Ishlab chiqaruvchi → manzil marshruti qo'llab-quvvatlanadi |
 | M2.3 Analitika | Bo'sh yurish, yuklanish, o'z vaqtida yetkazish ko'rsatkichlari |

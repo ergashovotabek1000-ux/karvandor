@@ -29,7 +29,7 @@ Yo'q — keyingi tasklar asoschi qarorlari va agent jamoasiga bog'liq.
 ## 4. To'siqlar (blockers)
 
 1. **Agent jamoasi tasdiqlanmagan** (TASK-004) — implementatsiya tasklarining owner'i yo'q.
-2. **Smart Return Matching MVPdagi o'rni noaniq** (TASK-008).
+2. **SRM uchun qaytish yuki manbai aniqlanmagan** (TASK-008). SRM MVPga kirishi 2026-12-12 da tasdiqlandi (D-012).
 
 ## 5. Aniqlangan risklar
 
@@ -39,10 +39,11 @@ Yo'q — keyingi tasklar asoschi qarorlari va agent jamoasiga bog'liq.
 - **R-002** (Yuqori, qisman) — DB RLS hali faqat `service_role`.
 - **R-012** (O'rta) — toza o'rnatishda testlar yiqiladi (`pg`).
 - **R-014** (O'rta) — asos kod chuqur review qilinmagan.
+- **R-015** (Yuqori) — mavjud SRM kodi barcha kompaniyalarning e'lonlaridan filtrsiz qidiradi.
 
 ## 6. Asoschidan kutilayotgan qarorlar
 
-1. Smart Return Matching MVPga (Faza 1) kiradimi?
+1. ~~SRM MVPga kiradimi~~ — ha (D-012). **Yangi:** qaytish yuki manbai — o'z buyurtmalari, hamkorlar yoki ikkalasi?
 2. Qaysi maxsus agentlar yaratilsin? (Tavsiya: `backend-engineer`, `security-engineer`, `qa-engineer`.)
 3. `claude/pm-baseline-etidry` ni `main` ga birlashtirishga ruxsat (TASK-014).
 4. `focused-lovelace` va boshqa branchlar taqdiri (TASK-016).

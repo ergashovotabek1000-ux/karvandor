@@ -23,7 +23,7 @@ Yo'q.
 | ID | Task | Nima kutilmoqda |
 |---|---|---|
 | TASK-004 | Maxsus agentlar ro'yxatini tasdiqlash | Asoschi qarori (`AGENT_REGISTRY.md` taklifi) |
-| TASK-008 | Smart Return Matching mezonlarini spetsifikatsiyalash | Avval asoschi qarori: SRM MVPga kiradimi (`DECISION_LOG.md` ochiq masalalari) |
+| TASK-008 | Smart Return Matching spetsifikatsiyasi (Faza 1, D-012): manba, moslash mezonlari, oqim, o'lchov | Asoschi qarori: qaytish yuki manbai (`DECISION_LOG.md` ochiq masalalari) |
 | TASK-016 | Boshqa branchlar taqdiri (`focused-lovelace`, `gracious-cori`, `exciting-gates`, `zen-thompson`) | Asoschi qarori; tavsiya: `focused-lovelace` dan dizayn v2 va demo videoni saqlash, qolganini birlashtirmaslik |
 
 ## Pending (tasdiqdan keyin boshlanadi)
@@ -37,6 +37,7 @@ Yo'q.
 | TASK-012 | `pg` paketini `backend/package.json` ga qo'shish, toza o'rnatishda testlar o'tishi | backend agenti | 0 |
 | TASK-013 | Muzlatilgan modullarni yangi kompaniyada ko'rinmaydigan qilish (D-010) | backend + frontend agenti | 1 |
 | TASK-014 | `claude/pm-baseline-etidry` ni `main` ga birlashtirish | Project Manager (asoschi ruxsati bilan) | 0 |
+| TASK-017 | SRM ni `freight_listings` dan ajratish va kompaniya doirasida cheklash (R-015) | backend + security agenti | 1 |
 | TASK-015 | `karvandorMVP` dagi Master document va kontentni bu repoga havola qilish yoki ko'chirish | Project Manager | 0 |
 
 ### TASK-012 (to'liq format)

@@ -47,7 +47,7 @@ Logistika (dispetcher) kompaniyasi. MVP uni birinchi kunidan yolg'iz o'zi foyda 
 - Buyurtma / yuk hayot tsikli
 - Transport va haydovchi reyestri + tasdiqlash oqimi
 - Dispetcher ish joyi (safar tayinlash, kuzatish)
-- Smart Return Matching — **ochiq savol**: MVPga kiradimi (D-005 ↔ Master document)
+- Smart Return Matching [TASDIQLANGAN — D-012] — qaytish yuki manbai ochiq savol, ommaviy pul emas (D-002)
 - Asosiy analitika (safar, yuklanish, bo'sh yurish)
 
 ### Scope tashqarisida [TAVSIYA — tasdiq kutilmoqda]
@@ -76,4 +76,4 @@ Ular `WEEKLY_REPORT.md` ning "Asoschidan kutilayotgan qarorlar" bo'limida ham bo
    kompaniya ichidagi ehtiyoj sifatida qoladimi, o'zgartiriladimi yoki olib tashlanadimi?
 3. Obuna/pricing modeli (`companies.plan` da `free|pro|enterprise` bor, mazmuni yo'q).
 4. MVP uchun maqsadli bozor va birinchi mijozlar soni. (Bozor: Navoiy, keyin O'zbekiston — Master document; birinchi mijoz turi D-009 da hal qilindi, soni hali aniqlanmagan.)
-5. Smart Return Matching MVPga kiradimi?
+5. ~~SRM MVPga kiradimi~~ — ha (D-012). Yangi savol: qaytish yuki qayerdan olinadi?

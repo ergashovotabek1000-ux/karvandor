@@ -28,6 +28,7 @@
 | R-012 | **Toza o'rnatishda testlar yiqiladi** — `pg` paketi e'lon qilinmagan | `backend/package.json`; 2026-12-12: 31/35 (`Cannot find module 'pg'`), `pg` bilan 69/69 | CI va yangi dasturchi uchun "testlar o'tmaydi" holati, isbot ishonchsiz | O'rta | TASK-012 |
 | R-013 | **Yangi foydalanuvchi uchun murakkablik va tarmoq bog'liqligi** — to'liq qiymat 4-5 tomon (zavod, logistika, haydovchi, cross-dock, do'kon) bir vaqtda ulanishini talab qiladi | `design/v2` va `apps/` da 8 ta rol interfeysi; asoschi xavotiri (2026-12-12) | Birinchi mijoz qiymatni ko'rmay ketishi | Yuqori | D-009: MVP faqat logistika kompaniyasi uchun; D-010: qolgan modullar muzlatiladi (TASK-013) |
 | R-014 | **Asos kod tez yozilgan va chuqur review qilinmagan** | `etidry`: 24 commit, 2026-12-06…07 | Yashirin sifat va xavfsizlik muammolari | O'rta | TASK-005 (arxitektura auditi) Faza 1 dan oldin |
+| R-015 | **SRM ommaviy birja va boshqa kompaniyalar ma'lumotiga tayanadi** — qaytish yuki barcha `freight_listings` dan `company_id` filtrisiz qidiriladi | `backend/src/services/smartMatch.js:88-93`, `:156-158` | D-002 ga zid, tenant ma'lumoti oshkor bo'lishi; D-012 bilan SRM MVPga kirgani uchun endi bevosita Faza 1 xavfi | Yuqori | Manba bo'yicha asoschi qarori → TASK-008 spetsifikatsiya → TASK-017 |
 
 ## Qayta tekshiruv — `etidry` asosida (2026-12-12)
 

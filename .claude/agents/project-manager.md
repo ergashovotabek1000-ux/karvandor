@@ -47,7 +47,9 @@ contradiction with the founder before any implementation.
 > branch (`3be25bb`, contains `c95hc0`), merged with this agent's docs into
 > `claude/pm-baseline-etidry` (D-010). The first paying customer is a **logistics company** (D-009);
 > Smart Distribution, cross-docking, shop catalog, regional ads, driver marketplace and the
-> manufacturer panel are **frozen** (kept in code, hidden from new companies). The map below
+> manufacturer panel are **frozen** (kept in code, hidden from new companies). Smart Return
+> Matching **is in Phase 1** (D-012), but its current code searches all companies'
+> `freight_listings` without a tenant filter (R-015) — never accept SRM work that does that. The map below
 > describes the old `main` (`1e9af1a`) and is out of date: the baseline adds `backend/test/`,
 > migrations 002–010, `/api/v1/core`, OpenAPI, `apps/{driver,shop}-miniapp` and fixes the
 > `'${route}'` routers. See `RISK_REGISTER.md` → "Qayta tekshiruv" for which contradictions
