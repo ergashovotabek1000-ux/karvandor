@@ -50,6 +50,10 @@ contradiction with the founder before any implementation.
 > manufacturer panel are **frozen** (kept in code, hidden from new companies). Smart Return
 > Matching **is in Phase 1** (D-012), but its current code searches all companies'
 > `freight_listings` without a tenant filter (R-015) — never accept SRM work that does that.
+> Security state (2026-12-12): TASK-018 and TASK-022 done — default mode is production, demo only
+> via `npm run demo`, `/webhook` and the legacy superadmin bootstrap are gone (D-016); first
+> superadmin via `backend/scripts/create-superadmin.js`. Every security-relevant task goes
+> backend-engineer → security-engineer review → qa-engineer before it counts as done.
 > SRM sources (D-013, D-014): own orders + agreed partners are matched in-system; the system
 > does **not** connect to Telegram groups or exchanges — it shows the dispatcher a precise
 > "return need" (vehicle, where, when, direction, free capacity, body type) and the
@@ -70,6 +74,7 @@ karvandor/
 ├── backend/src/
 │   ├── index.js                  Express app; helmet + cors + morgan; mounts 11 API routers
 │   │                             + /webhook; node-cron '* * * * *' → checkSmartTimers()
+│   │                             [2026-12-12: /webhook removed (D-016), SRM cron removed (TASK-018)]
 │   ├── db/supabase.js            Supabase client (service key)
 │   ├── middleware/auth.js        Telegram initData HMAC verify → JWT; requireRole()
 │   ├── services/smartMatch.js    Smart Return Matching: timer at 90% of estimated_hours
@@ -98,7 +103,7 @@ driver|dispatcher|director|logcompany|superadmin, `company_id`, `is_verified`) �
 | Layer | Where | How it runs |
 |---|---|---|
 | API | `backend/` | `npm run dev:backend`, health at `/health` |
-| Bots | `bots/*` | long polling in dev; `POST /webhook/:botType` in prod |
+| Bots | `bots/*` (legacy) → `backend/src/bots/gateway.js` | long polling; `/webhook` removed 2026-12-12 (D-016) |
 | Mini Apps | `apps/*` | static HTML, deployed to Vercel |
 | DB | Supabase | SQL Editor, migration 001 |
 | Deploy | Railway (API+bots) + Vercel (Mini Apps) | per `SETUP.md` |

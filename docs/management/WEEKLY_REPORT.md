@@ -21,6 +21,7 @@ sessiyadan tekshirib bo'lmaydi.
 | TASK-011 — branchlarni solishtirish va testlar | `etidry`: `pg` bilan 69/69, toza o'rnatishda 31/35; `focused-lovelace`: 58/58; `c95hc0` ⊂ `etidry` |
 | PM hujjatlarini asosga birlashtirish | `claude/pm-baseline-etidry` (merge `9fcca27` + shu hujjat yangilanishlari) |
 | TASK-012 — `pg` bog'liqligi | `5edf0c6`; QA: toza klonda 69/69, production o'rnatishda `pg` bor |
+| TASK-022 — TASK-018 shartlari (D-016) | 6 commit; QA 93/93, ACCEPT; security shartli tasdiq (`docs/security/TASK-022-review.md`) |
 | TASK-018 — shoshilinch xavfsizlik to'plami | 4 commit; QA 88/88, ACCEPT; security shartli tasdiq (`docs/security/TASK-018-review.md`) |
 | TASK-005 — arxitektura va xavfsizlik auditi | `docs/audit/TASK-005-architecture.md`, `docs/security/TASK-005-security.md`: 16 ziddiyat, 20 xavfsizlik topilmasi (3 Yuqori) |
 | TASK-004 — 3 ta agent yaratildi | D-015, `.claude/agents/` |
@@ -59,7 +60,7 @@ Yo'q — keyingi tasklar asoschi qarorlari va agent jamoasiga bog'liq.
 ## 7. Keyingi tavsiya etilgan qadamlar
 
 1. ~~TASK-012~~ — bajarildi.
-2. ~~TASK-005~~ — bajarildi. TASK-018 — bajarildi (shartli tasdiq). **Keyingi: TASK-022** (shartlar) va asoschi qarorlari: jamoat demo, `/webhook` va legacy superadmin bootstrap.
+2. ~~TASK-005~~ — bajarildi. TASK-018 — bajarildi (shartli tasdiq). TASK-022 — bajarildi (D-016). **Keyingi:** TASK-023 (kichik shartlar), keyin TASK-019/020 (legacy qatlamni olib tashlash); asoschi qarori: ommaviy hakaton demosi.
 3. TASK-014 — asoschi ruxsati bilan `main` ga birlashtirish.
 4. TASK-013 — muzlatish yondashuvini taklif qilish va asoschiga tasdiqqa berish.
 

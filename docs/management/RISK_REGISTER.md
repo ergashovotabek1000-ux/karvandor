@@ -72,3 +72,10 @@ Manba: `docs/security/TASK-005-security.md`, `docs/audit/TASK-005-architecture.m
 | R-015 | **Vaqtincha yumshatildi** — legacy SRM router va cron uzildi, kod ishga tushmaydi. Talab TASK-017 (qayta yozish) da ochiq | `backend/src/app.js:45`, `backend/src/index.js:16` |
 | R-002 | Qisman yumshatilgan, Yuqori qoladi — SEC-002 yopildi; SEC-005, SEC-006 (legacy routerlar) TASK-019 da | — |
 
+## TASK-022 dan keyingi holat (2026-12-12)
+
+| ID | Risk / holat | Dalil | Daraja | Yumshatish |
+|---|---|---|---|---|
+| R-017 | Yana yumshatildi — insecure auth endi `KARVANDOR_MODE=demo` ni talab qiladi; `.env.example` standarti production. Qoldiq: SEC-R18-05 (asoschi qarori) | `docs/security/TASK-022-review.md` | O'rta | — |
+| R-020 | **Yangi: demo seed foydalanuvchilari production bazasida qoladi** — bitta data papkasi avval demo, keyin production rejimida ishga tushsa, seed superadmin `900000099` haqiqiy imzo bilan superadmin JWT oladi | SEC-R22-01 (scratch'da qayta hosil qilingan) | O'rta | TASK-023; hakaton volume'ini production'da ishlatmaslik |
+

@@ -19,6 +19,7 @@
 | D-013 | 2026-12-12 | SRM qaytish yukini **uch manbadan** oladi: (1) kompaniyaning o'z buyurtmalari, (2) kelishilgan hamkor kompaniyalar, (3) tashqi Telegram guruhlari va yuk birjalari. Asosiy talab — **qaysi mashina, qayerda, qachon** bo'shashini aniq bilish | Asoschi: bitta kompaniyaning buyurtmalari qaytish yukini topish uchun yetarli emas; qiymat moslashtirish aniqligida | Otabek |
 | D-014 | 2026-12-12 | D-013 aniqlashtirildi: **tizim Telegram guruhlari va birjalariga ulanmaydi**, ulardan yuk o'qimaydi. SRM dispetcherga aniq **"qaytish ehtiyoji"** ni ko'rsatadi: qaysi mashina, qachon va qayerda bo'shaydi, qaysi yo'nalishga, qancha va qanday yuk sig'adi. Tashqi guruhlarda dispetcher o'zi qidiradi, yuk egasi bilan bog'lanadi va kelishadi. O'z buyurtmalari va hamkorlar bilan moslash tizim ichida qoladi | Asoschi: guruhga qo'shilish shart emas, dispetcherga aniq ma'lumot yetarli | Otabek |
 | D-015 | 2026-12-12 | Uchta maxsus agent yaratiladi: `backend-engineer`, `security-engineer`, `qa-engineer`. `database-engineer` hozircha yo'q — migratsiyalarni backend yozadi, security review qiladi | Ochiq tasklarga ijrochi kerak (TASK-004) | Otabek |
+| D-016 | 2026-12-12 | Telegram `/webhook` endpointi va legacy superadmin bootstrap **olib tashlanadi**. Birinchi superadmin operator skripti (`backend/scripts/create-superadmin.js`) orqali, audit bilan yaratiladi. Ommaviy hakaton demosi (SEC-R18-05) — alohida qaror, hali qabul qilinmagan | security-engineer tavsiyasi: botlar long polling ishlatadi, webhook ortiqcha hujum yuzasi; bootstrap auditsiz va qayta tiklanuvchi edi | Otabek |
 | D-011 | 2026-12-07 | Rasmiy nom — **Karvandor** | `karvandorMVP/docs/MASTER_PROJECT_DOCUMENT.md` boshida qayd etilgan asoschi tasdig'i | Otabek |
 
 ## Qaror kutilayotgan masalalar
@@ -32,6 +33,7 @@ Quyidagilar hali **qaror emas**:
 - Dispetcher tashqarida kelishgan qaytish yukini tizimga buyurtma sifatida kiritadimi (reys va hisobot uchun)? — tavsiya: ha, bir bosishda
 - Mavjud kod muammosi: Hozirgi kod (`backend/src/services/smartMatch.js:88-93`) barcha kompaniyalarning `freight_listings` e'lonlaridan `company_id` filtrisiz qidiradi — R-015
 - `focused-lovelace-8s0zze` (dilersiz yetkazish, dizayn v2) va boshqa branchlar taqdiri
+- **Ommaviy hakaton demosi** (SEC-R18-05): ruxsat beriladimi va qaysi shartlar bilan — `docs/security/TASK-022-review.md`
 - Muzlatilgan modullar texnik jihatdan qanday o'chiriladi (feature flag, kompaniya sozlamasi yoki marshrutni ulamaslik)
 
 > **D-007 izohi.** Bu kodni saqlash qarori, mahsulot yo'nalishini o'zgartirish qarori
