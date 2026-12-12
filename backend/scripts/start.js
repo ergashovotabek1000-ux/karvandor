@@ -67,6 +67,9 @@ if (!process.env.JWT_SECRET || PLACEHOLDER.test(process.env.JWT_SECRET)) {
 if (!DEMO) {
   const problems = [];
   if (process.env.JWT_SECRET.length < 32) problems.push('JWT_SECRET kamida 32 belgi');
+  // Telegram webhook secret majburiy (SEC-007): /webhook/:botType shu serverda ulangan
+  const webhookProblem = require('../src/lib/env').webhookSecretProblem(process.env);
+  if (webhookProblem) problems.push(webhookProblem);
   // Kamida bitta rol boti sozlangan bo'lishi kerak (tokenlar faqat .env / hosting secrets ichida)
   const { ROLE_APPS: APPS_CFG, botToken: tokenOf } = require('../src/config/roleApps');
   if (!Object.keys(APPS_CFG).some((k) => tokenOf(k))) problems.push("kamida bitta bot tokeni (masalan DRIVER_BOT_TOKEN) — qarang: docs/botlar.md");

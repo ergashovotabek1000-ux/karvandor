@@ -52,6 +52,10 @@ Noutbukda sinash uchun vaqtinchalik HTTPS manzil: `cloudflared tunnel --url http
 KARVANDOR_MODE=production npm start
 ```
 
+production rejimida `.env` da `WEBHOOK_SECRET` ham bo'lishi shart (kamida 32 belgi, faqat `A-Z a-z 0-9 _ -`,
+masalan `openssl rand -hex 32`), aks holda server ishga tushmaydi (SEC-007). Botlar long polling ishlatadi,
+lekin `/webhook/:botType` marshruti serverda ulangan va faqat shu secret bilan so'rov qabul qiladi.
+
 Terminalda har bir bot uchun `@username ishlayapti → https://...` qatori chiqadi.
 Botda `/start` bosing: Mini App tugmasi chiqadi; chat pastidagi menyu tugmasi ham ilovani ochadi.
 

@@ -53,6 +53,7 @@ SUPABASE_URL=...           # 2-qadamdagi URL
 SUPABASE_ANON_KEY=...      # 2-qadamdagi anon key
 SUPABASE_SERVICE_KEY=...   # 2-qadamdagi service_role key
 JWT_SECRET=uzun_random_matn_bu_yerga   # o'zingiz o'ylab toping
+WEBHOOK_SECRET=            # production'da majburiy (SEC-007): openssl rand -hex 32
 SUPERADMIN_TELEGRAM_ID=    # @userinfobot dan olgan ID (faqat shu ID birinchi kirishda superadmin bo'ladi;
                            # boshqa noma'lum foydalanuvchilar avtomatik yaratilmaydi — rahbar qo'shadi)
 ```
@@ -104,6 +105,8 @@ vercel --prod
 Admin, Driver, Cargo uchun ham takrorlang.
 
 #### Webhook sozlash
+
+`WEBHOOK_SECRET` majburiy: u bo'lmasa production server ishga tushmaydi, webhook esa secretsiz so'rovlarni 403 bilan rad etadi.
 
 ```bash
 # Har 3 bot uchun webhook o'rnatish

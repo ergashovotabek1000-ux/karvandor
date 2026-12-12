@@ -15,6 +15,7 @@ const GOOD_PROD = {
   SUPABASE_SERVICE_KEY: 'eyJ' + 'x'.repeat(60),
   ADMIN_BOT_TOKEN: '7000000001:AAH' + 'k'.repeat(32),
   DRIVER_BOT_TOKEN: '7000000002:AAH' + 'm'.repeat(32),
+  WEBHOOK_SECRET: 'Wh7_' + 'q'.repeat(20) + 'Zx9-Lm3PvT', // 34 belgi
 };
 
 test('insecure auth faqat NODE_ENV development/test va aniq true bo\'lsa', () => {
@@ -142,3 +143,39 @@ test('SEC-001: aniq KARVANDOR_MODE=demo bilan demo ishga tushadi va /health javo
     await new Promise((r) => (child.exitCode !== null ? r() : child.once('exit', r)));
   }
 });
+
+// ── SEC-007: Telegram webhook secret production'da majburiy ─────────────────
+test('SEC-007: checkEnv production\'da WEBHOOK_SECRET siz yoki zaif bo\'lsa xato beradi', () => {
+  const errs = (extra) => env.checkEnv({ ...GOOD_PROD, ...extra }).errors.join(' | ');
+  assert.match(errs({ WEBHOOK_SECRET: '' }), /WEBHOOK_SECRET berilmagan/);
+  assert.match(errs({ WEBHOOK_SECRET: undefined }), /WEBHOOK_SECRET berilmagan/);
+  assert.match(errs({ WEBHOOK_SECRET: 'random_webhook_secret_string' }), /WEBHOOK_SECRET zaif/); // .env.example namunasi
+  assert.match(errs({ WEBHOOK_SECRET: 'short' }), /WEBHOOK_SECRET zaif/);
+  assert.match(errs({ WEBHOOK_SECRET: 'a'.repeat(32) + ' bo\'shliq' }), /WEBHOOK_SECRET zaif/);
+  assert.match(errs({ WEBHOOK_SECRET: 'your_' + 'x'.repeat(40) }), /WEBHOOK_SECRET zaif/);
+  assert.strictEqual(env.webhookSecretProblem({ WEBHOOK_SECRET: GOOD_PROD.WEBHOOK_SECRET }), null);
+  // development'da faqat ogohlantirish
+  const dev = env.checkEnv({ NODE_ENV: 'development', JWT_SECRET: GOOD_PROD.JWT_SECRET });
+  assert.ok(!dev.errors.some((e) => /WEBHOOK_SECRET/.test(e)));
+  assert.ok(dev.warnings.some((w) => /WEBHOOK_SECRET/.test(w)));
+});
+
+test('SEC-007: src/index.js production\'da WEBHOOK_SECRET siz ishga tushmaydi', () => {
+  const r = spawnSync(process.execPath, [path.join(__dirname, '../src/index.js')], {
+    env: { PATH: process.env.PATH, ...GOOD_PROD, WEBHOOK_SECRET: '', PORT: '0' }, encoding: 'utf8', timeout: 15000,
+  });
+  assert.strictEqual(r.status, 1, r.stderr);
+  assert.match(r.stderr, /WEBHOOK_SECRET berilmagan/);
+});
+
+test('SEC-001: KARVANDOR_MODE=production + to\'liq sozlama, lekin WEBHOOK_SECRET siz → ishga tushmaydi (SEC-007)', () => {
+  const dir = tmpDir();
+  const r = spawnSync(process.execPath, [START], {
+    env: { PATH: process.env.PATH, HOME: dir, ...HERMETIC, KARVANDOR_MODE: 'production', KARVANDOR_DATA_DIR: dir, PORT: '0',
+      JWT_SECRET: GOOD_PROD.JWT_SECRET, DRIVER_BOT_TOKEN: GOOD_PROD.DRIVER_BOT_TOKEN },
+    encoding: 'utf8', timeout: 30000,
+  });
+  assert.strictEqual(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stderr, /WEBHOOK_SECRET/);
+});
+

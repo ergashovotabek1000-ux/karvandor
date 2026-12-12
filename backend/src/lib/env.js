@@ -20,6 +20,20 @@ const demoToolsEnabled = (env = process.env) => env.SD_DEMO_TOOLS === 'true' && 
 const PLACEHOLDER = /your_|xxxx|example|changeme|dev-secret/i;
 
 /**
+ * Telegram webhook secret (SEC-007). Telegram `secret_token` faqat A-Z a-z 0-9 _ - belgilari, 1–256 belgi.
+ * Biz kamida 32 belgi va namunaviy bo'lmagan qiymat talab qilamiz.
+ * @returns {string|null} muammo matni yoki null (yaroqli)
+ */
+function webhookSecretProblem(env = process.env) {
+  const s = env.WEBHOOK_SECRET || '';
+  if (!s) return 'WEBHOOK_SECRET berilmagan (Telegram webhook himoyasi, masalan: openssl rand -hex 32)';
+  if (s.length < 32 || s.length > 256 || !/^[A-Za-z0-9_-]+$/.test(s) || PLACEHOLDER.test(s) || /random_webhook_secret/i.test(s)) {
+    return 'WEBHOOK_SECRET zaif (32–256 belgi, faqat A-Z a-z 0-9 _ -, namunaviy qiymat emas)';
+  }
+  return null;
+}
+
+/**
  * @returns {{ errors: string[], warnings: string[] }}
  * errors — production'da ishga tushirishni to'xtatadi.
  */
@@ -47,6 +61,8 @@ function checkEnv(env = process.env) {
     "SUPABASE_URL haqiqiy https://<loyiha>.supabase.co manzili emas");
   add(!env.SUPABASE_SERVICE_KEY || env.SUPABASE_SERVICE_KEY.length < 40 || env.SUPABASE_SERVICE_KEY.endsWith('...'),
     'SUPABASE_SERVICE_KEY berilmagan yoki namunaviy');
+  const wh = webhookSecretProblem(env);
+  add(!!wh, wh);
   for (const k of ['ADMIN_BOT_TOKEN', 'DRIVER_BOT_TOKEN']) {
     add(!/^\d{6,}:[A-Za-z0-9_-]{30,}$/.test(env[k] || '') || (env[k] || '').includes('ABCdefGHI'), `${k} berilmagan yoki namunaviy`);
   }
@@ -97,4 +113,4 @@ function assertSafeEnv(env = process.env, log = console) {
   return { errors, warnings };
 }
 
-module.exports = { superadminBootstrapId, resolveMode, isLocalEnv, isProduction, insecureDevAuthAllowed, demoToolsEnabled, checkEnv, assertSafeEnv };
+module.exports = { webhookSecretProblem, superadminBootstrapId, resolveMode, isLocalEnv, isProduction, insecureDevAuthAllowed, demoToolsEnabled, checkEnv, assertSafeEnv };

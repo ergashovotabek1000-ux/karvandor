@@ -3,7 +3,21 @@
  * Barcha 3 bot shu yerga update yuboradi
  * URL: POST /webhook/:botType  (admin|driver|cargo)
  */
+const crypto = require('crypto');
 const router = require('express').Router();
+
+/**
+ * X-Telegram-Bot-Api-Secret-Token sarlavhasini tekshirish (SEC-007).
+ * Secret sozlanmagan bo'lsa — HAMMA so'rov rad etiladi (fail-closed). Production'da secretsiz server
+ * umuman ishga tushmaydi (lib/env.js checkEnv, scripts/start.js).
+ * Solishtirish doimiy vaqtda (uzunlik ham oshkor bo'lmasligi uchun sha256 digest'lari solishtiriladi).
+ */
+function webhookSecretOk(header, expected = process.env.WEBHOOK_SECRET) {
+  if (!expected || typeof header !== 'string' || !header) return false;
+  const a = crypto.createHash('sha256').update(header).digest();
+  const b = crypto.createHash('sha256').update(expected).digest();
+  return crypto.timingSafeEqual(a, b);
+}
 
 // Qaysi bot token kelganligini tekshirish
 function getBotToken(botType) {
@@ -23,9 +37,8 @@ router.post('/:botType', async (req, res) => {
     return res.status(400).send('Unknown bot');
   }
 
-  // Webhook secret tekshirish (ixtiyoriy lekin tavsiya etiladi)
-  const secret = req.headers['x-telegram-bot-api-secret-token'];
-  if (process.env.WEBHOOK_SECRET && secret !== process.env.WEBHOOK_SECRET) {
+  // Webhook secret MAJBURIY (SEC-007): sozlanmagan yoki mos kelmasa — 403
+  if (!webhookSecretOk(req.headers['x-telegram-bot-api-secret-token'])) {
     return res.status(403).send('Forbidden');
   }
 
@@ -145,3 +158,4 @@ async function sendMessage(botToken, chatId, text, replyMarkup) {
 }
 
 module.exports = router;
+module.exports.webhookSecretOk = webhookSecretOk;
