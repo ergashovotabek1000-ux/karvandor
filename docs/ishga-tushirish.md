@@ -58,8 +58,10 @@ YANDEX_MAPS_API_KEY=...   # ixtiyoriy, bo'lmasa sxematik xarita
 ```
 
 production rejimida demo kirish o'chadi va Telegram imzosi majburiy tekshiriladi.
-Serverda faqat sinov (demo) kerak bo'lsa — `.env` ga aniq `KARVANDOR_MODE=demo` yozing (yoki
-`KARVANDOR_MODE=demo docker compose up -d`). Demo serverga haqiqiy ma'lumot kiritmang.
+Serverda faqat sinov (demo) kerak bo'lsa — buyruq qatorida aniq yoqing: `KARVANDOR_MODE=demo docker compose up -d`.
+`KARVANDOR_MODE=demo` ni `.env` ga yozmang (SEC-R18-02): `.env` boshqa serverga ko'chirilsa, u jim turib demo rejimida
+ishga tushadi. `.env.example` da bu qator ataylab izohda — lokal demo uchun `cp .env.example .env && npm run demo` yetarli.
+Demo serverga haqiqiy ma'lumot kiritmang.
 
 ## 4. Telegram ichida (Mini App)
 
