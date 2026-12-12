@@ -6,7 +6,7 @@
  * Keyingi requestlarda JWT token ishlatiladi.
  */
 const crypto = require('crypto');
-const { insecureDevAuthAllowed } = require('../lib/env');
+const { insecureDevAuthAllowed, superadminBootstrapId } = require('../lib/env');
 const jwt    = require('jsonwebtoken');
 const supabase = require('../db/supabase');
 
@@ -79,7 +79,8 @@ async function telegramAuth(req, res) {
       return res.status(400).json({ error: 'Telegram user topilmadi' });
     }
 
-    // Bazadan user topish yoki yaratish
+    // Bazadan userni topish. Noma'lum foydalanuvchi AVTOMATIK YARATILMAYDI (TASK-018, SEC-004):
+    // xodimni rahbar qo'shadi (/api/v1/core/staff), haydovchini o'z kompaniyasi (D-003).
     let { data: user, error } = await supabase
       .from('users')
       .select('*, companies(*)')
@@ -90,24 +91,36 @@ async function telegramAuth(req, res) {
       throw error;
     }
 
-    // Yangi foydalanuvchi bo'lsa yaratish
     if (!user) {
-      // Superadmin tekshirish
-      const isSuperAdmin = String(telegramUser.id) === process.env.SUPERADMIN_TELEGRAM_ID;
+      // Yagona istisno — birinchi superadminni yaratish (bootstrap). Faqat:
+      //  * Telegram imzosi HAQIQATAN tekshirilgan bo'lsa (demo/insecure rejimda emas),
+      //  * SUPERADMIN_TELEGRAM_ID haqiqiy raqamli ID bo'lsa (namunaviy 123456789 emas),
+      //  * va shu ID ga to'liq teng bo'lsa. Kompaniyasiz superadmin yaratiladi.
+      const bootstrapId = superadminBootstrapId();
+      if (!skipCheck && bootstrapId && String(telegramUser.id) === bootstrapId) {
+        const { data: newUser, error: createError } = await supabase
+          .from('users')
+          .insert({
+            telegram_id: telegramUser.id,
+            telegram_username: telegramUser.username,
+            full_name: `${telegramUser.first_name || ''} ${telegramUser.last_name || ''}`.trim(),
+            role: 'superadmin',
+          })
+          .select('*, companies(*)')
+          .single();
+        if (createError) throw createError;
+        user = newUser;
+      } else {
+        return res.status(403).json({
+          code: 'NOT_REGISTERED',
+          error: "Siz tizimda ro'yxatdan o'tmagansiz. Kompaniyangiz rahbari sizni xodim sifatida qo'shishi kerak.",
+        });
+      }
+    }
 
-      const { data: newUser, error: createError } = await supabase
-        .from('users')
-        .insert({
-          telegram_id: telegramUser.id,
-          telegram_username: telegramUser.username,
-          full_name: `${telegramUser.first_name || ''} ${telegramUser.last_name || ''}`.trim(),
-          role: isSuperAdmin ? 'superadmin' : (botType === 'driver' ? 'driver' : 'dispatcher'),
-        })
-        .select('*, companies(*)')
-        .single();
-
-      if (createError) throw createError;
-      user = newUser;
+    // Faolsizlantirilgan xodim legacy yo'l orqali ham kira olmaydi
+    if (user.is_active === false) {
+      return res.status(403).json({ code: 'INACTIVE', error: 'Hisobingiz faolsizlantirilgan' });
     }
 
     // JWT token yaratish (24 soat amal qiladi)

@@ -54,6 +54,17 @@ function checkEnv(env = process.env) {
 }
 
 /**
+ * Legacy Telegram login'da birinchi superadminni yaratish uchun ID (SEC-004/SEC-013).
+ * Faqat haqiqiy ko'rinishdagi raqamli Telegram ID qaytariladi; bo'sh, raqam bo'lmagan yoki
+ * .env.example dagi namunaviy qiymat (123456789) — null (bootstrap o'chiq).
+ */
+function superadminBootstrapId(env = process.env) {
+  const id = String(env.SUPERADMIN_TELEGRAM_ID || '').trim();
+  if (!/^[1-9]\d{4,14}$/.test(id) || id === '123456789') return null;
+  return id;
+}
+
+/**
  * `npm start` (scripts/start.js) rejimini aniqlaydi (SEC-001).
  * Standart — production: demo (Telegram imzosi tekshirilmaydigan) rejim faqat aniq so'ralganda:
  * KARVANDOR_MODE=demo yoki `--demo` argumenti (`npm run demo`). Bo'sh qiymat = berilmagan.
@@ -86,4 +97,4 @@ function assertSafeEnv(env = process.env, log = console) {
   return { errors, warnings };
 }
 
-module.exports = { resolveMode, isLocalEnv, isProduction, insecureDevAuthAllowed, demoToolsEnabled, checkEnv, assertSafeEnv };
+module.exports = { superadminBootstrapId, resolveMode, isLocalEnv, isProduction, insecureDevAuthAllowed, demoToolsEnabled, checkEnv, assertSafeEnv };

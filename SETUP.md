@@ -53,7 +53,8 @@ SUPABASE_URL=...           # 2-qadamdagi URL
 SUPABASE_ANON_KEY=...      # 2-qadamdagi anon key
 SUPABASE_SERVICE_KEY=...   # 2-qadamdagi service_role key
 JWT_SECRET=uzun_random_matn_bu_yerga   # o'zingiz o'ylab toping
-SUPERADMIN_TELEGRAM_ID=    # @userinfobot dan olgan ID
+SUPERADMIN_TELEGRAM_ID=    # @userinfobot dan olgan ID (faqat shu ID birinchi kirishda superadmin bo'ladi;
+                           # boshqa noma'lum foydalanuvchilar avtomatik yaratilmaydi — rahbar qo'shadi)
 ```
 
 ---
