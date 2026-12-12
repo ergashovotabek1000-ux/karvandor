@@ -64,3 +64,11 @@ Manba: `docs/security/TASK-005-security.md`, `docs/audit/TASK-005-architecture.m
 | R-018 | **Ikki parallel API va ikki ishga tushirish yo'li** — legacy `/api/*` (Supabase, auditsiz status o'zgarishi) va `/api/v1/core`; Docker `start.js` ni, SRM cron esa faqat `src/index.js` ni ishlatadi | `backend/scripts/start.js:70-72`, `Dockerfile:16`, `backend/src/api/routes/orders.js:77-96` | Qaysi kod ishlashi noaniq, xavfsizlik bo'shliqlari | Yuqori | TASK-019, TASK-020 |
 | R-019 | **MVP UI backendga ulanmagan** — dispetcher va rahbar sahifalari qotirilgan demo ma'lumotda; haydovchi Mini App core buyurtmalarni ko'rmaydi | `apps/admin-miniapp/index.html:972-1001`, `009_driver_marketplace_functions.sql:578-592` | Faza 1 hajmi kutilganidan katta (M1.5 = L) | O'rta | Faza 1 rejasida hisobga olish |
 
+## TASK-018 dan keyingi holat (2026-12-12)
+
+| ID | Yangi holat | Dalil |
+|---|---|---|
+| R-017 | **Yumshatildi** — standart rejim production; demo faqat `KARVANDOR_MODE=demo` / `--demo` bilan. Qoldiq: SEC-R18-02, SEC-R18-03, SEC-R18-05 (TASK-022, asoschi qarori) | `backend/src/lib/env.js` `resolveMode()`; `docs/security/TASK-018-review.md` |
+| R-015 | **Vaqtincha yumshatildi** — legacy SRM router va cron uzildi, kod ishga tushmaydi. Talab TASK-017 (qayta yozish) da ochiq | `backend/src/app.js:45`, `backend/src/index.js:16` |
+| R-002 | Qisman yumshatilgan, Yuqori qoladi — SEC-002 yopildi; SEC-005, SEC-006 (legacy routerlar) TASK-019 da | — |
+

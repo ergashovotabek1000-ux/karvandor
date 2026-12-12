@@ -21,6 +21,7 @@ sessiyadan tekshirib bo'lmaydi.
 | TASK-011 — branchlarni solishtirish va testlar | `etidry`: `pg` bilan 69/69, toza o'rnatishda 31/35; `focused-lovelace`: 58/58; `c95hc0` ⊂ `etidry` |
 | PM hujjatlarini asosga birlashtirish | `claude/pm-baseline-etidry` (merge `9fcca27` + shu hujjat yangilanishlari) |
 | TASK-012 — `pg` bog'liqligi | `5edf0c6`; QA: toza klonda 69/69, production o'rnatishda `pg` bor |
+| TASK-018 — shoshilinch xavfsizlik to'plami | 4 commit; QA 88/88, ACCEPT; security shartli tasdiq (`docs/security/TASK-018-review.md`) |
 | TASK-005 — arxitektura va xavfsizlik auditi | `docs/audit/TASK-005-architecture.md`, `docs/security/TASK-005-security.md`: 16 ziddiyat, 20 xavfsizlik topilmasi (3 Yuqori) |
 | TASK-004 — 3 ta agent yaratildi | D-015, `.claude/agents/` |
 | Risklarni yangi asosda qayta tekshirish | `RISK_REGISTER.md` → "Qayta tekshiruv"; `main` dagi 7 ta buzilgan marshrut `etidry` da tuzatilgan |
@@ -38,7 +39,7 @@ Yo'q — keyingi tasklar asoschi qarorlari va agent jamoasiga bog'liq.
 
 - **R-011** (Yuqori) — parallel implementatsiyalar; D-010 bilan yumshatildi, TASK-016 kutilmoqda.
 - **R-013** (Yuqori) — yangi foydalanuvchi uchun murakkablik; D-009/D-010 bilan yumshatildi.
-- **R-017** (Yuqori, yangi) — standart rejim `demo`: imzo tekshirilmaydi, istalgan kishi istalgan rol bilan kiradi.
+- **R-017** — yumshatildi (TASK-018): standart rejim endi production.
 - **R-018** (Yuqori, yangi) — ikki parallel API va ikki ishga tushirish yo'li.
 - **R-019** (O'rta, yangi) — MVP UI backendga ulanmagan.
 - **R-001** (O'rta ga tushirildi, ochiq) — Supabase publishable kaliti client HTML da.
@@ -58,7 +59,7 @@ Yo'q — keyingi tasklar asoschi qarorlari va agent jamoasiga bog'liq.
 ## 7. Keyingi tavsiya etilgan qadamlar
 
 1. ~~TASK-012~~ — bajarildi.
-2. ~~TASK-005~~ — bajarildi. **Yangi 1-ustuvorlik: TASK-018** (shoshilinch xavfsizlik to'plami) — real ma'lumot kiritilishidan oldin shart.
+2. ~~TASK-005~~ — bajarildi. TASK-018 — bajarildi (shartli tasdiq). **Keyingi: TASK-022** (shartlar) va asoschi qarorlari: jamoat demo, `/webhook` va legacy superadmin bootstrap.
 3. TASK-014 — asoschi ruxsati bilan `main` ga birlashtirish.
 4. TASK-013 — muzlatish yondashuvini taklif qilish va asoschiga tasdiqqa berish.
 
