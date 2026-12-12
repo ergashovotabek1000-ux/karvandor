@@ -6,7 +6,7 @@ Bu hujjatda uchta narsa bor: nima o'zgargani, Telegram autentifikatsiyasini qand
 
 | Soha | Nima o'zgardi | Qanday tekshirilgan |
 |---|---|---|
-| Xavfsizlik | `ALLOW_INSECURE_DEV_AUTH` va `SD_DEMO_TOOLS` faqat `NODE_ENV=development` yoki `test` bo'lganda ishlaydi. `NODE_ENV` berilmasa ikkalasi o'chiq. | `test/env.test.js` |
+| Xavfsizlik | `ALLOW_INSECURE_DEV_AUTH` va `SD_DEMO_TOOLS` faqat `NODE_ENV=development` yoki `test` **va** aniq `KARVANDOR_MODE=demo` bo'lganda ishlaydi (TASK-022, SEC-R18-03; `npm run demo` va `dev:pg` uni o'zi qo'yadi). Bitta kalit yetarli emas. | `test/env.test.js` |
 | Xavfsizlik | Server production'da ishga tushmaydi, agar: insecure auth yoki demo vositalari yoqilgan bo'lsa, `JWT_SECRET` zaif bo'lsa yoki Supabase va bot sozlamalari namunaviy qiymatda qolgan bo'lsa. | `test/env.test.js` (`src/index.js` alohida jarayonda ishga tushirib ko'riladi) |
 | Xavfsizlik | Telegram `initData` 24 soatdan eski bo'lsa rad etiladi. Bu ushlab qolingan ma'lumot bilan qayta kirishning oldini oladi. Muddat `TELEGRAM_AUTH_MAX_AGE_SEC` bilan sozlanadi. | `test/core.test.js` |
 | Baza | Barcha `sd_*` funksiyalari anon va authenticated rollar uchun yopiq. RLS yoqilgan, tarix jadvallari append-only. | `test/dbsecurity.test.js`, `npm run check:env` |

@@ -165,6 +165,7 @@ test('kirish: rol shu botga mos kelmasa 403 ROLE_MISMATCH, mos kelsa token', asy
 test('kirish DEMO rejimida: imzo tekshirilmaydi, lekin rol botType bo\'yicha tekshiriladi', async () => {
   const saved = { ...process.env };
   process.env.ALLOW_INSECURE_DEV_AUTH = 'true';
+  process.env.KARVANDOR_MODE = 'demo'; // SEC-R18-03: demo rejimi aniq bo'lishi shart
   const db = { query: async () => ({ rows: [{ id: 'u43', role: 'director', company_id: 'c1' }] }) };
   const app = express().post('/login', express.json(), telegramLoginRoute(db));
   const init = `user=${encodeURIComponent(JSON.stringify({ id: 43 }))}&auth_date=1&hash=demo`;
@@ -172,7 +173,23 @@ test('kirish DEMO rejimida: imzo tekshirilmaydi, lekin rol botType bo\'yicha tek
     assert.strictEqual((await request(app).post('/login').send({ initData: init, botType: 'admin' })).status, 200);
     assert.strictEqual((await request(app).post('/login').send({ initData: init, botType: 'driver' })).status, 403);
   } finally {
-    process.env.ALLOW_INSECURE_DEV_AUTH = saved.ALLOW_INSECURE_DEV_AUTH;
-    if (saved.ALLOW_INSECURE_DEV_AUTH === undefined) delete process.env.ALLOW_INSECURE_DEV_AUTH;
+    for (const k of ['ALLOW_INSECURE_DEV_AUTH', 'KARVANDOR_MODE']) {
+      if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k];
+    }
+  }
+});
+
+test('SEC-R18-03: ALLOW_INSECURE_DEV_AUTH=true, lekin KARVANDOR_MODE=demo siz — imzo tekshiriladi (401)', async () => {
+  const saved = { ALLOW_INSECURE_DEV_AUTH: process.env.ALLOW_INSECURE_DEV_AUTH, KARVANDOR_MODE: process.env.KARVANDOR_MODE };
+  process.env.ALLOW_INSECURE_DEV_AUTH = 'true';
+  delete process.env.KARVANDOR_MODE;
+  const db = { query: async () => ({ rows: [{ id: 'u43', role: 'director', company_id: 'c1' }] }) };
+  const app = express().post('/login', express.json(), telegramLoginRoute(db));
+  const init = `user=${encodeURIComponent(JSON.stringify({ id: 43 }))}&auth_date=1&hash=demo`;
+  try {
+    const r = await request(app).post('/login').send({ initData: init, botType: 'admin' });
+    assert.strictEqual(r.status, 401, JSON.stringify(r.body));
+  } finally {
+    for (const k of Object.keys(saved)) { if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; }
   }
 });

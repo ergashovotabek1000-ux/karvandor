@@ -2,8 +2,10 @@
  * Muhit sozlamalari xavfsizligi.
  *
  * Qoida: xavfsizlikni pasaytiradigan har qanday rejim (Telegram imzosini tekshirmaslik,
- * demo vositalari) faqat NODE_ENV aniq 'development' yoki 'test' bo'lganda ishlaydi.
- * NODE_ENV berilmagan bo'lsa — xavfsiz tomonga: o'chiq.
+ * demo vositalari) faqat IKKI shart bajarilganda ishlaydi (SEC-R18-03):
+ *   1) NODE_ENV aniq 'development' yoki 'test';
+ *   2) KARVANDOR_MODE=demo aniq berilgan (`npm run demo` / start.js --demo uni o'zi qo'yadi).
+ * Bitta kalit (masalan .env dagi NODE_ENV=development) yetarli emas. Aks holda — xavfsiz tomonga: o'chiq.
  * Production'da bunday rejim yoqilgan bo'lsa yoki sirlar zaif bo'lsa, server ishga tushmaydi.
  */
 const LOCAL_ENVS = ['development', 'test'];
@@ -11,11 +13,15 @@ const LOCAL_ENVS = ['development', 'test'];
 const isLocalEnv = (env = process.env) => LOCAL_ENVS.includes(env.NODE_ENV);
 const isProduction = (env = process.env) => env.NODE_ENV === 'production';
 
+/** KARVANDOR_MODE=demo aniq berilganmi (bo'sh joy va katta-kichik harf e'tiborsiz). */
+const isDemoMode = (env = process.env) => String(env.KARVANDOR_MODE || '').trim().toLowerCase() === 'demo';
+
 /** Telegram initData imzosini tekshirmaslikka ruxsat (faqat lokal demo). */
-const insecureDevAuthAllowed = (env = process.env) => env.ALLOW_INSECURE_DEV_AUTH === 'true' && isLocalEnv(env);
+const insecureDevAuthAllowed = (env = process.env) =>
+  env.ALLOW_INSECURE_DEV_AUTH === 'true' && isLocalEnv(env) && isDemoMode(env);
 
 /** Smart Distribution demo vositalari (demo jo'natmalarni yopish, vaqtni surish). */
-const demoToolsEnabled = (env = process.env) => env.SD_DEMO_TOOLS === 'true' && isLocalEnv(env);
+const demoToolsEnabled = (env = process.env) => env.SD_DEMO_TOOLS === 'true' && isLocalEnv(env) && isDemoMode(env);
 
 const PLACEHOLDER = /your_|xxxx|example|changeme|dev-secret/i;
 
@@ -37,6 +43,11 @@ function checkEnv(env = process.env) {
   if (prod && env.SD_DEMO_TOOLS === 'true') errors.push("Production'da SD_DEMO_TOOLS=true taqiqlangan");
   if (!prod && env.ALLOW_INSECURE_DEV_AUTH === 'true' && !isLocalEnv(env)) {
     warnings.push("ALLOW_INSECURE_DEV_AUTH=true e'tiborsiz qoldirildi: NODE_ENV development/test emas");
+  } else if (!prod && env.ALLOW_INSECURE_DEV_AUTH === 'true' && !isDemoMode(env)) {
+    warnings.push("ALLOW_INSECURE_DEV_AUTH=true e'tiborsiz qoldirildi: KARVANDOR_MODE=demo berilmagan (SEC-R18-03)");
+  }
+  if (!prod && env.SD_DEMO_TOOLS === 'true' && isLocalEnv(env) && !isDemoMode(env)) {
+    warnings.push("SD_DEMO_TOOLS=true e'tiborsiz qoldirildi: KARVANDOR_MODE=demo berilmagan (SEC-R18-03)");
   }
 
   const secret = env.JWT_SECRET || '';
@@ -97,4 +108,4 @@ function assertSafeEnv(env = process.env, log = console) {
   return { errors, warnings };
 }
 
-module.exports = { superadminBootstrapId, resolveMode, isLocalEnv, isProduction, insecureDevAuthAllowed, demoToolsEnabled, checkEnv, assertSafeEnv };
+module.exports = { superadminBootstrapId, resolveMode, isLocalEnv, isProduction, isDemoMode, insecureDevAuthAllowed, demoToolsEnabled, checkEnv, assertSafeEnv };

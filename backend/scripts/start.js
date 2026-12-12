@@ -41,6 +41,9 @@ if (modeResult.defaulted) {
 const DATA_DIR = path.resolve(process.env.KARVANDOR_DATA_DIR || path.join(REPO, 'data'));
 const PLACEHOLDER = /your_|xxxx|example|changeme|dev-secret/i;
 
+// Rejim keyingi kodga (lib/env.js insecureDevAuthAllowed/demoToolsEnabled) aniq uzatiladi: --demo bilan ham
+// KARVANDOR_MODE=demo bo'ladi, production'da esa 'production' (SEC-R18-03).
+process.env.KARVANDOR_MODE = MODE;
 if (DEMO) {
   process.env.NODE_ENV = 'development';
   process.env.ALLOW_INSECURE_DEV_AUTH = 'true';

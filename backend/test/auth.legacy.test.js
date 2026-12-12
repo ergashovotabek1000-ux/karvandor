@@ -98,7 +98,7 @@ test('SEC-004: superadmin bootstrap faqat haqiqiy imzo va haqiqiy SUPERADMIN_TEL
     assert.strictEqual(inserts().length, 0);
   });
   // Imzo tekshirilmaydigan (demo/insecure) rejimda bootstrap yo'q — aks holda istalgan kishi superadmin bo'lardi
-  await withEnv({ SUPERADMIN_TELEGRAM_ID: '987654321', ALLOW_INSECURE_DEV_AUTH: 'true', NODE_ENV: 'test' }, async () => {
+  await withEnv({ SUPERADMIN_TELEGRAM_ID: '987654321', ALLOW_INSECURE_DEV_AUTH: 'true', NODE_ENV: 'test', KARVANDOR_MODE: 'demo' }, async () => {
     fake.reset();
     unknownUserDb();
     const forged = `user=${encodeURIComponent(JSON.stringify({ id: 987654321 }))}&auth_date=${Math.floor(Date.now() / 1000)}&hash=demo`;

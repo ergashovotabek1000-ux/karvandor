@@ -62,7 +62,8 @@ Demo jo'natma yarim yo'lda qolsa, transportlar band bo'ladi va yangi demo yarati
 
 ### Demo vositalari (faqat lokal)
 
-`dev-pg-server` da standart yoqiq (`SD_DEMO_TOOLS=true`, `NODE_ENV=development`); production'da endpointlar 404.
+`dev-pg-server` da standart yoqiq (`SD_DEMO_TOOLS=true`, `NODE_ENV=development`, `KARVANDOR_MODE=demo` — server o'zi qo'yadi);
+boshqa yo'llarda `KARVANDOR_MODE=demo` siz o'chiq (SEC-R18-03); production'da endpointlar 404.
 - **Faol demo jo'natmalarni yopish** — yarim yo'lda qolgan DEMO jo'natmalar bekor qilinadi, transportlar bo'shaydi
   (bazani tiklash shart emas). Yangi demo yaratilganda oldingi faol demo avtomatik yopiladi.
 - **Simulyatsiya: vaqtni surish** — DEMO jo'natmaning ochiq cross-docking taymerini oldinga suradi, kechikish

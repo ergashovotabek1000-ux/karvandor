@@ -597,7 +597,12 @@ test('Smart Distribution demo senariy', { skip: SKIP }, async (t) => {
     expect(await disp.post('/demo/close'), 404);
     assert.strictEqual(expect(await disp.get('/settings'), 200).demo_tools, false);
     process.env.SD_DEMO_TOOLS = 'true';
-    t.after(() => { delete process.env.SD_DEMO_TOOLS; });
+    t.after(() => { delete process.env.SD_DEMO_TOOLS; delete process.env.KARVANDOR_MODE; });
+    // SEC-R18-03: SD_DEMO_TOOLS=true yetarli emas — KARVANDOR_MODE=demo ham aniq kerak
+    delete process.env.KARVANDOR_MODE;
+    expect(await disp.post('/demo/close'), 404);
+    assert.strictEqual(expect(await disp.get('/settings'), 200).demo_tools, false);
+    process.env.KARVANDOR_MODE = 'demo';
     assert.strictEqual(expect(await disp.get('/settings'), 200).demo_tools, true);
 
     // Yarim yo'lda qolgan demo: cross-dockda turibdi, kichik transport rejada

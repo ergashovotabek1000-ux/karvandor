@@ -146,9 +146,10 @@ test('Marketplace + haydovchi + hududiy reklama senariy', async (t) => {
     assert.strictEqual((await mp('sut', 'post', `/supplier/orders/${orderId}/assign`, { vehicle_id: 'cccccccc-0000-0000-0000-000000000002' })).status, 409, "bekor qilingan buyurtmaga transport biriktirilmaydi");
   });
 
-  await t.test('ro\'yxatdan o\'tish (demo initData, NODE_ENV=test + ALLOW_INSECURE_DEV_AUTH)', async () => {
+  await t.test('ro\'yxatdan o\'tish (demo initData, NODE_ENV=test + KARVANDOR_MODE=demo + ALLOW_INSECURE_DEV_AUTH)', async () => {
     process.env.ALLOW_INSECURE_DEV_AUTH = 'true';
-    t.after(() => { delete process.env.ALLOW_INSECURE_DEV_AUTH; });
+    process.env.KARVANDOR_MODE = 'demo'; // SEC-R18-03
+    t.after(() => { delete process.env.ALLOW_INSECURE_DEV_AUTH; delete process.env.KARVANDOR_MODE; });
     const initData = `user=${encodeURIComponent(JSON.stringify({ id: 777000111, first_name: 'Test' }))}&auth_date=1&hash=x`;
     let r = await request(app).post('/api/v1/marketplace/register').send({ initData, shop: { name: 'Test do\'kon', province: 'Buxoro viloyati', district: 'Kogon shahri', lat: 39.72, lng: 64.55 } });
     assert.strictEqual(r.status, 201, r.text);

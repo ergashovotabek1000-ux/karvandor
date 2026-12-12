@@ -4,6 +4,9 @@
  *   DATABASE_URL=postgres://postgres@localhost:5432/karvandor \
  *   JWT_SECRET=dev-secret ALLOW_INSECURE_DEV_AUTH=true npm run dev:pg -w backend
  *
+ * Bu server faqat demo uchun: `npm run demo` kabi KARVANDOR_MODE=demo ni o'zi qo'yadi (SEC-R18-03);
+ * KARVANDOR_MODE=production yoki NODE_ENV=production bilan ishga tushmaydi.
+ *
  * Faqat /api/auth/telegram va /api/v1/distribution ishlaydi (boshqa routerlar Supabase talab qiladi).
  * Production'da ishlatilmaydi: u yerda src/index.js + Supabase.
  */
@@ -16,8 +19,9 @@ const { Pool } = require('pg');
 process.env.NODE_ENV = process.env.NODE_ENV || 'development';
 // Lokal demo serverda demo vositalari standart yoqiq (o'chirish: SD_DEMO_TOOLS=false)
 process.env.SD_DEMO_TOOLS = process.env.SD_DEMO_TOOLS || 'true';
-if (process.env.NODE_ENV === 'production') {
-  console.error('dev-pg-server production uchun emas');
+process.env.KARVANDOR_MODE = process.env.KARVANDOR_MODE || 'demo';
+if (process.env.NODE_ENV === 'production' || process.env.KARVANDOR_MODE.trim().toLowerCase() !== 'demo') {
+  console.error('dev-pg-server production uchun emas (faqat KARVANDOR_MODE=demo)');
   process.exit(1);
 }
 const env = require('../src/lib/env');
