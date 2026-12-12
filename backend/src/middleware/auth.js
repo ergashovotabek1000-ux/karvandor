@@ -6,7 +6,7 @@
  * Keyingi requestlarda JWT token ishlatiladi.
  */
 const crypto = require('crypto');
-const { insecureDevAuthAllowed, superadminBootstrapId } = require('../lib/env');
+const { insecureDevAuthAllowed } = require('../lib/env');
 const jwt    = require('jsonwebtoken');
 const supabase = require('../db/supabase');
 
@@ -81,7 +81,9 @@ async function telegramAuth(req, res) {
 
     // Bazadan userni topish. Noma'lum foydalanuvchi AVTOMATIK YARATILMAYDI (TASK-018, SEC-004):
     // xodimni rahbar qo'shadi (/api/v1/core/staff), haydovchini o'z kompaniyasi (D-003).
-    let { data: user, error } = await supabase
+    // Istisno yo'q: superadmin ham tarmoq orqali yaratilmaydi (TASK-022, SEC-R18-04) — birinchi superadmin
+    // operator skripti bilan yaratiladi: node backend/scripts/create-superadmin.js (SETUP.md).
+    const { data: user, error } = await supabase
       .from('users')
       .select('*, companies(*)')
       .eq('telegram_id', telegramUser.id)
@@ -92,30 +94,10 @@ async function telegramAuth(req, res) {
     }
 
     if (!user) {
-      // Yagona istisno — birinchi superadminni yaratish (bootstrap). Faqat:
-      //  * Telegram imzosi HAQIQATAN tekshirilgan bo'lsa (demo/insecure rejimda emas),
-      //  * SUPERADMIN_TELEGRAM_ID haqiqiy raqamli ID bo'lsa (namunaviy 123456789 emas),
-      //  * va shu ID ga to'liq teng bo'lsa. Kompaniyasiz superadmin yaratiladi.
-      const bootstrapId = superadminBootstrapId();
-      if (!skipCheck && bootstrapId && String(telegramUser.id) === bootstrapId) {
-        const { data: newUser, error: createError } = await supabase
-          .from('users')
-          .insert({
-            telegram_id: telegramUser.id,
-            telegram_username: telegramUser.username,
-            full_name: `${telegramUser.first_name || ''} ${telegramUser.last_name || ''}`.trim(),
-            role: 'superadmin',
-          })
-          .select('*, companies(*)')
-          .single();
-        if (createError) throw createError;
-        user = newUser;
-      } else {
-        return res.status(403).json({
-          code: 'NOT_REGISTERED',
-          error: "Siz tizimda ro'yxatdan o'tmagansiz. Kompaniyangiz rahbari sizni xodim sifatida qo'shishi kerak.",
-        });
-      }
+      return res.status(403).json({
+        code: 'NOT_REGISTERED',
+        error: "Siz tizimda ro'yxatdan o'tmagansiz. Kompaniyangiz rahbari sizni xodim sifatida qo'shishi kerak.",
+      });
     }
 
     // Faolsizlantirilgan xodim legacy yo'l orqali ham kira olmaydi

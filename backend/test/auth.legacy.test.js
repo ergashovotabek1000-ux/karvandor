@@ -1,7 +1,8 @@
 /**
  * SEC-004 (TASK-018): legacy Telegram login (middleware/auth.js, POST /api/auth/telegram) noma'lum
  * foydalanuvchini avtomatik `dispatcher`/`driver` qilib yaratmaydi; faolsizlantirilgan xodim kira olmaydi;
- * superadmin bootstrap faqat haqiqiy imzo + haqiqiy SUPERADMIN_TELEGRAM_ID bilan.
+ * TASK-022 (SEC-R18-04): superadmin bootstrap olib tashlangan — SUPERADMIN_TELEGRAM_ID ga teng ID ham
+ * (haqiqiy imzo bilan) 403 oladi; birinchi superadmin scripts/create-superadmin.js bilan yaratiladi.
  */
 const test    = require('node:test');
 const assert  = require('node:assert');
@@ -70,34 +71,19 @@ test('SEC-004: ro\'yxatdagi faol xodim kiradi (JWT), faolsizlantirilgan xodim 40
   assert.strictEqual(off.body.token, undefined);
 });
 
-test('SEC-004: superadmin bootstrap faqat haqiqiy imzo va haqiqiy SUPERADMIN_TELEGRAM_ID bilan', async () => {
-  // Haqiqiy ID + haqiqiy imzo → superadmin (kompaniyasiz) yaratiladi
+test('SEC-R18-04: superadmin bootstrap yo\'q — SUPERADMIN_TELEGRAM_ID ga teng noma\'lum ID ham 403, user yaratilmaydi', async () => {
   await withEnv({ SUPERADMIN_TELEGRAM_ID: '987654321' }, async () => {
-    fake.reset();
-    unknownUserDb();
-    const res = await request(app).post('/api/auth/telegram').send({ botType: 'admin', initData: sign('admin', 987654321) });
-    assert.strictEqual(res.status, 200, JSON.stringify(res.body));
-    const ins = inserts();
-    assert.strictEqual(ins.length, 1);
-    const row = ins[0].ops.find(([op]) => op === 'insert')[1];
-    assert.strictEqual(row.role, 'superadmin');
-    assert.strictEqual(row.company_id, undefined);
-    // Boshqa ID → 403, yaratilmaydi
-    fake.reset();
-    unknownUserDb();
-    const other = await request(app).post('/api/auth/telegram').send({ botType: 'admin', initData: sign('admin', 987654322) });
-    assert.strictEqual(other.status, 403);
-    assert.strictEqual(inserts().length, 0);
+    for (const botType of ['admin', 'driver']) {
+      fake.reset();
+      unknownUserDb();
+      const res = await request(app).post('/api/auth/telegram').send({ botType, initData: sign(botType, 987654321) });
+      assert.strictEqual(res.status, 403, `${botType}: ${JSON.stringify(res.body)}`);
+      assert.strictEqual(res.body.code, 'NOT_REGISTERED');
+      assert.strictEqual(res.body.token, undefined);
+      assert.strictEqual(inserts().length, 0, `${botType}: users ga insert bo'lmasligi kerak`);
+    }
   });
-  // .env.example dagi namunaviy ID → bootstrap o'chiq
-  await withEnv({ SUPERADMIN_TELEGRAM_ID: '123456789' }, async () => {
-    fake.reset();
-    unknownUserDb();
-    const res = await request(app).post('/api/auth/telegram').send({ botType: 'admin', initData: sign('admin', 123456789) });
-    assert.strictEqual(res.status, 403);
-    assert.strictEqual(inserts().length, 0);
-  });
-  // Imzo tekshirilmaydigan (demo/insecure) rejimda bootstrap yo'q — aks holda istalgan kishi superadmin bo'lardi
+  // Demo/insecure rejimida ham (soxta initData) — 403, insert yo'q
   await withEnv({ SUPERADMIN_TELEGRAM_ID: '987654321', ALLOW_INSECURE_DEV_AUTH: 'true', NODE_ENV: 'test', KARVANDOR_MODE: 'demo' }, async () => {
     fake.reset();
     unknownUserDb();
@@ -108,11 +94,8 @@ test('SEC-004: superadmin bootstrap faqat haqiqiy imzo va haqiqiy SUPERADMIN_TEL
   });
 });
 
-test('SEC-004: superadminBootstrapId namunaviy va noto\'g\'ri qiymatlarni rad etadi', () => {
-  assert.strictEqual(env.superadminBootstrapId({}), null);
-  assert.strictEqual(env.superadminBootstrapId({ SUPERADMIN_TELEGRAM_ID: '' }), null);
-  assert.strictEqual(env.superadminBootstrapId({ SUPERADMIN_TELEGRAM_ID: '123456789' }), null);
-  assert.strictEqual(env.superadminBootstrapId({ SUPERADMIN_TELEGRAM_ID: 'abc' }), null);
-  assert.strictEqual(env.superadminBootstrapId({ SUPERADMIN_TELEGRAM_ID: '0123456' }), null);
-  assert.strictEqual(env.superadminBootstrapId({ SUPERADMIN_TELEGRAM_ID: ' 987654321 ' }), '987654321');
+test('SEC-R18-04: superadminBootstrapId olib tashlangan, auth.js SUPERADMIN_TELEGRAM_ID ni o\'qimaydi', () => {
+  assert.strictEqual(env.superadminBootstrapId, undefined);
+  const src = require('fs').readFileSync(require.resolve('../src/middleware/auth.js'), 'utf8');
+  assert.doesNotMatch(src, /SUPERADMIN_TELEGRAM_ID|superadminBootstrapId|insert\(/);
 });

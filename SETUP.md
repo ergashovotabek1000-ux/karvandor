@@ -53,9 +53,11 @@ SUPABASE_URL=...           # 2-qadamdagi URL
 SUPABASE_ANON_KEY=...      # 2-qadamdagi anon key
 SUPABASE_SERVICE_KEY=...   # 2-qadamdagi service_role key
 JWT_SECRET=uzun_random_matn_bu_yerga   # o'zingiz o'ylab toping
-SUPERADMIN_TELEGRAM_ID=    # @userinfobot dan olgan ID (faqat shu ID birinchi kirishda superadmin bo'ladi;
-                           # boshqa noma'lum foydalanuvchilar avtomatik yaratilmaydi — rahbar qo'shadi)
 ```
+
+Noma'lum Telegram foydalanuvchi avtomatik yaratilmaydi (403): xodimlarni rahbar qo'shadi. Birinchi superadmin
+`.env` orqali emas, operator skripti bilan yaratiladi (pastdagi "Birinchi superadmin" bo'limi).
+`SUPERADMIN_TELEGRAM_ID` endi o'qilmaydi (TASK-022, SEC-R18-04).
 
 ---
 
@@ -113,6 +115,44 @@ Agar avval `setWebhook` qilingan bo'lsa, uni o'chiring, aks holda long polling i
 ```bash
 curl "https://api.telegram.org/bot$TOKEN/deleteWebhook"
 ```
+
+#### Birinchi superadmin (operator skripti)
+
+Server endi hech kimni superadmin qilib avtomatik yaratmaydi (eski `SUPERADMIN_TELEGRAM_ID` bootstrap'i olib
+tashlangan, TASK-022 / SEC-R18-04). Birinchi superadminni serverga (shell + `.env`) kirish huquqi bor odam
+**bir marta** yaratadi:
+
+```bash
+# 1. Telegram ID ni oling: @userinfobot ga /start yozing
+# 2. Serverni bir marta ishga tushirib jadvallar yaratilganiga ishonch hosil qiling (npm start), so'ng to'xtating
+#    (o'rnatilgan PGlite bazasini bir vaqtda faqat bitta jarayon ochadi)
+# 3. Skript (.env dagi DATABASE_URL bo'lsa — o'sha Postgres, bo'lmasa ./data dagi PGlite):
+node backend/scripts/create-superadmin.js --telegram-id 987654321 --name "Ism Familiya" --username login
+```
+
+- `users` ga kompaniyasiz `superadmin` qo'shiladi va `audit_logs` ga `user.superadmin.create` yozuvi tushadi
+  (bitta SQL buyruqda: yoki ikkalasi, yoki hech biri).
+- Shu Telegram ID bilan foydalanuvchi bor bo'lsa — hech narsa o'zgarmaydi (xato).
+- Faol superadmin allaqachon bor bo'lsa, qo'shimcha superadmin faqat `--additional` bilan yaratiladi.
+- Skript migratsiya qilmaydi; jadvallar yo'q bo'lsa xato beradi.
+- Supabase (eski yo'l): `.env` da `DATABASE_URL` ga Supabase Postgres ulanish satrini (Project Settings → Database)
+  qo'yib, shu skriptni ishlating. Yoki Supabase SQL Editor'da xuddi shu ishni qo'lda bajaring:
+
+```sql
+WITH ins AS (
+  INSERT INTO users (telegram_id, telegram_username, full_name, role, company_id, is_active, is_verified)
+  VALUES (987654321, 'login', 'Ism Familiya', 'superadmin', NULL, true, true)
+  ON CONFLICT (telegram_id) DO NOTHING
+  RETURNING id
+)
+INSERT INTO audit_logs (company_id, actor_id, actor_role, action, entity, entity_id, data)
+SELECT NULL, NULL, 'operator', 'user.superadmin.create', 'user', id,
+       jsonb_build_object('telegram_id', '987654321', 'source', 'sql-editor')
+FROM ins;
+```
+
+Superadmin kirishni bekor qilish: `UPDATE users SET is_active = false WHERE telegram_id = ...` (qator o'chirilsa ham
+u endi avtomatik qayta yaratilmaydi).
 
 #### Mini App URLlarni .env ga kiriting
 
