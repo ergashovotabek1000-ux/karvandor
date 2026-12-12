@@ -79,3 +79,9 @@ Manba: `docs/security/TASK-005-security.md`, `docs/audit/TASK-005-architecture.m
 | R-017 | Yana yumshatildi — insecure auth endi `KARVANDOR_MODE=demo` ni talab qiladi; `.env.example` standarti production. Qoldiq: SEC-R18-05 (asoschi qarori) | `docs/security/TASK-022-review.md` | O'rta | — |
 | R-020 | **Yangi: demo seed foydalanuvchilari production bazasida qoladi** — bitta data papkasi avval demo, keyin production rejimida ishga tushsa, seed superadmin `900000099` haqiqiy imzo bilan superadmin JWT oladi | SEC-R22-01 (scratch'da qayta hosil qilingan) | O'rta | TASK-023; hakaton volume'ini production'da ishlatmaslik |
 
+## TASK-023 dan keyingi holat (2026-12-12)
+
+| ID | Holat | Dalil | Daraja |
+|---|---|---|---|
+| R-020 | **Bir yo'nalishda yopildi:** production demo seed'li bazada ishga tushmaydi (SEC-R22-01a). **Teskari yo'nalish ochiq (SEC-R23-01):** production bazada `npm run demo` ishga tushirilsa, seed yoziladi va imzosiz initData bilan haqiqiy superadmin JWT olinadi (jonli tasdiqlangan). Qoldiq: seed UUID'lari o'zgartirilgan baza (SEC-R23-03) | `docs/security/TASK-023-review.md` | O'rta → TASK-024 |
+
