@@ -1,7 +1,12 @@
 # Karvandor'ni ishga tushirish
 
-Bitta buyruq: `npm start`. U o'zi bazani yaratadi, jadvallarni qo'llaydi, demo ma'lumotlarni yuklaydi va
-barcha ilovalarni bitta manzilda beradi.
+Lokal sinov uchun bitta buyruq: `npm run demo`. U o'zi bazani yaratadi, jadvallarni qo'llaydi, demo ma'lumotlarni
+yuklaydi va barcha ilovalarni bitta manzilda beradi.
+
+> **Rejim (SEC-001).** `npm start` standart bo'yicha **production** rejimida ishga tushadi (`KARVANDOR_MODE`
+> berilmasa ham). Demo rejimi (Telegram imzosi tekshirilmaydi) faqat aniq yoqiladi: `npm run demo` yoki
+> `KARVANDOR_MODE=demo`. Production sozlanmagan bo'lsa (`JWT_SECRET`, bot tokeni, `WEBHOOK_SECRET`) server
+> xato bilan to'xtaydi va nima yetishmasligini yozadi.
 
 | Manzil | Ilova |
 |---|---|
@@ -16,17 +21,17 @@ barcha ilovalarni bitta manzilda beradi.
 2. Loyiha papkasida terminal oching va:
    ```bash
    npm install
-   npm start
+   npm run demo
    ```
 3. Brauzerda `http://localhost:3000` ni oching.
 
 Ma'lumotlar `data/` papkasida saqlanadi (o'rnatilgan PGlite bazasi — alohida Postgres kerak emas).
-Demo holatiga qaytarish: `npm run reset` (so'ng yana `npm start`). Boshqa port: `PORT=3001 npm start`
-(Windows PowerShell: `$env:PORT=3001; npm start`).
+Demo holatiga qaytarish: `npm run reset` (so'ng yana `npm run demo`). Boshqa port: `PORT=3001 npm run demo`
+(Windows PowerShell: `$env:PORT=3001; npm run demo`).
 
 ## 2. Telefonda
 
-* **Eng oson:** noutbukda `npm start` qiling, telefon va noutbuk bitta Wi-Fi'da bo'lsin, terminaldagi QR kodni
+* **Eng oson:** noutbukda `npm run demo` qiling, telefon va noutbuk bitta Wi-Fi'da bo'lsin, terminaldagi QR kodni
   telefon kamerasi bilan skanerlang (yoki `http://192.168.x.x:3000` manzilini yozing).
   Windows'da birinchi marta "Firewall" so'rasa — "Allow" bosing.
 * **Cheklov:** oddiy `http://` manzilda brauzer telefon GPS'i va kamerasiga ruxsat bermaydi. Shuning uchun:
@@ -43,23 +48,25 @@ docker compose up -d --build
 Bu Postgres va ilovani ishga tushiradi: `http://SERVER_IP:3000`. Ma'lumotlar Docker volume'da saqlanadi.
 Docker'siz: Node.js o'rnating va `DATABASE_URL=postgres://... npm start` (pm2 yoki systemd bilan).
 
-Standart rejim — **demo** (soxta ma'lumotlar, istalgan kishi demo foydalanuvchi sifatida kira oladi).
-Haqiqiy foydalanish uchun `.env` faylida:
+Standart rejim — **production**: `.env` faylida quyidagilar bo'lmasa, server ishga tushmaydi:
 
 ```
 KARVANDOR_MODE=production
 JWT_SECRET=<kamida 32 belgili tasodifiy satr>
+WEBHOOK_SECRET=<kamida 32 belgi: A-Z a-z 0-9 _ ->   # masalan: openssl rand -hex 32
 ADMIN_BOT_TOKEN=...   DRIVER_BOT_TOKEN=...   SHOP_BOT_TOKEN=...
 YANDEX_MAPS_API_KEY=...   # ixtiyoriy, bo'lmasa sxematik xarita
 ```
 
 production rejimida demo kirish o'chadi va Telegram imzosi majburiy tekshiriladi.
+Serverda faqat sinov (demo) kerak bo'lsa — `.env` ga aniq `KARVANDOR_MODE=demo` yozing (yoki
+`KARVANDOR_MODE=demo docker compose up -d`). Demo serverga haqiqiy ma'lumot kiritmang.
 
 ## 4. Telegram ichida (Mini App)
 
 Telegram Mini App faqat **HTTPS** manzilni ochadi.
 
-* Sinov uchun noutbukdan: `npm start`, keyin boshqa terminalda
+* Sinov uchun noutbukdan: `npm run demo`, keyin boshqa terminalda
   `npx cloudflared tunnel --url http://localhost:3000` — chiqqan `https://....trycloudflare.com` manzilini oling.
 * Serverda: domen + HTTPS (masalan Caddy yoki Nginx + Let's Encrypt) ilovaning 3000-portiga.
 

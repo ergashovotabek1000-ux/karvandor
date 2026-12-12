@@ -15,6 +15,7 @@
   "scripts": {
     "setup": "npm install",
     "start": "node backend/scripts/start.js",
+    "demo": "node backend/scripts/start.js --demo",
     "reset": "node backend/scripts/reset-data.js",
     "dev": "concurrently \"npm run dev -w backend\" \"npm run dev -w bots/admin-bot\" \"npm run dev -w bots/driver-bot\" \"npm run dev -w bots/cargo-bot\"",
     "dev:backend": "npm run dev -w backend",

@@ -28,12 +28,14 @@ Kerak: [Node.js 18+](https://nodejs.org). Baza, Supabase yoki `.env` shart emas.
 
 ```bash
 npm install      # bir marta
-npm start        # ishga tushirish
+npm run demo     # lokal sinov (DEMO rejimi)
 ```
 
 Terminalda chiqqan manzilni oching (`http://localhost:3000`): u yerdan **Admin panel**, **Haydovchi** va **Do'kon** ilovalari ochiladi.
 Telefonda — terminaldagi QR kodni skanerlang (telefon va kompyuter bir Wi-Fi'da bo'lsin).
-Standart rejim **DEMO**: soxta ma'lumotlar, kirishda demo foydalanuvchi tanlanadi.
+`npm run demo` — **DEMO** rejimi: soxta ma'lumotlar, kirishda demo foydalanuvchi tanlanadi (Telegram imzosi tekshirilmaydi,
+haqiqiy ma'lumot kiritmang). `npm start` esa standart bo'yicha **production** rejimida ishga tushadi va `.env` da
+`JWT_SECRET`, bot tokenlari va `WEBHOOK_SECRET` talab qiladi (`KARVANDOR_MODE` berilmasa ham — xavfsiz standart).
 
 Batafsil (noutbuk, telefon, server, Telegram): **[docs/ishga-tushirish.md](docs/ishga-tushirish.md)**.
 Eski usul (Supabase + botlar): **SETUP.md**, `npm run start:all`.

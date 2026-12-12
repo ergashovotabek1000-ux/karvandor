@@ -87,7 +87,8 @@ http://localhost:3000/health  → {"status":"ok"} bo'lishi kerak
 
 1. **railway.app** → New Project → Deploy from GitHub
 2. Environment variables ga `.env` dagi barcha qiymatlarni kiriting
-3. `NODE_ENV=production` ni qo'shing
+3. `NODE_ENV=production` ni qo'shing (`npm start` / Docker yo'lida `KARVANDOR_MODE` berilmasa ham production;
+   demo faqat aniq `KARVANDOR_MODE=demo` bilan yoqiladi — SEC-001)
 4. Deploy bo'lgandan keyin URL ni nusxa oling (masalan: `https://karvandor-prod.up.railway.app`)
 
 #### Mini Applar → Vercel

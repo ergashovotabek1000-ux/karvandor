@@ -37,7 +37,7 @@ echo 'karvandor.uz {
 sudo systemctl restart caddy
 ```
 
-**B. Noutbuk + tunnel (zaxira yo'l):** `npm install && npm start`, keyin boshqa terminalda
+**B. Noutbuk + tunnel (zaxira yo'l):** `npm install && npm run demo`, keyin boshqa terminalda
 `cloudflared tunnel --url http://localhost:3000`. Chiqqan `https://....trycloudflare.com` manzil vaqtinchalik:
 noutbuk o'chsa yoki tunnel qayta ishga tushsa, manzil o'zgaradi (PUBLIC_URL ni yangilash kerak).
 
@@ -46,7 +46,7 @@ noutbuk o'chsa yoki tunnel qayta ishga tushsa, manzil o'zgaradi (PUBLIC_URL ni y
 @BotFather → `/newbot` → 3 ta bot: haydovchi, do'kon, admin. Tokenlarni **faqat** serverdagi `.env` ga yozing:
 
 ```
-KARVANDOR_MODE=demo
+KARVANDOR_MODE=demo          # SHART: berilmasa server production rejimida ishga tushadi (SEC-001)
 PUBLIC_URL=https://karvandor.uz
 DRIVER_BOT_TOKEN=...
 SHOP_BOT_TOKEN=...
@@ -54,7 +54,8 @@ ADMIN_BOT_TOKEN=...
 YANDEX_MAPS_API_KEY=...     # ixtiyoriy
 ```
 
-So'ng `docker compose up -d` (yoki `npm start` ni qayta ishga tushiring). Loglarda har bot uchun
+So'ng `docker compose up -d` (yoki `npm start` ni qayta ishga tushiring). Demo serverga haqiqiy mijoz ma'lumotini
+kiritmang: demo rejimida Telegram imzosi tekshirilmaydi. Loglarda har bot uchun
 `@username ishlayapti → https://...` chiqishi kerak: `docker compose logs app | grep boti`.
 Batafsil: [botlar.md](botlar.md).
 
@@ -70,7 +71,7 @@ Hammasi `✓` bo'lishi kerak (sahifalar, API, har bir rol demo kirishi). So'ng t
 
 Sinov paytida o'zgargan ma'lumotlarni boshlang'ich DEMO holatiga qaytarish:
 
-- Noutbukda: `npm run reset` (so'ng `npm start`).
+- Noutbukda: `npm run reset` (so'ng `npm run demo`).
 - Docker'da: `docker compose down -v && docker compose up -d` (baza o'chiriladi va demo ma'lumot qayta yuklanadi).
 
 ## 5. Hakam uchun ssenariy (8–10 daqiqa)

@@ -27,8 +27,10 @@ services:
         required: false
     environment:
       DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:-karvandor}@db:5432/karvandor
-      # demo — soxta ma'lumotlar va demo kirish (sinov uchun). Haqiqiy ishlatish: production (.env'da tokenlar va JWT_SECRET)
-      KARVANDOR_MODE: ${KARVANDOR_MODE:-demo}
+      # Standart: production (.env'da JWT_SECRET, bot tokenlari va WEBHOOK_SECRET shart; SEC-001).
+      # Demo (soxta ma'lumotlar, Telegram imzosisiz kirish) faqat aniq yoqiladi: .env'da KARVANDOR_MODE=demo
+      # yoki  KARVANDOR_MODE=demo docker compose up -d
+      KARVANDOR_MODE: ${KARVANDOR_MODE:-production}
     volumes:
       - appdata:/data
 

@@ -70,3 +70,75 @@ test('dev-pg-server production\'da ishga tushmaydi', () => {
   });
   assert.strictEqual(r.status, 1);
 });
+
+// ── SEC-001: KARVANDOR_MODE berilmasa demo emas, production ─────────────────
+test('SEC-001: resolveMode — standart production, demo faqat aniq so\'ralganda', () => {
+  assert.deepStrictEqual(env.resolveMode({}), { mode: 'production', defaulted: true });
+  assert.deepStrictEqual(env.resolveMode({ KARVANDOR_MODE: '' }), { mode: 'production', defaulted: true });
+  assert.deepStrictEqual(env.resolveMode({ KARVANDOR_MODE: '  ' }), { mode: 'production', defaulted: true });
+  assert.deepStrictEqual(env.resolveMode({ KARVANDOR_MODE: 'demo' }), { mode: 'demo', defaulted: false });
+  assert.deepStrictEqual(env.resolveMode({ KARVANDOR_MODE: 'DEMO' }), { mode: 'demo', defaulted: false });
+  assert.deepStrictEqual(env.resolveMode({ KARVANDOR_MODE: 'production' }), { mode: 'production', defaulted: false });
+  assert.deepStrictEqual(env.resolveMode({}, ['--demo']), { mode: 'demo', defaulted: false });
+  assert.match(env.resolveMode({ KARVANDOR_MODE: 'staging' }).error, /faqat demo yoki production/);
+  assert.match(env.resolveMode({ KARVANDOR_MODE: 'production' }, ['--demo']).error, /zid/);
+});
+
+const START = path.join(__dirname, '../scripts/start.js');
+const os = require('os');
+const fs = require('fs');
+const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'karvandor-start-'));
+// .env (agar dasturchida bo'lsa) testga ta'sir qilmasligi uchun kalitlar bo'sh qiymat bilan beriladi:
+// dotenv mavjud kalitlarni qayta yozmaydi.
+const HERMETIC = { KARVANDOR_MODE: '', JWT_SECRET: '', ALLOW_INSECURE_DEV_AUTH: '', SD_DEMO_TOOLS: '', DATABASE_URL: '',
+  WEBHOOK_SECRET: '', KARVANDOR_BOTS: 'off', KARVANDOR_NO_QR: '1' };
+
+test('SEC-001: npm start KARVANDOR_MODE siz demo\'ga tushmaydi — production tekshiruvi bilan to\'xtaydi', () => {
+  const dir = tmpDir();
+  const r = spawnSync(process.execPath, [START], {
+    env: { PATH: process.env.PATH, HOME: dir, ...HERMETIC, KARVANDOR_DATA_DIR: dir, PORT: '0' }, encoding: 'utf8', timeout: 30000,
+  });
+  assert.strictEqual(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stderr, /production rejimida JWT_SECRET/);
+  assert.match(r.stderr + r.stdout, /KARVANDOR_MODE berilmagan: production/);
+  assert.doesNotMatch(r.stdout, /DEMO rejimi/);
+  // Demo uchun JWT kaliti avtomatik yaratilmagan bo'lishi kerak (bu faqat demo'da bo'ladi)
+  assert.strictEqual(fs.existsSync(path.join(dir, '.jwt-secret')), false);
+});
+
+test('SEC-001: aniq KARVANDOR_MODE=demo bilan demo ishga tushadi va /health javob beradi', async () => {
+  const net = require('net');
+  const { spawn } = require('child_process');
+  const port = await new Promise((resolve) => {
+    const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)); });
+  });
+  const dir = tmpDir();
+  const child = spawn(process.execPath, [START], {
+    env: { PATH: process.env.PATH, HOME: dir, ...HERMETIC, KARVANDOR_MODE: 'demo', KARVANDOR_DATA_DIR: dir,
+      PORT: String(port), HOST: '127.0.0.1' },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  let out = '';
+  child.stdout.on('data', (d) => { out += d; });
+  child.stderr.on('data', (d) => { out += d; });
+  try {
+    const deadline = Date.now() + 90000;
+    let health = null;
+    while (Date.now() < deadline && !health) {
+      if (child.exitCode !== null) break;
+      try {
+        const res = await fetch(`http://127.0.0.1:${port}/health`);
+        if (res.ok) health = await res.json();
+      } catch { /* hali tinglamayapti */ }
+      if (!health) await new Promise((r) => setTimeout(r, 300));
+    }
+    assert.ok(health, `demo server ishga tushmadi:\n${out}`);
+    assert.strictEqual(health.status, 'ok');
+    assert.match(out, /DEMO rejimi/);
+    const cfg = await (await fetch(`http://127.0.0.1:${port}/config.js`)).text();
+    assert.match(cfg, /"demo":true/);
+  } finally {
+    child.kill('SIGTERM');
+    await new Promise((r) => (child.exitCode !== null ? r() : child.once('exit', r)));
+  }
+});

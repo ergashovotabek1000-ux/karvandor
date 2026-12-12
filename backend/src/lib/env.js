@@ -53,6 +53,26 @@ function checkEnv(env = process.env) {
   return { errors, warnings };
 }
 
+/**
+ * `npm start` (scripts/start.js) rejimini aniqlaydi (SEC-001).
+ * Standart — production: demo (Telegram imzosi tekshirilmaydigan) rejim faqat aniq so'ralganda:
+ * KARVANDOR_MODE=demo yoki `--demo` argumenti (`npm run demo`). Bo'sh qiymat = berilmagan.
+ * @returns {{ mode?: 'demo'|'production', defaulted?: boolean, error?: string }}
+ */
+function resolveMode(env = process.env, argv = []) {
+  const raw = String(env.KARVANDOR_MODE || '').trim().toLowerCase();
+  const flagDemo = argv.includes('--demo');
+  if (raw && !['demo', 'production'].includes(raw)) {
+    return { error: `KARVANDOR_MODE faqat demo yoki production bo'lishi mumkin (hozir: ${raw})` };
+  }
+  if (flagDemo && raw === 'production') {
+    return { error: '--demo va KARVANDOR_MODE=production bir-biriga zid. Bittasini tanlang.' };
+  }
+  if (flagDemo) return { mode: 'demo', defaulted: false };
+  if (raw) return { mode: raw, defaulted: false };
+  return { mode: 'production', defaulted: true };
+}
+
 /** Server ishga tushishidan oldin: xatolar bo'lsa to'xtatadi. */
 function assertSafeEnv(env = process.env, log = console) {
   const { errors, warnings } = checkEnv(env);
@@ -66,4 +86,4 @@ function assertSafeEnv(env = process.env, log = console) {
   return { errors, warnings };
 }
 
-module.exports = { isLocalEnv, isProduction, insecureDevAuthAllowed, demoToolsEnabled, checkEnv, assertSafeEnv };
+module.exports = { resolveMode, isLocalEnv, isProduction, insecureDevAuthAllowed, demoToolsEnabled, checkEnv, assertSafeEnv };

@@ -12,9 +12,11 @@
  *  4. Telefonda ochish uchun tarmoq manzili va QR kodni terminalga chiqaradi
  *
  * Rejimlar (KARVANDOR_MODE):
- *  demo (standart)  — demo foydalanuvchini tanlab kirish (Telegram imzosi tekshirilmaydi), demo ma'lumotlar.
+ *  production (standart) — Telegram imzosi majburiy, demo vositalari o'chiq, JWT_SECRET, bot tokenlari va
+ *                     WEBHOOK_SECRET shart. KARVANDOR_MODE berilmasa ham shu rejim (SEC-001: xavfsiz standart).
+ *  demo             — demo foydalanuvchini tanlab kirish (Telegram imzosi tekshirilmaydi), demo ma'lumotlar.
+ *                     Faqat ANIQ yoqiladi: `npm run demo` (= --demo) yoki KARVANDOR_MODE=demo.
  *                     Faqat sinov uchun! Haqiqiy ma'lumot kiritmang.
- *  production       — Telegram imzosi majburiy, demo vositalari o'chiq, JWT_SECRET va bot tokenlari shart.
  */
 const fs = require('fs');
 const os = require('os');
@@ -24,12 +26,17 @@ const crypto = require('crypto');
 const REPO = path.join(__dirname, '../..');
 require('dotenv').config({ path: path.join(REPO, '.env') });
 
-const MODE = (process.env.KARVANDOR_MODE || 'demo').toLowerCase();
-if (!['demo', 'production'].includes(MODE)) {
-  console.error(`❌ KARVANDOR_MODE faqat demo yoki production bo'lishi mumkin (hozir: ${MODE})`);
+const { resolveMode } = require('../src/lib/env');
+const modeResult = resolveMode(process.env, process.argv.slice(2));
+if (modeResult.error) {
+  console.error(`❌ ${modeResult.error}`);
   process.exit(1);
 }
+const MODE = modeResult.mode;
 const DEMO = MODE === 'demo';
+if (modeResult.defaulted) {
+  console.warn("ℹ️  KARVANDOR_MODE berilmagan: production rejimi (xavfsiz standart). Demo uchun: npm run demo yoki KARVANDOR_MODE=demo");
+}
 const DATA_DIR = path.resolve(process.env.KARVANDOR_DATA_DIR || path.join(REPO, 'data'));
 const PLACEHOLDER = /your_|xxxx|example|changeme|dev-secret/i;
 
@@ -49,6 +56,7 @@ if (DEMO) {
 if (!process.env.JWT_SECRET || PLACEHOLDER.test(process.env.JWT_SECRET)) {
   if (!DEMO) {
     console.error('❌ production rejimida JWT_SECRET (kamida 32 belgi) kerak');
+    if (modeResult.defaulted) console.error("   Lokal sinov (demo) uchun: npm run demo  yoki  KARVANDOR_MODE=demo npm start");
     process.exit(1);
   }
   fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -64,6 +72,7 @@ if (!DEMO) {
   if (!Object.keys(APPS_CFG).some((k) => tokenOf(k))) problems.push("kamida bitta bot tokeni (masalan DRIVER_BOT_TOKEN) — qarang: docs/botlar.md");
   if (problems.length) {
     console.error(`❌ production rejimi uchun sozlang: ${problems.join(', ')}`);
+    if (modeResult.defaulted) console.error("   Lokal sinov (demo) uchun: npm run demo  yoki  KARVANDOR_MODE=demo npm start");
     process.exit(1);
   }
 }

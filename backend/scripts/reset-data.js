@@ -1,6 +1,6 @@
 /**
  * O'rnatilgan (PGlite) bazani o'chirib, demo holatiga qaytaradi:  npm run reset
- * Keyingi `npm start` bazani noldan yaratadi va demo ma'lumotlarni qayta yuklaydi.
+ * Keyingi `npm run demo` bazani noldan yaratadi va demo ma'lumotlarni qayta yuklaydi.
  * DATABASE_URL (tashqi Postgres) bilan ishlamaydi — u uchun: npm run db:reset-local -w backend
  */
 const fs = require('fs');
@@ -17,7 +17,7 @@ if (process.env.DATABASE_URL) {
 }
 const run = () => {
   fs.rmSync(dir, { recursive: true, force: true });
-  console.log(`✅ Baza tozalandi (${dir}). Endi: npm start`);
+  console.log(`✅ Baza tozalandi (${dir}). Endi: npm run demo`);
 };
 if (process.argv.includes('--yes')) run();
 else {
