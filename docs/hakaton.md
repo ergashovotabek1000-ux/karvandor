@@ -100,7 +100,7 @@ production server demo ma'lumotli bazada ishga tushmaydi (SEC-R22-01), chunki de
 
 ## Nima sinalgan, nima yo'q (7-dekabr holati)
 
-- Sinalgan: avtomatik testlar 92/92 (12-dekabr, TASK-022: toza klonda `npm install && npm test -w backend`,
+- Sinalgan: avtomatik testlar 100/100 (12-dekabr, TASK-023: toza klonda `npm install && npm test -w backend`,
   o'rnatilgan PGlite bazasi; Postgres 16 da oxirgi marta 69 ta test bilan sinalgan), `check:server` lokal serverda,
   brauzerda Telegram'ning soxta muhiti bilan (DEMO kirish, rol tanlash).
 - Sinalmagan: haqiqiy Telegram ichida (8-dekabr rejada), haqiqiy Yandex xarita kaliti, iPhone/Safari,
