@@ -1,6 +1,6 @@
-# PROJECT CHARTER — Karvando
+# PROJECT CHARTER — Karvandor
 
-> **Holat:** boshlang'ich versiya (v0.1) · **Sana:** 2026-12-07
+> **Holat:** v0.2 · **Sana:** 2026-12-07, yangilandi 2026-12-12 (D-008…D-011)
 > Quyidagi har bir band belgilangan: **[TASDIQLANGAN]** — asoschi tasdiqlagan,
 > **[TAXMIN]** — hujjat muallifining taxmini, **[TAVSIYA]** — tavsiya, tasdiq kutilmoqda.
 
@@ -38,12 +38,16 @@ qaytish yuklarini avtomatik topib bo'sh yurishni kamaytiradigan platforma.
 
 ## 5. Scope (qamrov)
 
-### Scope ichida [TAVSIYA — tasdiq kutilmoqda]
+### Birinchi mijoz [TASDIQLANGAN — D-009]
+
+Logistika (dispetcher) kompaniyasi. MVP uni birinchi kunidan yolg'iz o'zi foyda ko'radigan qilib quriladi.
+
+### Scope ichida [TAVSIYA — D-009 ga moslashtirilgan, tasdiq kutilmoqda]
 - Kompaniya (tenant) ro'yxatdan o'tishi va foydalanuvchi rollari
 - Buyurtma / yuk hayot tsikli
 - Transport va haydovchi reyestri + tasdiqlash oqimi
 - Dispetcher ish joyi (safar tayinlash, kuzatish)
-- Smart Return Matching
+- Smart Return Matching — **ochiq savol**: MVPga kiradimi (D-005 ↔ Master document)
 - Asosiy analitika (safar, yuklanish, bo'sh yurish)
 
 ### Scope tashqarisida [TAVSIYA — tasdiq kutilmoqda]
@@ -51,6 +55,10 @@ qaytish yuklarini avtomatik topib bo'sh yurishni kamaytiradigan platforma.
 - Kompaniyalar o'rtasida ochiq savdo yoki auksion
 - To'lov protsessingi (MVP dan keyin)
 - Mobil native ilovalar (Telegram Mini App yetarli deb hisoblanadi)
+
+### Muzlatilgan [TASDIQLANGAN — D-010]
+Kodi `etidry` da bor, o'chirilmaydi, lekin yangi kompaniyada yopiq: zavod/mijoz kuzatish paneli,
+Smart Distribution va cross-docking, do'kon katalogi, hududiy reklama, haydovchi marketplace'i.
 
 ## 6. Rollar
 
@@ -62,9 +70,10 @@ qaytish yuklarini avtomatik topib bo'sh yurishni kamaytiradigan platforma.
 
 Ular `WEEKLY_REPORT.md` ning "Asoschidan kutilayotgan qarorlar" bo'limida ham bor:
 
-1. Mahsulot nomi **Karvando** (vazifa matni) yoki **Karvandor** (repozitoriya) — qaysi biri?
+1. ~~Mahsulot nomi~~ — hal qilindi: **Karvandor** (D-011).
 2. Mavjud `freight_listings` jadvali va `cargo-bot` ("yuk beruvchi" uchun) ommaviy birja
    modeliga o'xshaydi — bu "marketplace emas" qoidasiga ziddek. Bu komponentlar
    kompaniya ichidagi ehtiyoj sifatida qoladimi, o'zgartiriladimi yoki olib tashlanadimi?
 3. Obuna/pricing modeli (`companies.plan` da `free|pro|enterprise` bor, mazmuni yo'q).
-4. MVP uchun maqsadli bozor va birinchi mijozlar soni.
+4. MVP uchun maqsadli bozor va birinchi mijozlar soni. (Bozor: Navoiy, keyin O'zbekiston — Master document; birinchi mijoz turi D-009 da hal qilindi, soni hali aniqlanmagan.)
+5. Smart Return Matching MVPga kiradimi?

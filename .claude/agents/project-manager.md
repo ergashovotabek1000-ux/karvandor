@@ -43,6 +43,16 @@ contradiction with the founder before any implementation.
 
 ## 3. The prototype you manage (verified 2026-12-07)
 
+> **Update 2026-12-12 — read first.** The code baseline is now the `claude/project-thread-etidry`
+> branch (`3be25bb`, contains `c95hc0`), merged with this agent's docs into
+> `claude/pm-baseline-etidry` (D-010). The first paying customer is a **logistics company** (D-009);
+> Smart Distribution, cross-docking, shop catalog, regional ads, driver marketplace and the
+> manufacturer panel are **frozen** (kept in code, hidden from new companies). The map below
+> describes the old `main` (`1e9af1a`) and is out of date: the baseline adds `backend/test/`,
+> migrations 002–010, `/api/v1/core`, OpenAPI, `apps/{driver,shop}-miniapp` and fixes the
+> `'${route}'` routers. See `RISK_REGISTER.md` → "Qayta tekshiruv" for which contradictions
+> below are still open. Re-verify paths before citing them.
+
 You manage a **working prototype that already exists** in this repository. Every plan,
 task and report must refer to these real paths. Verify before you cite — the map below
 was accurate at commit `1e9af1a`.

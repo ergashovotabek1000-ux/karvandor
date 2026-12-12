@@ -1,15 +1,18 @@
-# TASK BOARD — Karvando
+# TASK BOARD — Karvandor
 
-> **Sana:** 2026-12-07
-> Bu yerdagi hech bir task hali bajarilmagan deb belgilanmagan — isbot (fayl, diff, test
-> natijasi) bo'lmasa task "Completed" ga o'tmaydi.
+> **Yangilandi:** 2026-12-12 (birinchi versiya: 2026-12-07)
+> Isbot (fayl, diff, test natijasi) bo'lmasa task "Completed" ga o'tmaydi.
+> Kod bazasi asosi: `claude/project-thread-etidry` (D-010). Barcha fayl havolalari shu asosga tegishli.
 
 ## Completed
 
 | ID | Task | Isbot |
 |---|---|---|
-| TASK-001 | Project Manager agenti va boshqaruv hujjatlari yaratilishi | `.claude/agents/project-manager.md`, `docs/management/*.md` (shu commit) |
-| TASK-002 | `freight_listings` / `cargo-bot` taqdiri bo'yicha qaror | D-007 (`DECISION_LOG.md`): hozircha o'zgarishsiz qoldiriladi |
+| TASK-001 | Project Manager agenti va boshqaruv hujjatlari yaratilishi | `.claude/agents/project-manager.md`, `docs/management/*.md` (`d40a137`) |
+| TASK-002 | `freight_listings` / `cargo-bot` taqdiri bo'yicha qaror | D-007 |
+| TASK-003 | Mahsulot nomini yakunlash | D-011: Karvandor |
+| TASK-010 | Asosiy repo, birinchi mijoz va kod bazasi asosini tanlash | D-008, D-009, D-010 |
+| TASK-011 | Implementatsiya branchlarini solishtirish va testlarini ishga tushirish | 2026-12-12: `etidry` toza o'rnatishda 31/35 (4 fayl `pg` yo'qligi sababli yiqiladi), `pg` qo'shilganda 69/69; `focused-lovelace` 58/58; `c95hc0` `etidry` ning ajdodi (`git merge-base --is-ancestor`) |
 
 ## In progress
 
@@ -19,32 +22,53 @@ Yo'q.
 
 | ID | Task | Nima kutilmoqda |
 |---|---|---|
-| TASK-003 | Mahsulot nomini yakunlash (Karvando / Karvandor) | Asoschi qarori |
 | TASK-004 | Maxsus agentlar ro'yxatini tasdiqlash | Asoschi qarori (`AGENT_REGISTRY.md` taklifi) |
+| TASK-008 | Smart Return Matching mezonlarini spetsifikatsiyalash | Avval asoschi qarori: SRM MVPga kiradimi (`DECISION_LOG.md` ochiq masalalari) |
+| TASK-016 | Boshqa branchlar taqdiri (`focused-lovelace`, `gracious-cori`, `exciting-gates`, `zen-thompson`) | Asoschi qarori; tavsiya: `focused-lovelace` dan dizayn v2 va demo videoni saqlash, qolganini birlashtirmaslik |
 
 ## Pending (tasdiqdan keyin boshlanadi)
 
 | ID | Task | Owner agent | Faza |
 |---|---|---|---|
-| TASK-005 | Arxitektura auditi: mavjud kod 6 biznes qoidasiga mosligi | backend/architecture agenti | 0 |
-| TASK-006 | Tenant izolyatsiyasini loyihalash (RLS + server tekshiruvi) | security agenti | 1 |
-| TASK-007 | Haydovchi/transport tasdiqlash oqimini to'liq loyihalash | backend agenti | 1 |
-| TASK-008 | Smart Return Matching mezonlarini spetsifikatsiyalash | product/backend agenti | 2 |
-| TASK-009 | Sirlar boshqaruvi: client HTML dagi kalitlarni tekshirish va rotatsiya | security agenti | 1 |
+| TASK-005 | Arxitektura auditi: `etidry` asosining 6 biznes qoidasiga va D-009 MVP yadrosiga mosligi | backend/architecture agenti | 0 |
+| TASK-006 | Tenant izolyatsiyasini DB darajasida yakunlash (RLS hali faqat `service_role`) | security agenti | 1 |
+| TASK-007 | Haydovchi/transport tasdiqlash oqimini to'liq loyihalash (`vehicles.is_approved` bor, kim/qachon tasdiqlagani audit orqali tekshirilsin) | backend agenti | 1 |
+| TASK-009 | Sirlar boshqaruvi: `apps/cargo-miniapp/index.html:691-692` dagi Supabase URL va kalit | security agenti | 1 |
+| TASK-012 | `pg` paketini `backend/package.json` ga qo'shish, toza o'rnatishda testlar o'tishi | backend agenti | 0 |
+| TASK-013 | Muzlatilgan modullarni yangi kompaniyada ko'rinmaydigan qilish (D-010) | backend + frontend agenti | 1 |
+| TASK-014 | `claude/pm-baseline-etidry` ni `main` ga birlashtirish | Project Manager (asoschi ruxsati bilan) | 0 |
+| TASK-015 | `karvandorMVP` dagi Master document va kontentni bu repoga havola qilish yoki ko'chirish | Project Manager | 0 |
 
-### TASK-005 (namuna — to'liq format)
+### TASK-012 (to'liq format)
 
 ```
-TASK-005: Arxitektura auditi
-Owner agent: (tasdiqlanmagan)
-Objective: Mavjud kodning 6 ta biznes qoidasiga mosligini aniqlash.
-Scope: backend/, bots/, apps/, supabase/migrations/. Kod yozilmaydi.
-Expected output: docs/management/ARCHITECTURE_AUDIT.md — har bir qoida uchun
-  mos / zid / aniqlanmagan + fayl va qator havolalari.
+TASK-012: Test bog'liqligini tuzatish
+Owner agent: backend-engineer (tasdiqlanmagan)
+Objective: Toza `npm install` dan keyin `npm test` hamma testlarni o'tkazsin.
+Scope: backend/package.json (devDependencies). Boshqa kod o'zgarmaydi.
+Expected output: bitta commit, `pg` devDependency sifatida qo'shilgan.
 Acceptance criteria:
-  - 6 qoidaning har biri uchun aniq xulosa va kamida bitta fayl havolasi bor
-  - Har bir ziddiyat uchun tuzatish varianti va taxminiy hajmi ko'rsatilgan
-  - Hech qanday ilova kodi o'zgartirilmagan
+  - Yangi klonda `npm install && npm test -w backend` → 0 fail
+  - Test soni 2026-12-12 dagi natijadan (69) kam emas
+  - Boshqa fayl o'zgarmagan
 Dependencies: none
-Business-rule check: 1-6
+Business-rule check: 6 (ishonchli, tekshiriladigan mahsulot)
+```
+
+### TASK-013 (to'liq format)
+
+```
+TASK-013: MVPdan tashqari modullarni muzlatish
+Owner agent: backend-engineer + frontend-engineer (tasdiqlanmagan)
+Objective: Yangi logistika kompaniyasi faqat D-009 MVP yadrosini ko'rsin.
+Scope: Smart Distribution, cross-docking, do'kon katalogi (shop-miniapp), hududiy reklama,
+  haydovchi marketplace'i, zavod kuzatish paneli. Kod O'CHIRILMAYDI.
+Expected output: yondashuv taklifi (feature flag / kompaniya sozlamasi / marshrutni
+  ulamaslik) → asoschi tasdig'i → implementatsiya.
+Acceptance criteria:
+  - Yangi kompaniyada muzlatilgan modullarning menyu, ekran va API marshrutlari yopiq
+  - Mavjud testlar o'tadi; yopilganini tekshiradigan test bor
+  - Modulni qayta yoqish bitta sozlama bilan bo'ladi
+Dependencies: TASK-005, TASK-012
+Business-rule check: 1, 2, 6
 ```

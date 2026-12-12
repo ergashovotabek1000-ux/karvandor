@@ -1,8 +1,11 @@
-# RISK REGISTER — Karvando
+# RISK REGISTER — Karvandor
 
 > **Sana:** 2026-12-07 · Har bir risk repozitoriyadagi haqiqiy faylga asoslangan
 > yoki aniq "tekshirish kerak" deb belgilangan.
 > Daraja: Yuqori / O'rta / Past.
+>
+> **2026-12-12:** R-001…R-010 `main` (`1e9af1a`) asosida yozilgan. Kod bazasi asosi endi
+> `etidry` (D-010), shuning uchun ular shu asosda qayta tekshirildi — pastdagi "Qayta tekshiruv" bo'limiga qarang.
 
 | ID | Risk | Dalil | Ta'sir | Daraja | Yumshatish |
 |---|---|---|---|---|---|
@@ -16,3 +19,26 @@
 | R-008 | **Smart Match mezoni o'lchanmagan** — timer safar vaqtining 90% ida ishga tushadi, ammo moslashtirish sifati mezoni yo'q | `backend/src/services/smartMatch.js:15-16` | Asosiy farqlovchi imkoniyat natija bermasligi mumkin | O'rta | Muvaffaqiyat mezonlarini spetsifikatsiyalash (TASK-008) |
 | R-009 | **Xarajat prognozi juda past** (~$5/oy, free tier) | `SETUP.md` xarajatlar jadvali | Bir nechta mijoz qo'shilganda free tier limitidan oshish va kutilmagan uzilish | Past | Free tier limitlarini va o'sish bosqichini hujjatlashtirish |
 | R-010 | **Telegram Mini App ga qattiq bog'liqlik** | `bots/*`, `apps/*` | Telegram siyosati o'zgarsa yoki korporativ mijoz veb panel so'rasa — qayta ishlash | Past | Backend API ni UI dan mustaqil saqlash |
+
+## Yangi risklar (2026-12-12)
+
+| ID | Risk | Dalil | Ta'sir | Daraja | Yumshatish |
+|---|---|---|---|---|---|
+| R-011 | **Parallel, birlashtirilmagan implementatsiyalar** — bir xil vazifani 3 ta branch turli yo'l bilan qilgan | `etidry` (+16 000 qator), `focused-lovelace` (+7 500), `c95hc0` (`etidry` ichida) | Takroriy ish, konfliktlar, qaysi kod "haqiqiy" ekani noaniq | Yuqori | D-010 bilan bitta asos tanlandi; TASK-016 bilan qolgan branchlar yopiladi; har bir task bitta owner agentga |
+| R-012 | **Toza o'rnatishda testlar yiqiladi** — `pg` paketi e'lon qilinmagan | `backend/package.json`; 2026-12-12: 31/35 (`Cannot find module 'pg'`), `pg` bilan 69/69 | CI va yangi dasturchi uchun "testlar o'tmaydi" holati, isbot ishonchsiz | O'rta | TASK-012 |
+| R-013 | **Yangi foydalanuvchi uchun murakkablik va tarmoq bog'liqligi** — to'liq qiymat 4-5 tomon (zavod, logistika, haydovchi, cross-dock, do'kon) bir vaqtda ulanishini talab qiladi | `design/v2` va `apps/` da 8 ta rol interfeysi; asoschi xavotiri (2026-12-12) | Birinchi mijoz qiymatni ko'rmay ketishi | Yuqori | D-009: MVP faqat logistika kompaniyasi uchun; D-010: qolgan modullar muzlatiladi (TASK-013) |
+| R-014 | **Asos kod tez yozilgan va chuqur review qilinmagan** | `etidry`: 24 commit, 2026-12-06…07 | Yashirin sifat va xavfsizlik muammolari | O'rta | TASK-005 (arxitektura auditi) Faza 1 dan oldin |
+
+## Qayta tekshiruv — `etidry` asosida (2026-12-12)
+
+| ID | Holat | Dalil |
+|---|---|---|
+| R-001 | **Ochiq** — URL va publishable kalit hali client HTML da | `apps/cargo-miniapp/index.html:691-692` |
+| R-002 | **Qisman yumshatilgan** — server va Postgres funksiyalari darajasida kompaniya tekshiruvi bor (`requireCompany`, `p_ctx`, `test/dbsecurity.test.js`), lekin DB RLS policy'lari hali faqat `service_role` | `backend/src/api/companyCrud.js:22`; `supabase/migrations/001_initial_schema.sql:290-299` |
+| R-003 | **Qisman yopilgan** — `vehicles.is_approved` qo'shilgan; tasdiqlovchi va vaqt alohida maydonda emas (audit log orqali tekshirilishi kerak, TASK-007) | `supabase/migrations/003_smart_distribution_schema.sql:18` |
+| R-004 | **Ochiq, qabul qilingan (D-007)** — `freight_listings`, `listings` marshruti va `cargo-bot` saqlangan | `backend/src/api/routes/listings.js`, `bots/cargo-bot/` |
+| R-005 | **Yopilgan** — testlar bor (R-012 ga qarang) | `backend/test/` |
+| R-006 | **Ochiq** — `logcompany` roli hali job rollari bilan bir qatorda | `supabase/migrations/001_initial_schema.sql:35` |
+| R-007…R-010 | Qayta tekshirilmagan | — |
+| `main` dagi 7 ta buzilgan marshrut (`TABLE = '${route}'`) | **Tuzatilgan** | `backend/src/api/companyCrud.js:3` |
+

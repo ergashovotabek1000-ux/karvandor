@@ -1,4 +1,64 @@
-# WEEKLY REPORT — Karvando
+# WEEKLY REPORT — Karvandor
+
+**Hafta:** 2026-12-08 — 2026-12-12 · **Tayyorladi:** project-manager (asosiy sessiya orqali)
+
+## 1. Loyihaning hozirgi holati
+
+**Faza 0 yakunlanmoqda.** Yo'nalish bo'yicha uchta asosiy qaror qabul qilindi (D-008…D-010):
+asosiy kod repozitoriyasi — `karvandor`; birinchi pul to'laydigan mijoz — logistika kompaniyasi;
+kod asosi — `etidry` branchi, MVPdan tashqari modullar muzlatiladi. Asos va boshqaruv
+hujjatlari `claude/pm-baseline-etidry` branchida birlashtirildi; `main` ga hali birlashtirilmagan.
+
+Jonli Supabase, deploy qilingan botlar va real foydalanuvchilar holati **noma'lum** — bu
+sessiyadan tekshirib bo'lmaydi.
+
+## 2. Bajarilgan tasklar
+
+| Task | Isbot |
+|---|---|
+| TASK-003 — nom | D-011: Karvandor |
+| TASK-010 — repo, birinchi mijoz, kod asosi | D-008, D-009, D-010 (`DECISION_LOG.md`) |
+| TASK-011 — branchlarni solishtirish va testlar | `etidry`: `pg` bilan 69/69, toza o'rnatishda 31/35; `focused-lovelace`: 58/58; `c95hc0` ⊂ `etidry` |
+| PM hujjatlarini asosga birlashtirish | `claude/pm-baseline-etidry` (merge `9fcca27` + shu hujjat yangilanishlari) |
+| Risklarni yangi asosda qayta tekshirish | `RISK_REGISTER.md` → "Qayta tekshiruv"; `main` dagi 7 ta buzilgan marshrut `etidry` da tuzatilgan |
+
+## 3. Faol tasklar
+
+Yo'q — keyingi tasklar asoschi qarorlari va agent jamoasiga bog'liq.
+
+## 4. To'siqlar (blockers)
+
+1. **Agent jamoasi tasdiqlanmagan** (TASK-004) — implementatsiya tasklarining owner'i yo'q.
+2. **Smart Return Matching MVPdagi o'rni noaniq** (TASK-008).
+
+## 5. Aniqlangan risklar
+
+- **R-011** (Yuqori) — parallel implementatsiyalar; D-010 bilan yumshatildi, TASK-016 kutilmoqda.
+- **R-013** (Yuqori) — yangi foydalanuvchi uchun murakkablik; D-009/D-010 bilan yumshatildi.
+- **R-001** (Yuqori, ochiq) — Supabase kaliti client HTML da.
+- **R-002** (Yuqori, qisman) — DB RLS hali faqat `service_role`.
+- **R-012** (O'rta) — toza o'rnatishda testlar yiqiladi (`pg`).
+- **R-014** (O'rta) — asos kod chuqur review qilinmagan.
+
+## 6. Asoschidan kutilayotgan qarorlar
+
+1. Smart Return Matching MVPga (Faza 1) kiradimi?
+2. Qaysi maxsus agentlar yaratilsin? (Tavsiya: `backend-engineer`, `security-engineer`, `qa-engineer`.)
+3. `claude/pm-baseline-etidry` ni `main` ga birlashtirishga ruxsat (TASK-014).
+4. `focused-lovelace` va boshqa branchlar taqdiri (TASK-016).
+
+## 7. Keyingi tavsiya etilgan qadamlar
+
+1. TASK-012 — `pg` bog'liqligini tuzatish (kichik, testlar ishonchli bo'ladi).
+2. TASK-005 — `etidry` asosini arxitektura va MVP yadrosiga moslik bo'yicha audit qilish.
+3. TASK-014 — asoschi ruxsati bilan `main` ga birlashtirish.
+4. TASK-013 — muzlatish yondashuvini taklif qilish va asoschiga tasdiqqa berish.
+
+---
+
+# Arxiv
+
+## WEEKLY REPORT — Karvando (arxiv)
 
 **Hafta:** 2026-12-01 — 2026-12-07 · **Tayyorladi:** project-manager agenti
 
