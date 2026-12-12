@@ -21,6 +21,7 @@ sessiyadan tekshirib bo'lmaydi.
 | TASK-011 — branchlarni solishtirish va testlar | `etidry`: `pg` bilan 69/69, toza o'rnatishda 31/35; `focused-lovelace`: 58/58; `c95hc0` ⊂ `etidry` |
 | PM hujjatlarini asosga birlashtirish | `claude/pm-baseline-etidry` (merge `9fcca27` + shu hujjat yangilanishlari) |
 | TASK-012 — `pg` bog'liqligi | `5edf0c6`; QA: toza klonda 69/69, production o'rnatishda `pg` bor |
+| TASK-005 — arxitektura va xavfsizlik auditi | `docs/audit/TASK-005-architecture.md`, `docs/security/TASK-005-security.md`: 16 ziddiyat, 20 xavfsizlik topilmasi (3 Yuqori) |
 | TASK-004 — 3 ta agent yaratildi | D-015, `.claude/agents/` |
 | Risklarni yangi asosda qayta tekshirish | `RISK_REGISTER.md` → "Qayta tekshiruv"; `main` dagi 7 ta buzilgan marshrut `etidry` da tuzatilgan |
 
@@ -37,7 +38,10 @@ Yo'q — keyingi tasklar asoschi qarorlari va agent jamoasiga bog'liq.
 
 - **R-011** (Yuqori) — parallel implementatsiyalar; D-010 bilan yumshatildi, TASK-016 kutilmoqda.
 - **R-013** (Yuqori) — yangi foydalanuvchi uchun murakkablik; D-009/D-010 bilan yumshatildi.
-- **R-001** (Yuqori, ochiq) — Supabase kaliti client HTML da.
+- **R-017** (Yuqori, yangi) — standart rejim `demo`: imzo tekshirilmaydi, istalgan kishi istalgan rol bilan kiradi.
+- **R-018** (Yuqori, yangi) — ikki parallel API va ikki ishga tushirish yo'li.
+- **R-019** (O'rta, yangi) — MVP UI backendga ulanmagan.
+- **R-001** (O'rta ga tushirildi, ochiq) — Supabase publishable kaliti client HTML da.
 - **R-002** (Yuqori, qisman) — DB RLS hali faqat `service_role`.
 - ~~R-012~~ — yopildi (TASK-012).
 - **R-014** (O'rta) — asos kod chuqur review qilinmagan.
@@ -54,7 +58,7 @@ Yo'q — keyingi tasklar asoschi qarorlari va agent jamoasiga bog'liq.
 ## 7. Keyingi tavsiya etilgan qadamlar
 
 1. ~~TASK-012~~ — bajarildi.
-2. TASK-005 — `etidry` asosini arxitektura va MVP yadrosiga moslik bo'yicha audit qilish.
+2. ~~TASK-005~~ — bajarildi. **Yangi 1-ustuvorlik: TASK-018** (shoshilinch xavfsizlik to'plami) — real ma'lumot kiritilishidan oldin shart.
 3. TASK-014 — asoschi ruxsati bilan `main` ga birlashtirish.
 4. TASK-013 — muzlatish yondashuvini taklif qilish va asoschiga tasdiqqa berish.
 

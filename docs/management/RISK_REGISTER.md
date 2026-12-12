@@ -44,3 +44,23 @@
 | R-007…R-010 | Qayta tekshirilmagan | — |
 | `main` dagi 7 ta buzilgan marshrut (`TABLE = '${route}'`) | **Tuzatilgan** | `backend/src/api/companyCrud.js:3` |
 
+## TASK-005 auditidan keyingi holat (2026-12-12)
+
+Manba: `docs/security/TASK-005-security.md`, `docs/audit/TASK-005-architecture.md`.
+
+| ID | Yangi holat | Daraja | Izoh |
+|---|---|---|---|
+| R-001 | Ochiq | Yuqori → **O'rta** | Kalit publishable; migratsiyalar anon kirishni to'liq yopadi. Jonli Supabase policy'lari repo'dan farq qilsa kritik — asoschi Dashboard'da ko'rib tekshirishi kerak (SEC-011) |
+| R-002 | Qisman yumshatilgan | Yuqori | Anon yopiq, izolyatsiya faqat ilova qatlamida; yangi `p_ctx` qatlami to'g'ri, legacy qatlamda buzilish tasdiqlangan (SEC-002, SEC-005, SEC-006). Ular yopilsa → O'rta |
+| R-003 | Qisman yopilgan | O'rta | Transport tasdig'i va auditi bor; legacy haydovchi approve/reject auditsiz, reject o'chiradi (SEC-009); tayinlashda tasdiq tekshirilmaydi (TASK-021) |
+| R-006 | Ochiq | O'rta | `logcompany` qatlamlarda turlicha huquqqa ega (SEC-020) |
+| R-015 | Tasdiqlandi va kengaydi | Yuqori | Faqat o'qish emas, boshqa kompaniya e'lonini `matched` qiladi va haydovchisi holatini o'zgartiradi (SEC-002, SEC-003). Darhol chora: TASK-018 |
+
+## Yangi risklar (TASK-005)
+
+| ID | Risk | Dalil | Ta'sir | Daraja | Yumshatish |
+|---|---|---|---|---|---|
+| R-017 | **Standart ishga tushirish rejimi `demo`** — `KARVANDOR_MODE` berilmasa Telegram imzosi tekshirilmaydi, istalgan kishi istalgan rol (superadmin ham) bilan kiradi; `SETUP.md` bo'yicha deploy shu holatga olib keladi | `backend/scripts/start.js:27,36-39`, `.env.example:10`, `docker-compose.yml:31` (SEC-001) | Production'da to'liq ochiq tizim | Yuqori | TASK-018 |
+| R-018 | **Ikki parallel API va ikki ishga tushirish yo'li** — legacy `/api/*` (Supabase, auditsiz status o'zgarishi) va `/api/v1/core`; Docker `start.js` ni, SRM cron esa faqat `src/index.js` ni ishlatadi | `backend/scripts/start.js:70-72`, `Dockerfile:16`, `backend/src/api/routes/orders.js:77-96` | Qaysi kod ishlashi noaniq, xavfsizlik bo'shliqlari | Yuqori | TASK-019, TASK-020 |
+| R-019 | **MVP UI backendga ulanmagan** — dispetcher va rahbar sahifalari qotirilgan demo ma'lumotda; haydovchi Mini App core buyurtmalarni ko'rmaydi | `apps/admin-miniapp/index.html:972-1001`, `009_driver_marketplace_functions.sql:578-592` | Faza 1 hajmi kutilganidan katta (M1.5 = L) | O'rta | Faza 1 rejasida hisobga olish |
+

@@ -14,6 +14,7 @@
 | TASK-010 | Asosiy repo, birinchi mijoz va kod bazasi asosini tanlash | D-008, D-009, D-010 |
 | TASK-004 | Maxsus agentlar ro'yxatini tasdiqlash va yaratish | D-015; `.claude/agents/{backend,security,qa}-engineer.md` |
 | TASK-012 | `pg` bog'liqligini e'lon qilish (toza o'rnatishda testlar o'tadi) | `5edf0c6`: `backend/package.json` `dependencies` ga `pg ^8.23.1` (devDependency emas: server `backend/src/db/localDb.js:34` da ishlatadi, Docker `--omit=dev` bilan o'rnatadi). QA (qa-engineer, 2026-12-12): toza klonda oldin 35/31/4 fail → keyin 69/69/0; production o'rnatishda `pg` bor; 3/3 mezon PASS, ACCEPT |
+| TASK-005 | Arxitektura va xavfsizlik auditi (`etidry`, `d85f472`) | `docs/audit/TASK-005-architecture.md` (backend-engineer), `docs/security/TASK-005-security.md` (security-engineer, SEC-001…020). Biznes qoidalari: 0 mos, 1 zid, 4 qisman, 1 aniqlanmagan. Testlar 69/69. Kod o'zgarmagan. PM tekshiruvi: SEC-001 (`backend/scripts/start.js:27`), SEC-002 (`backend/src/api/routes/smartMatch.js:5`), `core_order_assign` da `is_approved` tekshiruvi yo'qligi (`010_core_functions.sql:384`), UI'da `/api/v1/core` ishlatilmasligi tasdiqlandi |
 | TASK-011 | Implementatsiya branchlarini solishtirish va testlarini ishga tushirish | 2026-12-12: `etidry` toza o'rnatishda 31/35 (4 fayl `pg` yo'qligi sababli yiqiladi), `pg` qo'shilganda 69/69; `focused-lovelace` 58/58; `c95hc0` `etidry` ning ajdodi (`git merge-base --is-ancestor`) |
 
 ## In progress
@@ -30,7 +31,6 @@ Yo'q.
 
 | ID | Task | Owner agent | Faza |
 |---|---|---|---|
-| TASK-005 | Arxitektura auditi: `etidry` asosining 6 biznes qoidasiga va D-009 MVP yadrosiga mosligi | backend-engineer (+ security-engineer xavfsizlik qismi) | 0 |
 | TASK-008 | Smart Return Matching spetsifikatsiyasi (D-012…D-014) — to'liq format pastda | project-manager (product-analyst yo'q) + backend-engineer | 1 |
 | TASK-006 | Tenant izolyatsiyasini DB darajasida yakunlash (RLS hali faqat `service_role`) | security-engineer | 1 |
 | TASK-007 | Haydovchi/transport tasdiqlash oqimini to'liq loyihalash (`vehicles.is_approved` bor, kim/qachon tasdiqlagani audit orqali tekshirilsin) | backend-engineer | 1 |
@@ -38,6 +38,10 @@ Yo'q.
 | TASK-013 | Muzlatilgan modullarni yangi kompaniyada ko'rinmaydigan qilish (D-010) | backend-engineer (frontend agenti yo'q) | 1 |
 | TASK-014 | `claude/pm-baseline-etidry` ni `main` ga birlashtirish | Project Manager (asoschi ruxsati bilan) | 0 |
 | TASK-017 | SRM ni `freight_listings` dan ajratish va kompaniya doirasida cheklash (R-015) | backend-engineer + security-engineer | 1 |
+| TASK-018 | **Shoshilinch xavfsizlik to'plami (S):** SEC-001 rejim berilmasa xavfsiz (production) yoki xato bilan to'xtash; SEC-002/SEC-003 legacy `/api/smart-match` va `checkSmartTimers` cron'ini uzish (SRM qayta yozilguncha); SEC-004 legacy login yangi foydalanuvchini avtomatik yaratmasin; SEC-007 webhook secret majburiy | backend-engineer → security-engineer review → qa-engineer | 1 |
+| TASK-019 | Legacy `/api/*` Supabase routerlarini uzish yoki bayroq ortiga qo'yish (SEC-005, SEC-006; audit ziddiyat №3) | backend-engineer → security → qa | 1 |
+| TASK-020 | Yagona ishga tushirish yo'li: `start.js` va `src/index.js` ni birlashtirish (audit ziddiyat №4) | backend-engineer → qa | 1 |
+| TASK-021 | Buyurtmaga biriktirishda transport `is_approved` va haydovchi tasdiqini tekshirish (biznes qoidasi 3) | backend-engineer → qa | 1 |
 | TASK-015 | `karvandorMVP` dagi Master document va kontentni bu repoga havola qilish yoki ko'chirish | Project Manager | 0 |
 
 ### TASK-012 (to'liq format)
@@ -70,7 +74,7 @@ Acceptance criteria:
   - Yangi kompaniyada muzlatilgan modullarning menyu, ekran va API marshrutlari yopiq
   - Mavjud testlar o'tadi; yopilganini tekshiradigan test bor
   - Modulni qayta yoqish bitta sozlama bilan bo'ladi
-Dependencies: TASK-005
+Dependencies: TASK-005 ✅ (variantlar: `docs/audit/TASK-005-architecture.md` D bo'limi — tavsiya gibrid)
 Business-rule check: 1, 2, 6
 ```
 
