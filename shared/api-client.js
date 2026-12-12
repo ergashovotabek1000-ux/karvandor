@@ -70,14 +70,8 @@ class KarvandorAPI {
   async updateOrderStatus(id, data) { return this._patch(`/api/orders/${id}/status`, data); }
   async addContactLog(id, text)   { return this._post(`/api/orders/${id}/contact-log`, { text }); }
 
-  // ── Smart Match ─────────────────────────────
-  async startTrip(data)                  { return this._post('/api/smart-match/start-trip', data); }
-  async assignReturnLoad(driverId, listingId) {
-    return this._post('/api/smart-match/assign', { driverId, listingId });
-  }
-  async dismissSmartAlert(driverId) {
-    return this._post('/api/smart-match/dismiss', { driverId });
-  }
+  // Smart Match (/api/smart-match/*) chaqiruvlari olib tashlandi: endpoint uzilgan (TASK-018, SEC-002/003),
+  // Smart Return Matching D-012..D-014 bo'yicha qayta yoziladi (TASK-022).
 
   // ── Yuk e'lonlari ───────────────────────────
   async getListings(params = {}) { return this._get('/api/listings', params); }
