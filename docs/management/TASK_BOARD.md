@@ -12,6 +12,7 @@
 | TASK-002 | `freight_listings` / `cargo-bot` taqdiri bo'yicha qaror | D-007 |
 | TASK-003 | Mahsulot nomini yakunlash | D-011: Karvandor |
 | TASK-010 | Asosiy repo, birinchi mijoz va kod bazasi asosini tanlash | D-008, D-009, D-010 |
+| TASK-004 | Maxsus agentlar ro'yxatini tasdiqlash va yaratish | D-015; `.claude/agents/{backend,security,qa}-engineer.md` |
 | TASK-011 | Implementatsiya branchlarini solishtirish va testlarini ishga tushirish | 2026-12-12: `etidry` toza o'rnatishda 31/35 (4 fayl `pg` yo'qligi sababli yiqiladi), `pg` qo'shilganda 69/69; `focused-lovelace` 58/58; `c95hc0` `etidry` ning ajdodi (`git merge-base --is-ancestor`) |
 
 ## In progress
@@ -22,29 +23,28 @@ Yo'q.
 
 | ID | Task | Nima kutilmoqda |
 |---|---|---|
-| TASK-004 | Maxsus agentlar ro'yxatini tasdiqlash | Asoschi qarori (`AGENT_REGISTRY.md` taklifi) |
-| TASK-008 | Smart Return Matching spetsifikatsiyasi (Faza 1, D-012…D-014) — quyidagi to'liq formatga qarang | Agent jamoasi (TASK-004); asoschi qarorlari olindi |
 | TASK-016 | Boshqa branchlar taqdiri (`focused-lovelace`, `gracious-cori`, `exciting-gates`, `zen-thompson`) | Asoschi qarori; tavsiya: `focused-lovelace` dan dizayn v2 va demo videoni saqlash, qolganini birlashtirmaslik |
 
 ## Pending (tasdiqdan keyin boshlanadi)
 
 | ID | Task | Owner agent | Faza |
 |---|---|---|---|
-| TASK-005 | Arxitektura auditi: `etidry` asosining 6 biznes qoidasiga va D-009 MVP yadrosiga mosligi | backend/architecture agenti | 0 |
-| TASK-006 | Tenant izolyatsiyasini DB darajasida yakunlash (RLS hali faqat `service_role`) | security agenti | 1 |
-| TASK-007 | Haydovchi/transport tasdiqlash oqimini to'liq loyihalash (`vehicles.is_approved` bor, kim/qachon tasdiqlagani audit orqali tekshirilsin) | backend agenti | 1 |
-| TASK-009 | Sirlar boshqaruvi: `apps/cargo-miniapp/index.html:691-692` dagi Supabase URL va kalit | security agenti | 1 |
-| TASK-012 | `pg` paketini `backend/package.json` ga qo'shish, toza o'rnatishda testlar o'tishi | backend agenti | 0 |
-| TASK-013 | Muzlatilgan modullarni yangi kompaniyada ko'rinmaydigan qilish (D-010) | backend + frontend agenti | 1 |
+| TASK-005 | Arxitektura auditi: `etidry` asosining 6 biznes qoidasiga va D-009 MVP yadrosiga mosligi | backend-engineer (+ security-engineer xavfsizlik qismi) | 0 |
+| TASK-008 | Smart Return Matching spetsifikatsiyasi (D-012…D-014) — to'liq format pastda | project-manager (product-analyst yo'q) + backend-engineer | 1 |
+| TASK-006 | Tenant izolyatsiyasini DB darajasida yakunlash (RLS hali faqat `service_role`) | security-engineer | 1 |
+| TASK-007 | Haydovchi/transport tasdiqlash oqimini to'liq loyihalash (`vehicles.is_approved` bor, kim/qachon tasdiqlagani audit orqali tekshirilsin) | backend-engineer | 1 |
+| TASK-009 | Sirlar boshqaruvi: `apps/cargo-miniapp/index.html:691-692` dagi Supabase URL va kalit | security-engineer (talab) → backend-engineer | 1 |
+| TASK-012 | `pg` paketini `backend/package.json` ga qo'shish, toza o'rnatishda testlar o'tishi | backend-engineer → qa-engineer tekshiradi | 0 |
+| TASK-013 | Muzlatilgan modullarni yangi kompaniyada ko'rinmaydigan qilish (D-010) | backend-engineer (frontend agenti yo'q) | 1 |
 | TASK-014 | `claude/pm-baseline-etidry` ni `main` ga birlashtirish | Project Manager (asoschi ruxsati bilan) | 0 |
-| TASK-017 | SRM ni `freight_listings` dan ajratish va kompaniya doirasida cheklash (R-015) | backend + security agenti | 1 |
+| TASK-017 | SRM ni `freight_listings` dan ajratish va kompaniya doirasida cheklash (R-015) | backend-engineer + security-engineer | 1 |
 | TASK-015 | `karvandorMVP` dagi Master document va kontentni bu repoga havola qilish yoki ko'chirish | Project Manager | 0 |
 
 ### TASK-012 (to'liq format)
 
 ```
 TASK-012: Test bog'liqligini tuzatish
-Owner agent: backend-engineer (tasdiqlanmagan)
+Owner agent: backend-engineer · Tekshiradi: qa-engineer
 Objective: Toza `npm install` dan keyin `npm test` hamma testlarni o'tkazsin.
 Scope: backend/package.json (devDependencies). Boshqa kod o'zgarmaydi.
 Expected output: bitta commit, `pg` devDependency sifatida qo'shilgan.
@@ -60,7 +60,7 @@ Business-rule check: 6 (ishonchli, tekshiriladigan mahsulot)
 
 ```
 TASK-013: MVPdan tashqari modullarni muzlatish
-Owner agent: backend-engineer + frontend-engineer (tasdiqlanmagan)
+Owner agent: backend-engineer · Review: security-engineer · Tekshiradi: qa-engineer
 Objective: Yangi logistika kompaniyasi faqat D-009 MVP yadrosini ko'rsin.
 Scope: Smart Distribution, cross-docking, do'kon katalogi (shop-miniapp), hududiy reklama,
   haydovchi marketplace'i, zavod kuzatish paneli. Kod O'CHIRILMAYDI.
@@ -78,7 +78,7 @@ Business-rule check: 1, 2, 6
 
 ```
 TASK-008: Smart Return Matching spetsifikatsiyasi
-Owner agent: product-analyst + backend-engineer (tasdiqlanmagan)
+Owner agent: project-manager (spetsifikatsiya) + backend-engineer (texnik qism)
 Objective: Qaysi mashina, qayerda, qachon bo'shashini aniq bilib, dispetcherga aniq
   "qaytish ehtiyoji" ni ko'rsatish (yo'nalish, vaqt, sig'im, kuzov) va o'z buyurtmalari hamda
   hamkorlar yuklaridan mos takliflar berish. Tashqi Telegram guruhlarida dispetcher o'zi
@@ -104,7 +104,7 @@ Acceptance criteria:
   - Har bir ma'lumot maydoni uchun manba (mavjud jadval/ustun yoki "yangi kerak")
   - D-002, D-003, tenant izolyatsiyasi bo'yicha tekshiruv bo'limi
   - Asoschi tasdiqlagan
-Dependencies: TASK-004 (owner agent)
+Dependencies: none
 Business-rule check: 1, 2, 3, 6
 ```
 

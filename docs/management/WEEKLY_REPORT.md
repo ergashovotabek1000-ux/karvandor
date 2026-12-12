@@ -28,7 +28,7 @@ Yo'q — keyingi tasklar asoschi qarorlari va agent jamoasiga bog'liq.
 
 ## 4. To'siqlar (blockers)
 
-1. **Agent jamoasi tasdiqlanmagan** (TASK-004) — implementatsiya tasklarining owner'i yo'q.
+1. ~~Agent jamoasi~~ — yaratildi (D-015): backend, security, qa.
 2. SRM bo'yicha asoschi qarorlari olindi (D-012…D-014); spetsifikatsiya (TASK-008) owner agentni kutmoqda.
 
 ## 5. Aniqlangan risklar
@@ -45,7 +45,7 @@ Yo'q — keyingi tasklar asoschi qarorlari va agent jamoasiga bog'liq.
 ## 6. Asoschidan kutilayotgan qarorlar
 
 1. ~~SRM MVPga kiradimi~~ — ha (D-012); manbalar — o'z buyurtmalari, hamkorlar, Telegram guruhlari/birjalari (D-013). Tizim tashqi guruhlarga ulanmaydi, dispetcherga aniq qaytish ehtiyojini ko'rsatadi (D-014).
-2. Qaysi maxsus agentlar yaratilsin? (Tavsiya: `backend-engineer`, `security-engineer`, `qa-engineer`.)
+2. ~~Maxsus agentlar~~ — yaratildi (D-015).
 3. `claude/pm-baseline-etidry` ni `main` ga birlashtirishga ruxsat (TASK-014).
 4. `focused-lovelace` va boshqa branchlar taqdiri (TASK-016).
 

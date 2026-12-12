@@ -18,6 +18,7 @@
 | D-012 | 2026-12-12 | **Smart Return Matching MVPga (Faza 1) kiradi** | D-009 dan keyin SRM logistika kompaniyasiga bevosita daromad beradi (bo'sh qaytishni kamaytiradi); D-005 bilan mos | Otabek |
 | D-013 | 2026-12-12 | SRM qaytish yukini **uch manbadan** oladi: (1) kompaniyaning o'z buyurtmalari, (2) kelishilgan hamkor kompaniyalar, (3) tashqi Telegram guruhlari va yuk birjalari. Asosiy talab — **qaysi mashina, qayerda, qachon** bo'shashini aniq bilish | Asoschi: bitta kompaniyaning buyurtmalari qaytish yukini topish uchun yetarli emas; qiymat moslashtirish aniqligida | Otabek |
 | D-014 | 2026-12-12 | D-013 aniqlashtirildi: **tizim Telegram guruhlari va birjalariga ulanmaydi**, ulardan yuk o'qimaydi. SRM dispetcherga aniq **"qaytish ehtiyoji"** ni ko'rsatadi: qaysi mashina, qachon va qayerda bo'shaydi, qaysi yo'nalishga, qancha va qanday yuk sig'adi. Tashqi guruhlarda dispetcher o'zi qidiradi, yuk egasi bilan bog'lanadi va kelishadi. O'z buyurtmalari va hamkorlar bilan moslash tizim ichida qoladi | Asoschi: guruhga qo'shilish shart emas, dispetcherga aniq ma'lumot yetarli | Otabek |
+| D-015 | 2026-12-12 | Uchta maxsus agent yaratiladi: `backend-engineer`, `security-engineer`, `qa-engineer`. `database-engineer` hozircha yo'q — migratsiyalarni backend yozadi, security review qiladi | Ochiq tasklarga ijrochi kerak (TASK-004) | Otabek |
 | D-011 | 2026-12-07 | Rasmiy nom — **Karvandor** | `karvandorMVP/docs/MASTER_PROJECT_DOCUMENT.md` boshida qayd etilgan asoschi tasdig'i | Otabek |
 
 ## Qaror kutilayotgan masalalar
