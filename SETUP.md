@@ -158,11 +158,11 @@ karvandor/
 │       │   ├── auth.js       ← /api/auth/telegram
 │       │   ├── drivers.js    ← /api/drivers
 │       │   ├── orders.js     ← /api/orders
-│       │   ├── smartMatch.js ← /api/smart-match
+│       │   ├── smartMatch.js ← UZILGAN (SEC-002/003), mount qilinmaydi
 │       │   ├── webhook.js    ← /webhook/:botType
 │       │   └── ...
 │       └── services/
-│           └── smartMatch.js ← Timer logikasi
+│           └── smartMatch.js ← UZILGAN (SEC-002/003): cron o'chiq, qayta yoziladi
 │
 ├── bots/
 │   ├── admin-bot/        ← Dispatcher/Rahbar/Superadmin boti

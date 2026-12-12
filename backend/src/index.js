@@ -13,9 +13,8 @@ try {
 const cron = require('node-cron');
 const app  = require('./app');
 
-// ── Smart Match cron (har 1 daqiqada tekshiradi) ─
-const { checkSmartTimers } = require('./services/smartMatch');
-cron.schedule('* * * * *', checkSmartTimers);
+// Legacy Smart Match cron (checkSmartTimers) UZILGAN (TASK-018, SEC-002/SEC-003): u barcha kompaniyalarning
+// e'lonlarini o'qib, natijani boshqa kompaniyaga yozardi. SRM D-012..D-014 bo'yicha qayta yozilguncha yoqilmasin.
 
 // ── Smart Distribution: cross-docking kechikishi (har 1 daqiqada) ─
 const { call: sdCall } = require('./modules/distribution/rpc');

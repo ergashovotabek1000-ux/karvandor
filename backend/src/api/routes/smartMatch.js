@@ -1,3 +1,12 @@
+/**
+ * ⛔ UZILGAN (TASK-018, SEC-002 / SEC-003, R-015) — QAYTA ULAMANG!
+ * Bu legacy Smart Return Matching kodi kompaniya chegarasini tekshirmaydi: barcha kompaniyalarning
+ * `freight_listings` ini o'qiydi, boshqa kompaniya e'lonlari/narxini bildirishnomaga yozadi va boshqa
+ * kompaniyaning haydovchi, e'lon va triplarini o'zgartiradi (cross-tenant access).
+ * Shu sababli `/api/smart-match` routeri (app.js) va `checkSmartTimers` cron'i (index.js) uzildi.
+ * Fayl faqat D-012..D-014 bo'yicha qayta yozish uchun ma'lumotnoma sifatida qoldirilgan; shu holicha
+ * hech qayerga mount qilinmasin va schedule qilinmasin. Test: backend/test/smartMatch.disconnected.test.js
+ */
 const router = require('express').Router();
 const { requireAuth, requireRole } = require('../../middleware/auth');
 const { startTrip, assignReturnLoad } = require('../../services/smartMatch');

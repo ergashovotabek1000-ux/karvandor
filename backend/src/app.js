@@ -42,7 +42,8 @@ app.use('/api/trips',         require('./api/routes/trips'));
 app.use('/api/listings',      require('./api/routes/listings'));
 app.use('/api/documents',     require('./api/routes/documents'));
 app.use('/api/notifications', require('./api/routes/notifications'));
-app.use('/api/smart-match',   require('./api/routes/smartMatch'));
+// /api/smart-match UZILGAN (TASK-018, SEC-002/SEC-003): kompaniya chegarasini tekshirmaydi.
+// Smart Return Matching D-012..D-014 bo'yicha qayta yozilguncha mount qilinmasin.
 app.use('/api/v1/distribution', require('./modules/distribution/router'));
 app.use('/api/v1/marketplace',  require('./modules/marketplace/router'));
 app.use('/api/v1/driver',       require('./modules/driver/router'));
