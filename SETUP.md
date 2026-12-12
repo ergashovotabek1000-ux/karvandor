@@ -53,7 +53,6 @@ SUPABASE_URL=...           # 2-qadamdagi URL
 SUPABASE_ANON_KEY=...      # 2-qadamdagi anon key
 SUPABASE_SERVICE_KEY=...   # 2-qadamdagi service_role key
 JWT_SECRET=uzun_random_matn_bu_yerga   # o'zingiz o'ylab toping
-WEBHOOK_SECRET=            # production'da majburiy (SEC-007): openssl rand -hex 32
 SUPERADMIN_TELEGRAM_ID=    # @userinfobot dan olgan ID (faqat shu ID birinchi kirishda superadmin bo'ladi;
                            # boshqa noma'lum foydalanuvchilar avtomatik yaratilmaydi — rahbar qo'shadi)
 ```
@@ -104,22 +103,15 @@ vercel --prod
 
 Admin, Driver, Cargo uchun ham takrorlang.
 
-#### Webhook sozlash
+#### Telegram webhook — ishlatilmaydi (TASK-022)
 
-`WEBHOOK_SECRET` majburiy: u bo'lmasa production server ishga tushmaydi, webhook esa secretsiz so'rovlarni 403 bilan rad etadi.
+Backend'da `/webhook` marshruti **yo'q** (olib tashlangan, SEC-R18-01) va `WEBHOOK_SECRET` kerak emas.
+Rol botlarini `npm start` ichidagi bot gateway (`backend/src/bots/gateway.js`) **long polling** bilan yuritadi:
+domen, ochiq port yoki `setWebhook` sozlash shart emas (batafsil: `docs/botlar.md`).
+Agar avval `setWebhook` qilingan bo'lsa, uni o'chiring, aks holda long polling ishlamaydi:
 
 ```bash
-# Har 3 bot uchun webhook o'rnatish
-export BACKEND=https://karvandor-prod.up.railway.app
-
-curl "https://api.telegram.org/bot$ADMIN_BOT_TOKEN/setWebhook" \
-  -d "url=$BACKEND/webhook/admin&secret_token=$WEBHOOK_SECRET"
-
-curl "https://api.telegram.org/bot$DRIVER_BOT_TOKEN/setWebhook" \
-  -d "url=$BACKEND/webhook/driver&secret_token=$WEBHOOK_SECRET"
-
-curl "https://api.telegram.org/bot$CARGO_BOT_TOKEN/setWebhook" \
-  -d "url=$BACKEND/webhook/cargo&secret_token=$WEBHOOK_SECRET"
+curl "https://api.telegram.org/bot$TOKEN/deleteWebhook"
 ```
 
 #### Mini App URLlarni .env ga kiriting
@@ -163,15 +155,16 @@ karvandor/
 │       │   ├── drivers.js    ← /api/drivers
 │       │   ├── orders.js     ← /api/orders
 │       │   ├── smartMatch.js ← UZILGAN (SEC-002/003), mount qilinmaydi
-│       │   ├── webhook.js    ← /webhook/:botType
 │       │   └── ...
 │       └── services/
 │           └── smartMatch.js ← UZILGAN (SEC-002/003): cron o'chiq, qayta yoziladi
 │
 ├── bots/
-│   ├── admin-bot/        ← Dispatcher/Rahbar/Superadmin boti
-│   ├── driver-bot/       ← Haydovchi boti
-│   └── cargo-bot/        ← Yuk beruvchi boti
+│   ├── admin-bot/        ← LEGACY (eski Dispatcher/Rahbar/Superadmin boti)
+│   ├── driver-bot/       ← LEGACY (eski Haydovchi boti)
+│   └── cargo-bot/        ← LEGACY (eski Yuk beruvchi boti)
+│                           Hozirgi botlar: backend/src/bots/gateway.js (npm start). Eski paketlar
+│                           NODE_ENV=production da hech narsa qilmaydi (webhook handler yo'q) — ishlatmang.
 │
 ├── shared/
 │   └── api-client.js     ← Frontend API kutubxonasi
@@ -196,9 +189,9 @@ karvandor/
 
 ## Muammolar va yechimlari
 
-**Bot webhook ishlamayapti?**
+**Bot javob bermayapti?**
 ```bash
-# Webhook holatini tekshirish
+# Webhook o'rnatilmaganini tekshirish (url bo'sh bo'lishi kerak — botlar long polling ishlatadi)
 curl "https://api.telegram.org/bot$TOKEN/getWebhookInfo"
 ```
 

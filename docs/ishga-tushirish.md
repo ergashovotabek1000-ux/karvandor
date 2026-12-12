@@ -5,7 +5,7 @@ yuklaydi va barcha ilovalarni bitta manzilda beradi.
 
 > **Rejim (SEC-001).** `npm start` standart bo'yicha **production** rejimida ishga tushadi (`KARVANDOR_MODE`
 > berilmasa ham). Demo rejimi (Telegram imzosi tekshirilmaydi) faqat aniq yoqiladi: `npm run demo` yoki
-> `KARVANDOR_MODE=demo`. Production sozlanmagan bo'lsa (`JWT_SECRET`, bot tokeni, `WEBHOOK_SECRET`) server
+> `KARVANDOR_MODE=demo`. Production sozlanmagan bo'lsa (`JWT_SECRET`, bot tokeni) server
 > xato bilan to'xtaydi va nima yetishmasligini yozadi.
 
 | Manzil | Ilova |
@@ -53,7 +53,6 @@ Standart rejim — **production**: `.env` faylida quyidagilar bo'lmasa, server i
 ```
 KARVANDOR_MODE=production
 JWT_SECRET=<kamida 32 belgili tasodifiy satr>
-WEBHOOK_SECRET=<kamida 32 belgi: A-Z a-z 0-9 _ ->   # masalan: openssl rand -hex 32
 ADMIN_BOT_TOKEN=...   DRIVER_BOT_TOKEN=...   SHOP_BOT_TOKEN=...
 YANDEX_MAPS_API_KEY=...   # ixtiyoriy, bo'lmasa sxematik xarita
 ```

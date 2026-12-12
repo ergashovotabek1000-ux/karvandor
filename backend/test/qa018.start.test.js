@@ -2,7 +2,8 @@
  * QA (TASK-018): haqiqiy `npm start` serveri (scripts/start.js) end-to-end.
  * KARVANDOR_MODE BERILMAGAN, lekin production sozlamasi to'liq bo'lsa — server production rejimida ishga
  * tushishi (demo emas), demo kirishni rad etishi, /api/smart-match ulanmaganligi (404) va
- * /webhook faqat to'g'ri secret bilan qabul qilinishi kerak (SEC-001, SEC-002, SEC-007).
+ * /webhook uzilganligi (404, TASK-022) tekshiriladi (SEC-001, SEC-002, SEC-R18-01).
+ * TASK-022: WEBHOOK_SECRET endi talab qilinmaydi — server usiz ishga tushishi kerak.
  * Bu tuzatishlar production yo'lini buzmaganini ham tasdiqlaydi.
  */
 const test = require('node:test');
@@ -20,17 +21,15 @@ const freePort = () => new Promise((resolve) => {
   const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)); });
 });
 
-test('QA-018: KARVANDOR_MODE siz + to\'liq production sozlamasi → production server, demo kirish yo\'q, SRM 404, webhook secret majburiy', async () => {
+test('QA-018: KARVANDOR_MODE siz + to\'liq production sozlamasi → production server, demo kirish yo\'q, SRM 404, /webhook 404 (WEBHOOK_SECRET siz)', async () => {
   const port = await freePort();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'karvandor-qa018-'));
-  const WEBHOOK_SECRET = crypto.randomBytes(32).toString('hex');
   const child = spawn(process.execPath, [START], {
     env: {
       PATH: process.env.PATH, HOME: dir,
       // .env (agar bo'lsa) ta'sir qilmasin: dotenv mavjud kalitlarni qayta yozmaydi
-      KARVANDOR_MODE: '', ALLOW_INSECURE_DEV_AUTH: '', SD_DEMO_TOOLS: '', DATABASE_URL: '',
+      KARVANDOR_MODE: '', ALLOW_INSECURE_DEV_AUTH: '', SD_DEMO_TOOLS: '', DATABASE_URL: '', WEBHOOK_SECRET: '',
       JWT_SECRET: crypto.randomBytes(32).toString('hex'),
-      WEBHOOK_SECRET,
       DRIVER_BOT_TOKEN: '7000000002:AAH' + 'm'.repeat(32),
       KARVANDOR_BOTS: 'off', KARVANDOR_NO_QR: '1', KARVANDOR_DATA_DIR: dir,
       PORT: String(port), HOST: '127.0.0.1',
@@ -72,15 +71,15 @@ test('QA-018: KARVANDOR_MODE siz + to\'liq production sozlamasi → production s
       assert.strictEqual(r.status, 404, p);
     }
 
-    // Webhook: secretsiz va noto'g'ri secret → 403; to'g'ri secret → 200
-    const hook = (hdr) => fetch(`${base}/webhook/driver`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(hdr === undefined ? {} : { 'X-Telegram-Bot-Api-Secret-Token': hdr }) },
-      body: JSON.stringify({ update_id: 1 }),
-    });
-    assert.strictEqual((await hook(undefined)).status, 403);
-    assert.strictEqual((await hook(WEBHOOK_SECRET + 'x')).status, 403);
-    assert.strictEqual((await hook(WEBHOOK_SECRET)).status, 200);
+    // Webhook uzilgan (TASK-022): har qanday bot va secret bilan 404
+    for (const bot of ['admin', 'driver', 'cargo']) {
+      const r = await fetch(`${base}/webhook/${bot}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Telegram-Bot-Api-Secret-Token': 'x'.repeat(40) },
+        body: JSON.stringify({ update_id: 1, message: { chat: { id: 1 }, text: '/sos' } }),
+      });
+      assert.strictEqual(r.status, 404, bot);
+    }
   } finally {
     child.kill('SIGTERM');
     await new Promise((r) => (child.exitCode !== null ? r() : child.once('exit', r)));

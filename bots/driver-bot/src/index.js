@@ -59,6 +59,9 @@ bot.command('trip', async (ctx) => {
 
 bot.catch((err) => console.error('Driver bot error:', err.message));
 
+// LEGACY (TASK-022): bu paket ishlatilmaydi. Hozirgi rol botlari — backend/src/bots/gateway.js (npm start).
+// Production'da bu bot hech qanday update qabul qilmaydi: backend'dagi /webhook marshruti olib tashlangan
+// (SEC-R18-01) va bu export'ni hech kim chaqirmaydi.
 if (process.env.NODE_ENV === 'production') {
   module.exports = bot;
 } else {

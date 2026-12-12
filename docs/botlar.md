@@ -52,16 +52,17 @@ Noutbukda sinash uchun vaqtinchalik HTTPS manzil: `cloudflared tunnel --url http
 KARVANDOR_MODE=production npm start
 ```
 
-production rejimida `.env` da `WEBHOOK_SECRET` ham bo'lishi shart (kamida 32 belgi, faqat `A-Z a-z 0-9 _ -`,
-masalan `openssl rand -hex 32`), aks holda server ishga tushmaydi (SEC-007). Botlar long polling ishlatadi,
-lekin `/webhook/:botType` marshruti serverda ulangan va faqat shu secret bilan so'rov qabul qiladi.
+Botlar **long polling** ishlatadi: domen, ochiq port yoki `setWebhook` kerak emas. Serverda `/webhook`
+marshruti yo'q (TASK-022, SEC-R18-01) va `WEBHOOK_SECRET` talab qilinmaydi. Agar bot uchun avval webhook
+o'rnatilgan bo'lsa, uni o'chiring (`https://api.telegram.org/bot<TOKEN>/deleteWebhook`), aks holda long polling ishlamaydi.
 
 Terminalda har bir bot uchun `@username ishlayapti → https://...` qatori chiqadi.
 Botda `/start` bosing: Mini App tugmasi chiqadi; chat pastidagi menyu tugmasi ham ilovani ochadi.
 
 - Botlarni o'chirish: `KARVANDOR_BOTS=off npm start`.
-- Eski `bots/admin-bot`, `bots/driver-bot`, `bots/cargo-bot` jarayonlarini bir vaqtda ishga tushirmang:
-  bitta token bilan ikki jarayon ishlasa Telegram xato beradi (terminalda ogohlantirish chiqadi).
+- Eski `bots/admin-bot`, `bots/driver-bot`, `bots/cargo-bot` paketlari **legacy** (ishlatmang): ular
+  `NODE_ENV=production` da hech qanday update qabul qilmaydi (avval webhook'ga tayangan, webhook olib tashlangan).
+  Ularni gateway bilan bir vaqtda ishga tushirmang: bitta token bilan ikki jarayon ishlasa Telegram xato beradi.
 
 ## Kim qaysi botga kira oladi
 

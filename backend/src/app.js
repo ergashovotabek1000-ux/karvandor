@@ -52,8 +52,8 @@ app.use('/api/v1/core',         require('./modules/core/router'));
 const { buildSpec } = require('./openapi/spec');
 app.get('/api/v1/openapi.json', (req, res) => res.json(buildSpec()));
 
-// ── Webhook (Telegram botlar shu yerga yuboradi) ──
-app.use('/webhook', require('./api/routes/webhook'));
+// /webhook UZILGAN (TASK-022, SEC-R18-01): botlar long polling ishlatadi (src/bots/gateway.js),
+// Telegram webhook marshruti keraksiz hujum yuzasi edi (soxta /sos). /webhook/* → 404.
 
 // ── Health check ──────────────────────────────
 app.get('/health', (req, res) => {

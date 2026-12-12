@@ -15,7 +15,6 @@ const GOOD_PROD = {
   SUPABASE_SERVICE_KEY: 'eyJ' + 'x'.repeat(60),
   ADMIN_BOT_TOKEN: '7000000001:AAH' + 'k'.repeat(32),
   DRIVER_BOT_TOKEN: '7000000002:AAH' + 'm'.repeat(32),
-  WEBHOOK_SECRET: 'Wh7_' + 'q'.repeat(20) + 'Zx9-Lm3PvT', // 34 belgi
 };
 
 test('insecure auth faqat NODE_ENV development/test va aniq true bo\'lsa', () => {
@@ -92,7 +91,7 @@ const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'karvandor-start-'));
 // .env (agar dasturchida bo'lsa) testga ta'sir qilmasligi uchun kalitlar bo'sh qiymat bilan beriladi:
 // dotenv mavjud kalitlarni qayta yozmaydi.
 const HERMETIC = { KARVANDOR_MODE: '', JWT_SECRET: '', ALLOW_INSECURE_DEV_AUTH: '', SD_DEMO_TOOLS: '', DATABASE_URL: '',
-  WEBHOOK_SECRET: '', KARVANDOR_BOTS: 'off', KARVANDOR_NO_QR: '1' };
+  KARVANDOR_BOTS: 'off', KARVANDOR_NO_QR: '1' };
 
 test('SEC-001: npm start KARVANDOR_MODE siz demo\'ga tushmaydi — production tekshiruvi bilan to\'xtaydi', () => {
   const dir = tmpDir();
@@ -144,38 +143,33 @@ test('SEC-001: aniq KARVANDOR_MODE=demo bilan demo ishga tushadi va /health javo
   }
 });
 
-// ── SEC-007: Telegram webhook secret production'da majburiy ─────────────────
-test('SEC-007: checkEnv production\'da WEBHOOK_SECRET siz yoki zaif bo\'lsa xato beradi', () => {
-  const errs = (extra) => env.checkEnv({ ...GOOD_PROD, ...extra }).errors.join(' | ');
-  assert.match(errs({ WEBHOOK_SECRET: '' }), /WEBHOOK_SECRET berilmagan/);
-  assert.match(errs({ WEBHOOK_SECRET: undefined }), /WEBHOOK_SECRET berilmagan/);
-  assert.match(errs({ WEBHOOK_SECRET: 'random_webhook_secret_string' }), /WEBHOOK_SECRET zaif/); // .env.example namunasi
-  assert.match(errs({ WEBHOOK_SECRET: 'short' }), /WEBHOOK_SECRET zaif/);
-  assert.match(errs({ WEBHOOK_SECRET: 'a'.repeat(32) + ' bo\'shliq' }), /WEBHOOK_SECRET zaif/);
-  assert.match(errs({ WEBHOOK_SECRET: 'your_' + 'x'.repeat(40) }), /WEBHOOK_SECRET zaif/);
-  assert.strictEqual(env.webhookSecretProblem({ WEBHOOK_SECRET: GOOD_PROD.WEBHOOK_SECRET }), null);
-  // development'da faqat ogohlantirish
+// ── TASK-022 (SEC-R18-01): /webhook uzildi — WEBHOOK_SECRET endi talab qilinmaydi ─────────────
+test('SEC-R18-01: checkEnv WEBHOOK_SECRET ni talab qilmaydi (production va development)', () => {
+  const prod = env.checkEnv({ ...GOOD_PROD });
+  assert.deepStrictEqual(prod.errors, []);
+  assert.ok(!prod.warnings.some((w) => /WEBHOOK/.test(w)));
   const dev = env.checkEnv({ NODE_ENV: 'development', JWT_SECRET: GOOD_PROD.JWT_SECRET });
-  assert.ok(!dev.errors.some((e) => /WEBHOOK_SECRET/.test(e)));
-  assert.ok(dev.warnings.some((w) => /WEBHOOK_SECRET/.test(w)));
+  assert.ok(![...dev.errors, ...dev.warnings].some((m) => /WEBHOOK/.test(m)));
 });
 
-test('SEC-007: src/index.js production\'da WEBHOOK_SECRET siz ishga tushmaydi', () => {
-  const r = spawnSync(process.execPath, [path.join(__dirname, '../src/index.js')], {
-    env: { PATH: process.env.PATH, ...GOOD_PROD, WEBHOOK_SECRET: '', PORT: '0' }, encoding: 'utf8', timeout: 15000,
+test('SEC-R18-01: src/index.js production\'da WEBHOOK_SECRET siz ishga tushadi', async () => {
+  const { spawn } = require('child_process');
+  const child = spawn(process.execPath, [path.join(__dirname, '../src/index.js')], {
+    env: { PATH: process.env.PATH, ...GOOD_PROD, WEBHOOK_SECRET: '', KARVANDOR_MODE: '', PORT: '0' }, stdio: ['ignore', 'pipe', 'pipe'],
   });
-  assert.strictEqual(r.status, 1, r.stderr);
-  assert.match(r.stderr, /WEBHOOK_SECRET berilmagan/);
-});
-
-test('SEC-001: KARVANDOR_MODE=production + to\'liq sozlama, lekin WEBHOOK_SECRET siz → ishga tushmaydi (SEC-007)', () => {
-  const dir = tmpDir();
-  const r = spawnSync(process.execPath, [START], {
-    env: { PATH: process.env.PATH, HOME: dir, ...HERMETIC, KARVANDOR_MODE: 'production', KARVANDOR_DATA_DIR: dir, PORT: '0',
-      JWT_SECRET: GOOD_PROD.JWT_SECRET, DRIVER_BOT_TOKEN: GOOD_PROD.DRIVER_BOT_TOKEN },
-    encoding: 'utf8', timeout: 30000,
-  });
-  assert.strictEqual(r.status, 1, r.stdout + r.stderr);
-  assert.match(r.stderr, /WEBHOOK_SECRET/);
+  let out = '';
+  child.stdout.on('data', (d) => { out += d; });
+  child.stderr.on('data', (d) => { out += d; });
+  try {
+    const deadline = Date.now() + 15000;
+    while (Date.now() < deadline && child.exitCode === null && !/Karvandor Backend/.test(out)) {
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    assert.match(out, /Karvandor Backend/, out);
+    assert.doesNotMatch(out, /WEBHOOK/);
+  } finally {
+    child.kill('SIGTERM');
+    await new Promise((r) => (child.exitCode !== null ? r() : child.once('exit', r)));
+  }
 });
 

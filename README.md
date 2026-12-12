@@ -8,9 +8,10 @@ Yuk egalari, haydovchilar va logistika kompaniyalarini birlashtiruvchi raqamli p
 karvandor/
 ├── backend/          — Express API server (Node.js)
 ├── bots/
-│   ├── admin-bot/    — Dispatcher / Rahbar / Superadmin boti
-│   ├── driver-bot/   — Haydovchi boti
-│   └── cargo-bot/    — Yuk beruvchi boti
+│   ├── admin-bot/    — LEGACY: eski Dispatcher / Rahbar / Superadmin boti (ishlatmang)
+│   ├── driver-bot/   — LEGACY: eski Haydovchi boti (ishlatmang)
+│   └── cargo-bot/    — LEGACY: eski Yuk beruvchi boti (ishlatmang)
+│                       hozirgi rol botlari: backend/src/bots/gateway.js (npm start ichida)
 ├── apps/
 │   ├── admin-miniapp/  — Admin panel (rahbar, dispetcher, Smart Distribution, Marketplace, Superadmin reklama)
 │   ├── driver-miniapp/ — Haydovchi Mini App (transport, QR yuk olish, xarita, topshirish)
@@ -35,7 +36,7 @@ Terminalda chiqqan manzilni oching (`http://localhost:3000`): u yerdan **Admin p
 Telefonda — terminaldagi QR kodni skanerlang (telefon va kompyuter bir Wi-Fi'da bo'lsin).
 `npm run demo` — **DEMO** rejimi: soxta ma'lumotlar, kirishda demo foydalanuvchi tanlanadi (Telegram imzosi tekshirilmaydi,
 haqiqiy ma'lumot kiritmang). `npm start` esa standart bo'yicha **production** rejimida ishga tushadi va `.env` da
-`JWT_SECRET`, bot tokenlari va `WEBHOOK_SECRET` talab qiladi (`KARVANDOR_MODE` berilmasa ham — xavfsiz standart).
+`JWT_SECRET` va kamida bitta bot tokenini talab qiladi (`KARVANDOR_MODE` berilmasa ham — xavfsiz standart).
 
 Batafsil (noutbuk, telefon, server, Telegram): **[docs/ishga-tushirish.md](docs/ishga-tushirish.md)**.
 Eski usul (Supabase + botlar): **SETUP.md**, `npm run start:all`.

@@ -61,13 +61,12 @@ bot.catch((err) => {
 });
 
 // ── Ishga tushirish ───────────────────────────
-// Development: Long polling (server kerak emas)
-// Production: Webhook (Express serverda)
+// LEGACY (TASK-022): bu paket ishlatilmaydi. Hozirgi rol botlari — backend/src/bots/gateway.js (npm start).
+// Production'da bu bot hech qanday update qabul qilmaydi: backend'dagi /webhook marshruti olib tashlangan
+// (SEC-R18-01) va bu export'ni hech kim chaqirmaydi.
 
 if (process.env.NODE_ENV === 'production') {
-  // Webhook Express serveri orqali ishlaydi (backend/src/routes/webhook.js)
-  console.log('🤖 Admin bot — Webhook rejimida');
-  // Bot ni export qilamiz, webhook handler chaqiradi
+  console.log('🤖 Admin bot (LEGACY) — production\'da ishlamaydi, bot gateway ishlatiladi (npm start)');
   module.exports = bot;
 } else {
   // Local development uchun Long Polling

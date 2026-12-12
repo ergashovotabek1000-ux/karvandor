@@ -12,8 +12,9 @@
  *  4. Telefonda ochish uchun tarmoq manzili va QR kodni terminalga chiqaradi
  *
  * Rejimlar (KARVANDOR_MODE):
- *  production (standart) — Telegram imzosi majburiy, demo vositalari o'chiq, JWT_SECRET, bot tokenlari va
- *                     WEBHOOK_SECRET shart. KARVANDOR_MODE berilmasa ham shu rejim (SEC-001: xavfsiz standart).
+ *  production (standart) — Telegram imzosi majburiy, demo vositalari o'chiq, JWT_SECRET va kamida bitta bot
+ *                     tokeni shart. KARVANDOR_MODE berilmasa ham shu rejim (SEC-001: xavfsiz standart).
+ *                     Botlar long polling ishlatadi, /webhook marshruti yo'q (TASK-022).
  *  demo             — demo foydalanuvchini tanlab kirish (Telegram imzosi tekshirilmaydi), demo ma'lumotlar.
  *                     Faqat ANIQ yoqiladi: `npm run demo` (= --demo) yoki KARVANDOR_MODE=demo.
  *                     Faqat sinov uchun! Haqiqiy ma'lumot kiritmang.
@@ -67,9 +68,6 @@ if (!process.env.JWT_SECRET || PLACEHOLDER.test(process.env.JWT_SECRET)) {
 if (!DEMO) {
   const problems = [];
   if (process.env.JWT_SECRET.length < 32) problems.push('JWT_SECRET kamida 32 belgi');
-  // Telegram webhook secret majburiy (SEC-007): /webhook/:botType shu serverda ulangan
-  const webhookProblem = require('../src/lib/env').webhookSecretProblem(process.env);
-  if (webhookProblem) problems.push(webhookProblem);
   // Kamida bitta rol boti sozlangan bo'lishi kerak (tokenlar faqat .env / hosting secrets ichida)
   const { ROLE_APPS: APPS_CFG, botToken: tokenOf } = require('../src/config/roleApps');
   if (!Object.keys(APPS_CFG).some((k) => tokenOf(k))) problems.push("kamida bitta bot tokeni (masalan DRIVER_BOT_TOKEN) — qarang: docs/botlar.md");
