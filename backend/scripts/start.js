@@ -87,6 +87,7 @@ process.env.SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY || 'unused-i
 const express = require('express');
 const { openDatabase, migrate } = require('../src/db/localDb');
 const { acquirePgliteLock } = require('../src/db/pgliteLock');
+const { findDemoData, demoDataMessage } = require('../src/db/demoData');
 const { telegramLoginRoute } = require('../src/modules/auth/telegramLogin');
 const { startGateway } = require('../src/bots/gateway');
 const rpc = require('../src/modules/distribution/rpc');
@@ -107,6 +108,14 @@ async function main() {
   if (!process.env.DATABASE_URL) acquirePgliteLock({ dataDir: DATA_DIR, role: 'server', trustForeignHost: true });
   const db = await openDatabase({ dataDir: DATA_DIR });
   console.log(db.kind === 'pglite' ? `🗄  Baza: o'rnatilgan PGlite (${path.join(DATA_DIR, 'pglite')})` : '🗄  Baza: Postgres (DATABASE_URL)');
+  if (!DEMO) {
+    // Demo seed foydalanuvchilari (superadmin 900000099 va h.k.) production'da haqiqiy akkauntga mos kelmasin (SEC-R22-01)
+    const found = await findDemoData(db);
+    if (found.length) {
+      await db.end().catch(() => {});
+      throw new Error(demoDataMessage(found, { pglite: db.kind === 'pglite' }));
+    }
+  }
   await migrate(db, { demo: DEMO });
 
   rpc.setImplementation(pgRpc(db));

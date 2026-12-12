@@ -63,6 +63,10 @@ Serverda faqat sinov (demo) kerak bo'lsa — buyruq qatorida aniq yoqing: `KARVA
 ishga tushadi. `.env.example` da bu qator ataylab izohda — lokal demo uchun `cp .env.example .env && npm run demo` yetarli.
 Demo serverga haqiqiy ma'lumot kiritmang.
 
+Demo'dan production'ga o'tishda bazani albatta tozalang: production server demo ma'lumotli bazada ishga tushmaydi
+(SEC-R22-01) — demo foydalanuvchilarning (masalan superadmin `900000099`) Telegram ID'lari haqiqiy akkauntlarga tegishli
+bo'lishi mumkin. Docker: `docker compose down -v && docker compose up -d` (hamma ma'lumot o'chadi), noutbuk: `npm run reset`.
+
 ## 4. Telegram ichida (Mini App)
 
 Telegram Mini App faqat **HTTPS** manzilni ochadi.
@@ -87,4 +91,6 @@ Berilmasa — haqiqiy koordinatalar asosidagi sxematik xarita ("SXEMA" yozuvi bi
 | `EADDRINUSE` / port band | `PORT=3001 npm start` |
 | Telefonda ochilmaydi | Bir Wi-Fi'dami? Firewall 3000-portga ruxsat berdimi? |
 | Ma'lumotlar aralashib ketdi | `npm run reset` |
+| `production rejimi DEMO ma'lumotli bazada ishga tushmaydi` | Baza demo'dan qolgan: `npm run reset` (Docker: `docker compose down -v`), yoki demo uchun `npm run demo` |
+| `Baza papkasi band` | Shu `data/` papkasida server ishlab turibdi: avval uni to'xtating (o'rnatilgan baza bitta jarayonga) |
 | Telegram "ochib bo'lmadi" | Manzil `https://` bilan boshlanadimi? |
