@@ -91,7 +91,8 @@ Sinov paytida o'zgargan ma'lumotlarni boshlang'ich DEMO holatiga qaytarish:
 
 ## Nima sinalgan, nima yo'q (7-dekabr holati)
 
-- Sinalgan: avtomatik testlar 69/69 (o'rnatilgan baza va Postgres 16), `check:server` lokal serverda,
+- Sinalgan: avtomatik testlar 92/92 (12-dekabr, TASK-022: toza klonda `npm install && npm test -w backend`,
+  o'rnatilgan PGlite bazasi; Postgres 16 da oxirgi marta 69 ta test bilan sinalgan), `check:server` lokal serverda,
   brauzerda Telegram'ning soxta muhiti bilan (DEMO kirish, rol tanlash).
 - Sinalmagan: haqiqiy Telegram ichida (8-dekabr rejada), haqiqiy Yandex xarita kaliti, iPhone/Safari,
   Docker obrazi (sinov muhitida Docker yo'q), Supabase'da migratsiyalar.
