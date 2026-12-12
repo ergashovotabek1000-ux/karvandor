@@ -40,10 +40,11 @@ Yo'q — keyingi tasklar asoschi qarorlari va agent jamoasiga bog'liq.
 - **R-012** (O'rta) — toza o'rnatishda testlar yiqiladi (`pg`).
 - **R-014** (O'rta) — asos kod chuqur review qilinmagan.
 - **R-015** (Yuqori) — mavjud SRM kodi barcha kompaniyalarning e'lonlaridan filtrsiz qidiradi.
+- **R-016** (Yuqori) — Telegram guruhlaridan yuk olish: sifat, qoidalar, bloklanish va huquqiy xavf.
 
 ## 6. Asoschidan kutilayotgan qarorlar
 
-1. ~~SRM MVPga kiradimi~~ — ha (D-012). **Yangi:** qaytish yuki manbai — o'z buyurtmalari, hamkorlar yoki ikkalasi?
+1. ~~SRM MVPga kiradimi~~ — ha (D-012); manbalar — o'z buyurtmalari, hamkorlar, Telegram guruhlari/birjalari (D-013). **Yangi:** Telegram manbasi MVPda qo'lda yoki avtomatik?
 2. Qaysi maxsus agentlar yaratilsin? (Tavsiya: `backend-engineer`, `security-engineer`, `qa-engineer`.)
 3. `claude/pm-baseline-etidry` ni `main` ga birlashtirishga ruxsat (TASK-014).
 4. `focused-lovelace` va boshqa branchlar taqdiri (TASK-016).

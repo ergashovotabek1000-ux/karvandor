@@ -31,7 +31,7 @@ Bu birinchi pul to'laydigan mijoz (D-009) — u boshqa tomonlar ulanishini kutma
 | M1.5 Dispetcher ish joyi | Dispetcher safarni tayinlaydi va holatni kuzatadi |
 | M1.6 Haydovchi Mini App | Haydovchi vazifani oladi, holatni yangilaydi, topshirishni tasdiqlaydi |
 | M1.7 Rahbar dashboardi | Reyslar, mashinalar va haydovchilar holati bitta ekranda |
-| M1.9 Smart Return Matching (D-012) | Reys oxiriga yaqinlashganda dispetcher va haydovchiga faqat ruxsat etilgan manbadan (kompaniyaning o'z buyurtmalari va/yoki kelishilgan hamkorlar) qaytish yuki taklif qilinadi; boshqa kompaniya ma'lumoti ko'rinmaydi (test bilan); mezon va natija o'lchanadi (bo'sh qaytish ulushi) |
+| M1.9 Smart Return Matching (D-012) | Mashinaning bo'sh oynasi (qayerda, qachon, nima sig'adi) aniq hisoblanadi; dispetcher va haydovchiga uch manbadan (o'z buyurtmalari, hamkorlar, Telegram guruhlari/birjalari — D-013) qaytish yuki taklif qilinadi, har bir taklif izohi bilan; boshqa kompaniya ma'lumoti ko'rinmaydi (test bilan); mezon va natija o'lchanadi (bo'sh qaytish ulushi) |
 | M1.8 Muzlatilgan modullar yopiq | Yangi kompaniya faqat Faza 1 imkoniyatlarini ko'radi (TASK-013) |
 
 ## Faza 2 — Farqlovchi imkoniyatlar

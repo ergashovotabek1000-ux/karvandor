@@ -16,6 +16,7 @@
 | D-009 | 2026-12-12 | Birinchi pul to'laydigan mijoz — **logistika (dispetcher) kompaniyasi**. MVP yadrosi: kompaniya hisobi va rollar, avtopark, haydovchilar (kompaniya qo'shadi va tasdiqlaydi), buyurtma/reyslar, haydovchi Mini App, rahbar dashboardi | Yangi foydalanuvchi uchun murakkablik: Smart Distribution qiymati 4-5 tomon bir vaqtda ulanishini talab qiladi; logistika kompaniyasi esa birinchi kunidan yolg'iz o'zi foyda ko'radi | Otabek |
 | D-010 | 2026-12-12 | Kod bazasi asosi — `claude/project-thread-etidry` branchi (`3be25bb`, `c95hc0` ni o'z ichiga oladi). MVPdan tashqari modullar **o'chirilmaydi, muzlatiladi**: zavod/mijoz kuzatish paneli, Smart Distribution va cross-docking, do'kon katalogi, hududiy reklama, haydovchi marketplace'i | Eng to'liq branch; core API, kompaniya izolyatsiyasi, testlar (`pg` qo'shilganda 69/69 o'tdi, 2026-12-12) | Otabek |
 | D-012 | 2026-12-12 | **Smart Return Matching MVPga (Faza 1) kiradi** | D-009 dan keyin SRM logistika kompaniyasiga bevosita daromad beradi (bo'sh qaytishni kamaytiradi); D-005 bilan mos | Otabek |
+| D-013 | 2026-12-12 | SRM qaytish yukini **uch manbadan** oladi: (1) kompaniyaning o'z buyurtmalari, (2) kelishilgan hamkor kompaniyalar, (3) tashqi Telegram guruhlari va yuk birjalari. Asosiy talab — **qaysi mashina, qayerda, qachon** bo'shashini aniq bilish | Asoschi: bitta kompaniyaning buyurtmalari qaytish yukini topish uchun yetarli emas; qiymat moslashtirish aniqligida | Otabek |
 | D-011 | 2026-12-07 | Rasmiy nom — **Karvandor** | `karvandorMVP/docs/MASTER_PROJECT_DOCUMENT.md` boshida qayd etilgan asoschi tasdig'i | Otabek |
 
 ## Qaror kutilayotgan masalalar
@@ -24,7 +25,10 @@ Quyidagilar hali **qaror emas**:
 
 - Obuna/pricing modeli
 - Texnologiya steki: D-010 bilan amalda Node.js/Express + grammY + Supabase (Postgres funksiyalari) saqlanadi, lekin alohida rasmiy qaror sifatida tasdiqlanmagan
-- **SRM uchun qaytish yuki manbai** (D-012 dan kelib chiqadi): faqat kompaniyaning o'z buyurtmalari/mijozlari, kelishilgan hamkor kompaniyalar, yoki ikkalasi. Ommaviy umumiy pul D-002 bo'yicha mumkin emas. Hozirgi kod (`backend/src/services/smartMatch.js:88-93`) barcha kompaniyalarning `freight_listings` e'lonlaridan `company_id` filtrisiz qidiradi — R-015
+- ~~SRM uchun qaytish yuki manbai~~ — hal qilindi (D-013).
+- **D-002 talqini (tasdiq kerak):** Karvandor tashqi Telegram guruhlari va birjalaridan yukni faqat **o'qiydi** va kompaniyaga taklif qiladi; kompaniya ma'lumotini tashqariga chiqarmaydi va o'zi ommaviy e'lon joyiga aylanmaydi. Shunda D-002 buzilmaydi.
+- **Telegram manbasi bosqichi:** MVPda qo'lda (dispetcher e'lonni botga yuboradi, tizim tahlil qiladi) yoki darhol avtomatik guruh kuzatuvi?
+- Mavjud kod muammosi: Hozirgi kod (`backend/src/services/smartMatch.js:88-93`) barcha kompaniyalarning `freight_listings` e'lonlaridan `company_id` filtrisiz qidiradi — R-015
 - `focused-lovelace-8s0zze` (dilersiz yetkazish, dizayn v2) va boshqa branchlar taqdiri
 - Muzlatilgan modullar texnik jihatdan qanday o'chiriladi (feature flag, kompaniya sozlamasi yoki marshrutni ulamaslik)
 
