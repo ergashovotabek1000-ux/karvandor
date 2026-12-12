@@ -7,7 +7,9 @@
  * Bu skript serverga (shell + .env) kirish huquqi bor odam tomonidan bir marta ishga tushiriladi.
  *
  *  - Baza: `npm start` bilan bir xil — DATABASE_URL bo'lsa Postgres, bo'lmasa o'rnatilgan PGlite
- *    (KARVANDOR_DATA_DIR yoki ./data). Server to'xtatilgan bo'lsin (PGlite'ni bitta jarayon ochadi).
+ *    (KARVANDOR_DATA_DIR yoki ./data). PGlite'ni bir vaqtda faqat bitta jarayon ochadi: server shu papkada
+ *    ishlab turgan bo'lsa (qulf: <data>/pglite.lock), skript hech narsa yozmasdan rad etadi (exit 1, QA-022-01) —
+ *    avval serverni to'xtating. DATABASE_URL (Postgres) bilan server ishlab turganda ham ishlaydi.
  *  - Migratsiya QILMAYDI: jadvallar yo'q bo'lsa, avval serverni bir marta ishga tushiring (npm start).
  *  - users ga superadmin (kompaniyasiz) qo'shadi va audit_logs ga yozadi — bitta SQL buyruqda (atomar).
  *  - Shu Telegram ID bilan foydalanuvchi bor bo'lsa — hech narsa o'zgartirmaydi (xato).
@@ -93,6 +95,12 @@ async function main() {
   require('dotenv').config({ path: path.join(REPO, '.env') });
   const { openDatabase } = require('../src/db/localDb');
   const dataDir = path.resolve(process.env.KARVANDOR_DATA_DIR || path.join(REPO, 'data'));
+  // PGlite: server shu papkani ochib turgan bo'lsa, bu jarayon yozgan qator server to'xtaganda yo'qoladi —
+  // shuning uchun qulf olinmasa rad etamiz (xato matni qanday to'xtatishni aytadi). Postgres'da qulf kerak emas.
+  if (!process.env.DATABASE_URL) {
+    const { acquirePgliteLock } = require('../src/db/pgliteLock');
+    acquirePgliteLock({ dataDir, role: 'create-superadmin' });
+  }
   const db = await openDatabase({ dataDir });
   try {
     const os = require('os');

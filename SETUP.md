@@ -135,6 +135,9 @@ node backend/scripts/create-superadmin.js --telegram-id 987654321 --name "Ism Fa
 - Shu Telegram ID bilan foydalanuvchi bor bo'lsa — hech narsa o'zgarmaydi (xato).
 - Faol superadmin allaqachon bor bo'lsa, qo'shimcha superadmin faqat `--additional` bilan yaratiladi.
 - Skript migratsiya qilmaydi; jadvallar yo'q bo'lsa xato beradi.
+- O'rnatilgan PGlite: server shu papkada ishlab turgan bo'lsa, skript hech narsa yozmasdan rad etadi
+  (`Baza papkasi band`, nol bo'lmagan exit; qulf fayli `data/pglite.lock`). Serverni to'xtatib qayta ishga tushiring.
+  `DATABASE_URL` (Postgres) bilan server ishlab turganda ham ishlaydi.
 - Supabase (eski yo'l): `.env` da `DATABASE_URL` ga Supabase Postgres ulanish satrini (Project Settings → Database)
   qo'yib, shu skriptni ishlating. Yoki Supabase SQL Editor'da xuddi shu ishni qo'lda bajaring:
 

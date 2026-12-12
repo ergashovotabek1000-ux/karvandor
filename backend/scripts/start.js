@@ -86,6 +86,7 @@ process.env.SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY || 'unused-i
 
 const express = require('express');
 const { openDatabase, migrate } = require('../src/db/localDb');
+const { acquirePgliteLock } = require('../src/db/pgliteLock');
 const { telegramLoginRoute } = require('../src/modules/auth/telegramLogin');
 const { startGateway } = require('../src/bots/gateway');
 const rpc = require('../src/modules/distribution/rpc');
@@ -101,6 +102,9 @@ function lanAddresses() {
 }
 
 async function main() {
+  // O'rnatilgan PGlite'ni bir vaqtda faqat bitta jarayon ochadi: qulf (QA-022-01). Postgres'da kerak emas.
+  // Boshqa host (masalan qayta yaratilgan konteyner) yozgan qulf tekshirib bo'lmaydi — server uni eskirgan deb oladi.
+  if (!process.env.DATABASE_URL) acquirePgliteLock({ dataDir: DATA_DIR, role: 'server', trustForeignHost: true });
   const db = await openDatabase({ dataDir: DATA_DIR });
   console.log(db.kind === 'pglite' ? `🗄  Baza: o'rnatilgan PGlite (${path.join(DATA_DIR, 'pglite')})` : '🗄  Baza: Postgres (DATABASE_URL)');
   await migrate(db, { demo: DEMO });
