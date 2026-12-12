@@ -13,6 +13,7 @@
 | TASK-003 | Mahsulot nomini yakunlash | D-011: Karvandor |
 | TASK-010 | Asosiy repo, birinchi mijoz va kod bazasi asosini tanlash | D-008, D-009, D-010 |
 | TASK-004 | Maxsus agentlar ro'yxatini tasdiqlash va yaratish | D-015; `.claude/agents/{backend,security,qa}-engineer.md` |
+| TASK-012 | `pg` bog'liqligini e'lon qilish (toza o'rnatishda testlar o'tadi) | `5edf0c6`: `backend/package.json` `dependencies` ga `pg ^8.23.1` (devDependency emas: server `backend/src/db/localDb.js:34` da ishlatadi, Docker `--omit=dev` bilan o'rnatadi). QA (qa-engineer, 2026-12-12): toza klonda oldin 35/31/4 fail → keyin 69/69/0; production o'rnatishda `pg` bor; 3/3 mezon PASS, ACCEPT |
 | TASK-011 | Implementatsiya branchlarini solishtirish va testlarini ishga tushirish | 2026-12-12: `etidry` toza o'rnatishda 31/35 (4 fayl `pg` yo'qligi sababli yiqiladi), `pg` qo'shilganda 69/69; `focused-lovelace` 58/58; `c95hc0` `etidry` ning ajdodi (`git merge-base --is-ancestor`) |
 
 ## In progress
@@ -34,7 +35,6 @@ Yo'q.
 | TASK-006 | Tenant izolyatsiyasini DB darajasida yakunlash (RLS hali faqat `service_role`) | security-engineer | 1 |
 | TASK-007 | Haydovchi/transport tasdiqlash oqimini to'liq loyihalash (`vehicles.is_approved` bor, kim/qachon tasdiqlagani audit orqali tekshirilsin) | backend-engineer | 1 |
 | TASK-009 | Sirlar boshqaruvi: `apps/cargo-miniapp/index.html:691-692` dagi Supabase URL va kalit | security-engineer (talab) → backend-engineer | 1 |
-| TASK-012 | `pg` paketini `backend/package.json` ga qo'shish, toza o'rnatishda testlar o'tishi | backend-engineer → qa-engineer tekshiradi | 0 |
 | TASK-013 | Muzlatilgan modullarni yangi kompaniyada ko'rinmaydigan qilish (D-010) | backend-engineer (frontend agenti yo'q) | 1 |
 | TASK-014 | `claude/pm-baseline-etidry` ni `main` ga birlashtirish | Project Manager (asoschi ruxsati bilan) | 0 |
 | TASK-017 | SRM ni `freight_listings` dan ajratish va kompaniya doirasida cheklash (R-015) | backend-engineer + security-engineer | 1 |
@@ -46,8 +46,8 @@ Yo'q.
 TASK-012: Test bog'liqligini tuzatish
 Owner agent: backend-engineer · Tekshiradi: qa-engineer
 Objective: Toza `npm install` dan keyin `npm test` hamma testlarni o'tkazsin.
-Scope: backend/package.json (devDependencies). Boshqa kod o'zgarmaydi.
-Expected output: bitta commit, `pg` devDependency sifatida qo'shilgan.
+Scope: backend/package.json va lockfile. Boshqa kod o'zgarmaydi. (Bajarilganda `dependencies` ga qo'shildi — production ham ishlatadi.)
+Expected output: bitta commit, `pg` e'lon qilingan.
 Acceptance criteria:
   - Yangi klonda `npm install && npm test -w backend` → 0 fail
   - Test soni 2026-12-12 dagi natijadan (69) kam emas
@@ -70,7 +70,7 @@ Acceptance criteria:
   - Yangi kompaniyada muzlatilgan modullarning menyu, ekran va API marshrutlari yopiq
   - Mavjud testlar o'tadi; yopilganini tekshiradigan test bor
   - Modulni qayta yoqish bitta sozlama bilan bo'ladi
-Dependencies: TASK-005, TASK-012
+Dependencies: TASK-005
 Business-rule check: 1, 2, 6
 ```
 

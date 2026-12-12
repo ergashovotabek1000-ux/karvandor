@@ -20,6 +20,8 @@ sessiyadan tekshirib bo'lmaydi.
 | TASK-010 — repo, birinchi mijoz, kod asosi | D-008, D-009, D-010 (`DECISION_LOG.md`) |
 | TASK-011 — branchlarni solishtirish va testlar | `etidry`: `pg` bilan 69/69, toza o'rnatishda 31/35; `focused-lovelace`: 58/58; `c95hc0` ⊂ `etidry` |
 | PM hujjatlarini asosga birlashtirish | `claude/pm-baseline-etidry` (merge `9fcca27` + shu hujjat yangilanishlari) |
+| TASK-012 — `pg` bog'liqligi | `5edf0c6`; QA: toza klonda 69/69, production o'rnatishda `pg` bor |
+| TASK-004 — 3 ta agent yaratildi | D-015, `.claude/agents/` |
 | Risklarni yangi asosda qayta tekshirish | `RISK_REGISTER.md` → "Qayta tekshiruv"; `main` dagi 7 ta buzilgan marshrut `etidry` da tuzatilgan |
 
 ## 3. Faol tasklar
@@ -37,7 +39,7 @@ Yo'q — keyingi tasklar asoschi qarorlari va agent jamoasiga bog'liq.
 - **R-013** (Yuqori) — yangi foydalanuvchi uchun murakkablik; D-009/D-010 bilan yumshatildi.
 - **R-001** (Yuqori, ochiq) — Supabase kaliti client HTML da.
 - **R-002** (Yuqori, qisman) — DB RLS hali faqat `service_role`.
-- **R-012** (O'rta) — toza o'rnatishda testlar yiqiladi (`pg`).
+- ~~R-012~~ — yopildi (TASK-012).
 - **R-014** (O'rta) — asos kod chuqur review qilinmagan.
 - **R-015** (Yuqori) — mavjud SRM kodi barcha kompaniyalarning e'lonlaridan filtrsiz qidiradi.
 - ~~R-016~~ — yopildi (D-014): Telegram guruhlariga ulanish yo'q.
@@ -51,7 +53,7 @@ Yo'q — keyingi tasklar asoschi qarorlari va agent jamoasiga bog'liq.
 
 ## 7. Keyingi tavsiya etilgan qadamlar
 
-1. TASK-012 — `pg` bog'liqligini tuzatish (kichik, testlar ishonchli bo'ladi).
+1. ~~TASK-012~~ — bajarildi.
 2. TASK-005 — `etidry` asosini arxitektura va MVP yadrosiga moslik bo'yicha audit qilish.
 3. TASK-014 — asoschi ruxsati bilan `main` ga birlashtirish.
 4. TASK-013 — muzlatish yondashuvini taklif qilish va asoschiga tasdiqqa berish.
