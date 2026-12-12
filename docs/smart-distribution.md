@@ -20,8 +20,9 @@ createdb karvandor_demo
 DATABASE_URL=postgres://postgres@localhost:5432/karvandor_demo npm run db:setup-local -w backend
 
 # API (faqat auth + Smart Distribution)
-DATABASE_URL=postgres://postgres@localhost:5432/karvandor_demo \
-JWT_SECRET=dev-secret ALLOW_INSECURE_DEV_AUTH=true npm run dev:pg -w backend
+KARVANDOR_MODE=demo DATABASE_URL=postgres://postgres@localhost:5432/karvandor_demo \
+JWT_SECRET=dev-secret ALLOW_INSECURE_DEV_AUTH=true SD_DEMO_TOOLS=true npm run dev:pg -w backend
+# Standart faqat 127.0.0.1 da tinglaydi (boshqa qurilmadan ochish uchun: HOST=0.0.0.0)
 
 # Mini App (boshqa terminalda)
 cd apps/admin-miniapp && python3 -m http.server 8080
@@ -62,8 +63,9 @@ Demo jo'natma yarim yo'lda qolsa, transportlar band bo'ladi va yangi demo yarati
 
 ### Demo vositalari (faqat lokal)
 
-`dev-pg-server` da standart yoqiq (`SD_DEMO_TOOLS=true`, `NODE_ENV=development`, `KARVANDOR_MODE=demo` — server o'zi qo'yadi);
-boshqa yo'llarda `KARVANDOR_MODE=demo` siz o'chiq (SEC-R18-03); production'da endpointlar 404.
+`dev-pg-server` da `KARVANDOR_MODE=demo` va `SD_DEMO_TOOLS=true` ni aniq bering
+(server ularni o'zi qo'ymaydi, TASK-023 / SEC-R22-03); `npm run demo` da `SD_DEMO_TOOLS` berilmagan bo'lsa yoqiladi.
+`KARVANDOR_MODE=demo` siz o'chiq (SEC-R18-03); production'da endpointlar 404.
 - **Faol demo jo'natmalarni yopish** — yarim yo'lda qolgan DEMO jo'natmalar bekor qilinadi, transportlar bo'shaydi
   (bazani tiklash shart emas). Yangi demo yaratilganda oldingi faol demo avtomatik yopiladi.
 - **Simulyatsiya: vaqtni surish** — DEMO jo'natmaning ochiq cross-docking taymerini oldinga suradi, kechikish

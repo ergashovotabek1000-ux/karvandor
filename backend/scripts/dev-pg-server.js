@@ -1,27 +1,28 @@
 /**
  * Lokal demo server: Supabase o'rniga oddiy Postgres bilan Smart Distribution'ni ishga tushiradi.
  *
- *   DATABASE_URL=postgres://postgres@localhost:5432/karvandor \
+ *   KARVANDOR_MODE=demo DATABASE_URL=postgres://postgres@localhost:5432/karvandor \
  *   JWT_SECRET=dev-secret ALLOW_INSECURE_DEV_AUTH=true npm run dev:pg -w backend
  *
- * Bu server faqat demo uchun: `npm run demo` kabi KARVANDOR_MODE=demo ni o'zi qo'yadi (SEC-R18-03);
- * KARVANDOR_MODE=production yoki NODE_ENV=production bilan ishga tushmaydi.
+ * Bu server faqat lokal demo uchun (TASK-023, SEC-R22-03):
+ *  - KARVANDOR_MODE=demo ANIQ berilishi shart (standart qiymat yo'q); NODE_ENV=production bilan ishga tushmaydi.
+ *  - Demo vositalari (SD_DEMO_TOOLS) standart o'chiq: kerak bo'lsa SD_DEMO_TOOLS=true ni aniq bering.
+ *  - Standart faqat 127.0.0.1 da tinglaydi (boshqa interfeys uchun HOST=0.0.0.0 ni aniq bering).
+ *  - 500 javobida ichki xato matni qaytarilmaydi (u server logiga yoziladi).
  *
  * Faqat /api/auth/telegram va /api/v1/distribution ishlaydi (boshqa routerlar Supabase talab qiladi).
- * Production'da ishlatilmaydi: u yerda src/index.js + Supabase.
+ * Production'da ishlatilmaydi: u yerda `npm start` (scripts/start.js).
  */
 const crypto  = require('crypto');
 const express = require('express');
 const jwt     = require('jsonwebtoken');
 const { Pool } = require('pg');
 
-// Lokal demo server: NODE_ENV berilmasa development deb olinadi; production'da ishlamaydi
+// Lokal demo server: NODE_ENV berilmasa development deb olinadi (insecure auth baribir ALLOW_INSECURE_DEV_AUTH=true
+// va KARVANDOR_MODE=demo ni aniq talab qiladi — lib/env.js); production'da ishlamaydi
 process.env.NODE_ENV = process.env.NODE_ENV || 'development';
-// Lokal demo serverda demo vositalari standart yoqiq (o'chirish: SD_DEMO_TOOLS=false)
-process.env.SD_DEMO_TOOLS = process.env.SD_DEMO_TOOLS || 'true';
-process.env.KARVANDOR_MODE = process.env.KARVANDOR_MODE || 'demo';
-if (process.env.NODE_ENV === 'production' || process.env.KARVANDOR_MODE.trim().toLowerCase() !== 'demo') {
-  console.error('dev-pg-server production uchun emas (faqat KARVANDOR_MODE=demo)');
+if (process.env.NODE_ENV === 'production' || String(process.env.KARVANDOR_MODE || '').trim().toLowerCase() !== 'demo') {
+  console.error('dev-pg-server faqat lokal demo uchun: KARVANDOR_MODE=demo ni aniq bering (production uchun emas)');
   process.exit(1);
 }
 const env = require('../src/lib/env');
@@ -75,7 +76,9 @@ outer.post('/api/auth/telegram', express.json(), async (req, res) => {
                            process.env.JWT_SECRET, { expiresIn: '24h' });
     res.json({ token, user: u });
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    // Tafsilot (masalan baza manzili) faqat server logida; mijozga umumiy matn (SEC-R22-03)
+    console.error('auth/telegram:', e.message);
+    res.status(500).json({ error: 'Ichki xato' });
   }
 });
 outer.use(app);
@@ -88,4 +91,5 @@ setInterval(() => {
 }, 60 * 1000);
 
 const PORT = process.env.PORT || 3000;
-outer.listen(PORT, () => console.log(`✅ Smart Distribution dev server (Postgres) — http://localhost:${PORT}`));
+const HOST = process.env.HOST || '127.0.0.1';
+outer.listen(PORT, HOST, () => console.log(`✅ Smart Distribution dev server (Postgres) — http://${HOST}:${PORT}`));
