@@ -55,14 +55,14 @@ Yo'q — keyingi tasklar asoschi qarorlari va agent jamoasiga bog'liq.
 
 1. ~~SRM MVPga kiradimi~~ — ha (D-012); manbalar — o'z buyurtmalari, hamkorlar, Telegram guruhlari/birjalari (D-013). Tizim tashqi guruhlarga ulanmaydi, dispetcherga aniq qaytish ehtiyojini ko'rsatadi (D-014).
 2. ~~Maxsus agentlar~~ — yaratildi (D-015).
-3. `claude/pm-baseline-etidry` ni `main` ga birlashtirishga ruxsat (TASK-014).
+3. ~~`main` ga birlashtirish~~ — bajarildi (D-017, TASK-014).
 4. `focused-lovelace` va boshqa branchlar taqdiri (TASK-016).
 
 ## 7. Keyingi tavsiya etilgan qadamlar
 
 1. ~~TASK-012~~ — bajarildi.
 2. ~~TASK-005~~ — bajarildi. TASK-018 — bajarildi (shartli tasdiq). TASK-022 — bajarildi (D-016). TASK-023 — bajarildi. **Keyingi:** TASK-024 (SEC-R23-01 haqiqiy ma'lumotdan oldin shart), keyin TASK-019/020 (legacy qatlamni olib tashlash); asoschi qarori: ommaviy hakaton demosi.
-3. TASK-014 — asoschi ruxsati bilan `main` ga birlashtirish.
+3. ~~TASK-014~~ — bajarildi, `main` = `007da5c` (keyingi hujjat commiti bilan).
 4. TASK-013 — muzlatish yondashuvini taklif qilish va asoschiga tasdiqqa berish.
 
 ---

@@ -9,6 +9,7 @@
 | ID | Task | Isbot |
 |---|---|---|
 | TASK-001 | Project Manager agenti va boshqaruv hujjatlari yaratilishi | `.claude/agents/project-manager.md`, `docs/management/*.md` (`d40a137`) |
+| TASK-014 | `claude/pm-baseline-etidry` ni `main` ga birlashtirish (asoschi ruxsati, 2026-12-13) | Fast-forward `1e9af1a..007da5c`, to'qnashuvsiz (main'da yangi commit yo'q edi); merge oldidan testlar 101/101; D-017 |
 | TASK-002 | `freight_listings` / `cargo-bot` taqdiri bo'yicha qaror | D-007 |
 | TASK-003 | Mahsulot nomini yakunlash | D-011: Karvandor |
 | TASK-010 | Asosiy repo, birinchi mijoz va kod bazasi asosini tanlash | D-008, D-009, D-010 |
@@ -39,7 +40,6 @@ Yo'q.
 | TASK-007 | Haydovchi/transport tasdiqlash oqimini to'liq loyihalash (`vehicles.is_approved` bor, kim/qachon tasdiqlagani audit orqali tekshirilsin) | backend-engineer | 1 |
 | TASK-009 | Sirlar boshqaruvi: `apps/cargo-miniapp/index.html:691-692` dagi Supabase URL va kalit | security-engineer (talab) → backend-engineer | 1 |
 | TASK-013 | Muzlatilgan modullarni yangi kompaniyada ko'rinmaydigan qilish (D-010) | backend-engineer (frontend agenti yo'q) | 1 |
-| TASK-014 | `claude/pm-baseline-etidry` ni `main` ga birlashtirish | Project Manager (asoschi ruxsati bilan) | 0 |
 | TASK-017 | SRM ni qayta yozish (legacy kod TASK-018 da uzildi), `freight_listings` dan ajratish va kompaniya doirasida cheklash (R-015). Eski tavsif: SRM ni `freight_listings` dan ajratish va kompaniya doirasida cheklash (R-015) | backend-engineer + security-engineer | 1 |
 | TASK-019 | Legacy `/api/*` Supabase routerlarini uzish yoki bayroq ortiga qo'yish (SEC-005, SEC-006; audit ziddiyat №3); legacy `src/index.js` va `middleware/auth.js` ni olib tashlash imkoniyati; SEC-R22-04 (SETUP.md qo'lda SQL); SEC-R23-04 (`backend/package.json` `start` hali legacy `src/index.js`) | backend-engineer → security → qa | 1 |
 | TASK-020 | Yagona ishga tushirish yo'li: `start.js` va `src/index.js` ni birlashtirish (audit ziddiyat №4); legacy `bots/*-bot` paketlari va root `dev`/`start:all` skriptlarini olib tashlash (avval `gateway.js` ularning buyruqlarini qamrab olganini tekshirish) | backend-engineer → qa | 1 |
