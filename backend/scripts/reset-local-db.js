@@ -3,12 +3,14 @@
  *   DATABASE_URL=postgres://postgres@localhost:5432/karvandor_demo npm run db:reset-local -w backend -- --yes
  *
  * Bazadagi BARCHA ma'lumot o'chadi: public va auth sxemalari qayta yaratiladi, so'ng
- * migratsiyalar va demo seed qayta yuklanadi. Production'da va --yes'siz ishlamaydi.
+ * migratsiyalar va demo seed qayta yuklanadi. Production'da va --yes'siz ishlamaydi; production belgisi yoki
+ * haqiqiy foydalanuvchisi bor bazani rad etadi (TASK-024, SEC-R23-01).
  */
 const fs = require('fs');
 const path = require('path');
 const { Pool } = require('pg');
 const { ROOT, SQL_FILES } = require('./sqlFiles');
+const { findProductionData, productionDataMessage } = require('../src/db/demoData');
 
 (async () => {
   if (process.env.NODE_ENV === 'production') {
@@ -28,6 +30,13 @@ const { ROOT, SQL_FILES } = require('./sqlFiles');
   const local = ['localhost', '127.0.0.1', ''].includes(host.hostname) || host.searchParams.get('host');
   if (!local) {
     console.error("Faqat lokal bazani tiklash mumkin (host: localhost)");
+    process.exit(1);
+  }
+  // Production bazani (belgi yoki haqiqiy foydalanuvchi) o'chirib demo seed yozmaymiz (TASK-024, SEC-R23-01)
+  const found = await findProductionData(pool);
+  if (found.length) {
+    await pool.end();
+    console.error(`❌ ${productionDataMessage(found)}`);
     process.exit(1);
   }
   await pool.query('DROP SCHEMA IF EXISTS public CASCADE; DROP SCHEMA IF EXISTS auth CASCADE; CREATE SCHEMA public;');

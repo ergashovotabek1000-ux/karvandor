@@ -87,7 +87,7 @@ process.env.SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY || 'unused-i
 const express = require('express');
 const { openDatabase, migrate } = require('../src/db/localDb');
 const { acquirePgliteLock } = require('../src/db/pgliteLock');
-const { findDemoData, demoDataMessage } = require('../src/db/demoData');
+const { findDemoData, demoDataMessage, findProductionData, productionDataMessage, markProduction } = require('../src/db/demoData');
 const { telegramLoginRoute } = require('../src/modules/auth/telegramLogin');
 const { startGateway } = require('../src/bots/gateway');
 const rpc = require('../src/modules/distribution/rpc');
@@ -115,8 +115,18 @@ async function main() {
       await db.end().catch(() => {});
       throw new Error(demoDataMessage(found, { pglite: db.kind === 'pglite' }));
     }
+  } else {
+    // Teskari yo'nalish: demo (seed + imzosiz kirish) production bazada ishga tushmasin (SEC-R23-01).
+    // migrate({ demo: true }) ham shu tekshiruvni qiladi; bu yerda — seed'dan oldin, aniq xato matni bilan.
+    const found = await findProductionData(db);
+    if (found.length) {
+      await db.end().catch(() => {});
+      throw new Error(productionDataMessage(found));
+    }
   }
   await migrate(db, { demo: DEMO });
+  // Production belgisi (idempotent): bu bazada keyin demo rejimi ishga tushmaydi (SEC-R23-01)
+  if (!DEMO) await markProduction(db);
 
   rpc.setImplementation(pgRpc(db));
   const app = require('../src/app');

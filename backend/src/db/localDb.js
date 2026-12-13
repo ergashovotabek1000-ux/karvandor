@@ -46,10 +46,13 @@ function openPostgres(url) {
 
 /**
  * Qo'llanmagan migratsiyalarni (va demo rejimida demo seed'larni) tartib bilan qo'llaydi.
+ * demo: true production bazada (belgi yoki haqiqiy foydalanuvchi) hech narsa yozmasdan Error tashlaydi.
  * Har bir fayl alohida tranzaksiyada. Eski usulda (setup-local-db) yaratilgan bazada
  * 001–007 va Smart Distribution seed qo'llangan deb belgilanadi.
  */
 async function migrate(db, { demo, log = console.log } = {}) {
+  // Demo seed production bazaga hech qachon yozilmasin (TASK-024, SEC-R23-01) — har qanday chaqiruvchi uchun
+  if (demo) await require('./demoData').assertDemoAllowed(db);
   await db.exec(`CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
   let applied = new Set((await db.query('SELECT name FROM schema_migrations', [])).rows.map((r) => r.name));
   if (applied.size === 0) {

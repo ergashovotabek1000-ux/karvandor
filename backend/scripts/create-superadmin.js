@@ -14,8 +14,11 @@
  *  - users ga superadmin (kompaniyasiz) qo'shadi va audit_logs ga yozadi — bitta SQL buyruqda (atomar).
  *  - Shu Telegram ID bilan foydalanuvchi bor bo'lsa — hech narsa o'zgartirmaydi (xato).
  *  - Faol superadmin allaqachon bor bo'lsa — faqat --additional bilan qo'shimcha superadmin yaratadi.
+ *  - Muvaffaqiyatdan keyin bazaga production belgisini yozadi (schema_migrations 'mode/production'): bu bazada demo
+ *    rejimi (imzosiz kirish) endi ishga tushmaydi (TASK-024, SEC-R23-01).
  */
 const path = require('path');
+const { markProduction } = require('../src/db/demoData');
 
 const ACTION = 'user.superadmin.create';
 const SOURCE = 'scripts/create-superadmin.js';
@@ -81,6 +84,8 @@ async function createSuperadmin(db, { telegramId, fullName, username, additional
      SELECT (SELECT id FROM ins) AS user_id, (SELECT id FROM aud) AS audit_id`,
     [id, uname, name, ACTION, SOURCE, operator || null, admins[0].n > 0]);
   if (!rows[0] || !rows[0].user_id) throw new Error('Superadmin yaratilmadi (shu ID parallel ravishda qo\'shilgan bo\'lishi mumkin)');
+  // Haqiqiy superadmin bor baza — production: demo rejimi uni rad etsin (TASK-024, SEC-R23-01)
+  await markProduction(db);
   return { userId: rows[0].user_id, auditId: rows[0].audit_id };
 }
 
