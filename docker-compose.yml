@@ -29,7 +29,8 @@ services:
       DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:-karvandor}@db:5432/karvandor
       # Standart: production (.env'da JWT_SECRET va kamida bitta bot tokeni shart; SEC-001).
       # Demo (soxta ma'lumotlar, Telegram imzosisiz kirish) faqat aniq yoqiladi, buyruq qatorida:
-      #   KARVANDOR_MODE=demo docker compose up -d
+      #   KARVANDOR_MODE=demo docker compose -p karvandor-demo up -d   (alohida loyiha = alohida volume'lar;
+      #   demo production belgisi yoki haqiqiy foydalanuvchisi bor bazada ishga tushmaydi — SEC-R23-01)
       # KARVANDOR_MODE=demo ni .env ga yozmang (SEC-R18-02): .env boshqa serverga ko'chsa, demo jim yoqiladi.
       KARVANDOR_MODE: ${KARVANDOR_MODE:-production}
     volumes:

@@ -93,6 +93,10 @@ http://localhost:3000/health  → {"status":"ok"} bo'lishi kerak
 3. `NODE_ENV=production` ni qo'shing (`npm start` / Docker yo'lida `KARVANDOR_MODE` berilmasa ham production;
    demo faqat aniq `KARVANDOR_MODE=demo` bilan yoqiladi — SEC-001)
 4. Deploy bo'lgandan keyin URL ni nusxa oling (masalan: `https://karvandor-prod.up.railway.app`)
+5. Baza: `DATABASE_URL` (Postgres) bering. **O'rnatilgan PGlite (`DATABASE_URL`'siz) faqat bitta host va bitta jarayon
+   uchun** (SEC-R23-02): bir nechta replika/konteyner, umumiy Docker volume yoki tarmoq diski (NFS) bitta `data/`
+   papkani ochsa, qulf (`data/pglite.lock`) boshqa hostdagi jarayon tirikligini tekshira olmaydi va yozilgan ma'lumot
+   jim yo'qolishi mumkin. Docker / hosting = faqat Postgres (`docker-compose.yml` standart shunday).
 
 #### Mini Applar → Vercel
 
@@ -138,6 +142,10 @@ node backend/scripts/create-superadmin.js --telegram-id 987654321 --name "Ism Fa
 - O'rnatilgan PGlite: server shu papkada ishlab turgan bo'lsa, skript hech narsa yozmasdan rad etadi
   (`Baza papkasi band`, nol bo'lmagan exit; qulf fayli `data/pglite.lock`). Serverni to'xtatib qayta ishga tushiring.
   `DATABASE_URL` (Postgres) bilan server ishlab turganda ham ishlaydi.
+- Skript (va production server har ishga tushganda) bazaga production belgisini yozadi (`schema_migrations` da
+  `mode/production`): shu bazada demo rejimi (`npm run demo`, `KARVANDOR_MODE=demo`) endi ishga tushmaydi
+  (SEC-R23-01). Demo uchun alohida baza: `KARVANDOR_DATA_DIR=./data-demo npm run demo` yoki
+  `KARVANDOR_MODE=demo docker compose -p karvandor-demo up -d`.
 - Supabase (eski yo'l): `.env` da `DATABASE_URL` ga Supabase Postgres ulanish satrini (Project Settings → Database)
   qo'yib, shu skriptni ishlating. Yoki Supabase SQL Editor'da xuddi shu ishni qo'lda bajaring:
 
