@@ -146,6 +146,17 @@ node backend/scripts/create-superadmin.js --telegram-id 987654321 --name "Ism Fa
   `mode/production`): shu bazada demo rejimi (`npm run demo`, `KARVANDOR_MODE=demo`) endi ishga tushmaydi
   (SEC-R23-01). Demo uchun alohida baza: `KARVANDOR_DATA_DIR=./data-demo npm run demo` yoki
   `KARVANDOR_MODE=demo docker compose -p karvandor-demo up -d`.
+- Skript DEMO bazani rad etadi (demo seed qo'llangan yoki seed foydalanuvchilari bor — `--additional` bilan ham;
+  exit 1, hech narsa yozilmaydi) va demo seed uchun ajratilgan `900000000–900000999` oralig'idagi `--telegram-id` ni
+  rad etadi (SEC-R24-01). Haqiqiy superadmin faqat production bazada (alohida papka / alohida Postgres) yaratiladi.
+- **Hech qachon demo'ni production bazaga qarshi ishga tushirmang** (`npm run demo`, `KARVANDOR_MODE=demo`,
+  `npm run dev:pg -w backend` — ular ham production bazani rad etadi, lekin bu oxirgi himoya): demo bazadagi har bir
+  foydalanuvchi Telegram imzosisiz kira oladi. Demo bazaga haqiqiy odamlarni qo'shmang. `schema_migrations` dagi
+  `mode/production` belgisini (va `seed/%` qatorlarini) **qo'lda o'zgartirmang/o'chirmang** — bu himoyani o'chiradi
+  (SEC-R24-04).
+- `npm run reset` (o'rnatilgan baza) production bazani (belgi yoki haqiqiy foydalanuvchi) o'chirmaydi — exit 1.
+  Production ma'lumotini ataylab butunlay o'chirish kerak bo'lsa (avval nusxa oling):
+  `npm run reset -- --i-understand-production`. Demo bazani avvalgidek bayroqsiz tozalaydi.
 - Supabase (eski yo'l): `.env` da `DATABASE_URL` ga Supabase Postgres ulanish satrini (Project Settings → Database)
   qo'yib, shu skriptni ishlating. Yoki Supabase SQL Editor'da xuddi shu ishni qo'lda bajaring:
 

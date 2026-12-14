@@ -70,6 +70,11 @@ bo'lsa, demo'ni alohida compose loyihasida (alohida volume'lar) ishga tushiring:
 `KARVANDOR_MODE=demo PORT=3001 docker compose -p karvandor-demo up -d`; noutbukda — alohida papka:
 `KARVANDOR_DATA_DIR=./data-demo npm run demo`.
 
+**Demo'ni hech qachon production bazaga qarshi ishga tushirmang** (SEC-R24-04): demo bazadagi har bir foydalanuvchi
+Telegram imzosisiz kira oladi, shuning uchun demo bazaga haqiqiy odamlarni qo'shmang (`create-superadmin.js` demo
+bazani rad etadi). `schema_migrations` dagi `mode/production` belgisini qo'lda o'chirmang yoki o'zgartirmang — bu
+demo'ga qarshi himoyani o'chiradi. `data-demo/` kabi `data-*` papkalar git'da e'tiborsiz qoldiriladi (`.gitignore`).
+
 O'rnatilgan PGlite (`DATABASE_URL`'siz) **faqat bitta host va bitta jarayon** uchun (SEC-R23-02): bir nechta
 konteyner yoki umumiy Docker volume / tarmoq diski bitta `data/` papkani ochsa, qulf boshqa hostdagi jarayonni
 tekshira olmaydi va ma'lumot jim yo'qolishi mumkin. Docker va serverda faqat Postgres (`DATABASE_URL`) ishlating —
@@ -78,6 +83,10 @@ tekshira olmaydi va ma'lumot jim yo'qolishi mumkin. Docker va serverda faqat Pos
 Demo'dan production'ga o'tishda bazani albatta tozalang: production server demo ma'lumotli bazada ishga tushmaydi
 (SEC-R22-01) — demo foydalanuvchilarning (masalan superadmin `900000099`) Telegram ID'lari haqiqiy akkauntlarga tegishli
 bo'lishi mumkin. Docker: `docker compose down -v && docker compose up -d` (hamma ma'lumot o'chadi), noutbuk: `npm run reset`.
+
+`npm run reset` faqat demo (yoki bo'sh) bazani bayroqsiz o'chiradi: production bazada (belgi yoki haqiqiy
+foydalanuvchi) hech narsa o'chirmasdan to'xtaydi. Production ma'lumotini ataylab butunlay o'chirish uchun (avval
+nusxa oling): `npm run reset -- --i-understand-production`.
 
 ## 4. Telegram ichida (Mini App)
 
@@ -105,5 +114,7 @@ Berilmasa — haqiqiy koordinatalar asosidagi sxematik xarita ("SXEMA" yozuvi bi
 | Ma'lumotlar aralashib ketdi | `npm run reset` |
 | `production rejimi DEMO ma'lumotli bazada ishga tushmaydi` | Baza demo'dan qolgan: `npm run reset` (Docker: `docker compose down -v`), yoki demo uchun `npm run demo` |
 | `demo rejimi PRODUCTION bazada ishga tushmaydi` | Bu production baza: demo uchun alohida papka (`KARVANDOR_DATA_DIR=./data-demo npm run demo`) yoki Docker'da `docker compose -p karvandor-demo` |
+| `Bu PRODUCTION baza — npm run reset uni o'chirmaydi` | Bu papkada haqiqiy ma'lumot bor. Demo uchun boshqa papka: `KARVANDOR_DATA_DIR=./data-demo npm run demo`. Ataylab o'chirish: `npm run reset -- --i-understand-production` |
+| `bu DEMO baza — haqiqiy superadmin bu yerda yaratilmaydi` | `create-superadmin.js` ni production bazada ishga tushiring (boshqa `KARVANDOR_DATA_DIR` yoki production `DATABASE_URL`) |
 | `Baza papkasi band` | Shu `data/` papkasida server ishlab turibdi: avval uni to'xtating (o'rnatilgan baza bitta jarayonga; `npm run reset` ham server ishlab turganda rad etadi). Xatoda ko'rsatilgan pid Karvandor emasligiga ishonch hosil qilsangiz — `data/pglite.lock` ni o'chiring |
 | Telegram "ochib bo'lmadi" | Manzil `https://` bilan boshlanadimi? |

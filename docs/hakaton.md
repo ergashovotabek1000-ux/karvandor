@@ -80,7 +80,13 @@ Hammasi `✓` bo'lishi kerak (sahifalar, API, har bir rol demo kirishi). So'ng t
 Sinov paytida o'zgargan ma'lumotlarni boshlang'ich DEMO holatiga qaytarish:
 
 - Noutbukda: `npm run reset` (so'ng `npm run demo`).
+  (`npm run reset` production bazani — belgi yoki haqiqiy foydalanuvchi bor papkani — o'chirmaydi; demo uchun alohida
+  papka: `KARVANDOR_DATA_DIR=./data-demo npm run demo`.)
 - Docker'da: `docker compose -p karvandor-demo down -v && KARVANDOR_MODE=demo docker compose -p karvandor-demo up -d` (demo bazasi o'chiriladi va demo ma'lumot qayta yuklanadi).
+
+Demo bazaga haqiqiy odamlarni qo'shmang: demo bazadagi har bir foydalanuvchi Telegram imzosisiz kira oladi (SEC-R24-04).
+Demo'ni hech qachon production bazaga qarshi ishga tushirmang va `schema_migrations` dagi `mode/production` belgisini
+qo'lda o'zgartirmang.
 
 Hakatondan keyin shu serverni production'ga o'tkazishdan oldin demo'ni to'xtatib, uning volume'ini o'chiring
 (`docker compose -p karvandor-demo down -v`); production oddiy `docker compose up -d` bilan o'z volume'ida ishlaydi.
@@ -104,7 +110,7 @@ Demo `-p`'siz ishga tushirilgan bo'lsa — `docker compose down -v`. Production 
 
 ## Nima sinalgan, nima yo'q (7-dekabr holati)
 
-- Sinalgan: avtomatik testlar 112/112 (13-dekabr, TASK-024: toza klonda `npm install && npm test -w backend`,
+- Sinalgan: avtomatik testlar 122/122 (14-dekabr, TASK-026: toza klonda `npm install && npm test -w backend`,
   o'rnatilgan PGlite bazasi; Postgres 16 da oxirgi marta 69 ta test bilan sinalgan), `check:server` lokal serverda,
   brauzerda Telegram'ning soxta muhiti bilan (DEMO kirish, rol tanlash).
 - Sinalmagan: haqiqiy Telegram ichida (8-dekabr rejada), haqiqiy Yandex xarita kaliti, iPhone/Safari,
