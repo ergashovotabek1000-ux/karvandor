@@ -31,7 +31,9 @@ const hermetic = (dir) => ({
   KARVANDOR_MODE: '', ALLOW_INSECURE_DEV_AUTH: '', SD_DEMO_TOOLS: '', DATABASE_URL: '', JWT_SECRET: '',
   KARVANDOR_DATA_DIR: dir, KARVANDOR_BOTS: 'off', KARVANDOR_NO_QR: '1', HOST: '127.0.0.1',
 });
-const reset = (dir) => spawnSync(process.execPath, [RESET, '--yes'], { env: hermetic(dir), encoding: 'utf8', timeout: 60000 });
+const reset = (dir, ...extra) => spawnSync(process.execPath, [RESET, '--yes', ...extra], { env: hermetic(dir), encoding: 'utf8', timeout: 60000 });
+// TASK-026: reset o'qib bo'lmaydigan (bu yerdagi soxta) bazani production deb rad etadi — qulf sinovlarida aniq bayroq
+const PROD_FLAG = '--i-understand-production';
 const fakePglite = (dir) => {
   fs.mkdirSync(path.join(dir, 'pglite'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'pglite', 'PG_VERSION'), '17');
@@ -67,7 +69,13 @@ test('SEC-R23-05: npm run reset server ishlab turganda rad etadi (hech narsa o\'
 
     srv.kill('SIGTERM');
     await exited(srv);
-    const ok = reset(dir);
+    // TASK-026: bu production server bazasi (production belgisi) — bayroqsiz reset rad etadi, bayroq bilan ishlaydi
+    const prod = reset(dir);
+    assert.strictEqual(prod.status, 1, prod.stdout + prod.stderr);
+    assert.match(prod.stderr, /PRODUCTION baza/);
+    assert.ok(fs.existsSync(path.join(dir, 'pglite', 'PG_VERSION')));
+    assert.strictEqual(fs.existsSync(lockPath(dir)), false, 'rad etilganda qulf qolmasin');
+    const ok = reset(dir, PROD_FLAG);
     assert.strictEqual(ok.status, 0, ok.stdout + ok.stderr);
     assert.match(ok.stdout, /Baza tozalandi/);
     assert.strictEqual(fs.existsSync(path.join(dir, 'pglite')), false);
@@ -83,13 +91,13 @@ test('SEC-R23-05: reset — qulf yo\'q, o\'lik pid va boot\'dan oldingi qulf bil
   const sleeper = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'ignore' });
   try {
     fakePglite(dir);
-    let r = reset(dir);
+    let r = reset(dir, PROD_FLAG);
     assert.strictEqual(r.status, 0, r.stdout + r.stderr);
     assert.strictEqual(fs.existsSync(path.join(dir, 'pglite')), false);
 
     fakePglite(dir);
     writeLock(dir, { pid: await deadPid(), host: os.hostname(), role: 'server', startedAt: 'x' });
-    r = reset(dir);
+    r = reset(dir, PROD_FLAG);
     assert.strictEqual(r.status, 0, r.stdout + r.stderr);
     assert.strictEqual(fs.existsSync(path.join(dir, 'pglite')), false);
     assert.strictEqual(fs.existsSync(lockPath(dir)), false);
@@ -97,7 +105,7 @@ test('SEC-R23-05: reset — qulf yo\'q, o\'lik pid va boot\'dan oldingi qulf bil
     // Tirik pid, lekin qulf oldingi boot'dan (pid qayta ishlatilgan holat) — eskirgan
     fakePglite(dir);
     writeLock(dir, { pid: sleeper.pid, host: os.hostname(), role: 'server', startedAt: 'x', bootId: 'oldingi-boot', bootTime: 0 });
-    r = reset(dir);
+    r = reset(dir, PROD_FLAG);
     assert.strictEqual(r.status, 0, r.stdout + r.stderr);
     assert.strictEqual(fs.existsSync(path.join(dir, 'pglite')), false);
 
