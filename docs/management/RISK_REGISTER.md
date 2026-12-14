@@ -103,4 +103,5 @@ Manba: `docs/security/TASK-005-security.md`, `docs/audit/TASK-005-architecture.m
 |---|---|---|---|
 | R-021 | **Yangi: tasdiqlash oqimi yo'q.** Core haydovchi va transportni darhol tasdiqlangan holda yaratadi (`010:205,278`); dispetcher transportni o'zi tasdiqlay oladi (`sd_approve_vehicle`); haydovchini tasdiqlashning yagona yo'li legacy `PATCH /api/drivers/:id/approve`. Biznes qoidasi 3 ("faqat vakolatli korxona tasdiqlaydi") amalda to'liq bajarilmaydi | `docs/security/TASK-021-review.md` (SEC-R21-04/05); TASK-021 QA kuzatuvi | O'rta → asoschi qarori |
 | R-022 | **Yangi: tasdiq bekor qilingandan keyin buyurtma yo'lga chiqadi** (SEC-R21-01, jonli tasdiqlangan) | `010:409-415` | O'rta → TASK-028 |
+| R-021 | **Qaror qabul qilindi (D-019)**, amalga oshirish TASK-028 da | D-019 | O'rta → TASK-028 |
 
