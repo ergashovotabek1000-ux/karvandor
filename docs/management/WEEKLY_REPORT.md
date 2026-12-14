@@ -21,6 +21,7 @@ sessiyadan tekshirib bo'lmaydi.
 | TASK-011 — branchlarni solishtirish va testlar | `etidry`: `pg` bilan 69/69, toza o'rnatishda 31/35; `focused-lovelace`: 58/58; `c95hc0` ⊂ `etidry` |
 | PM hujjatlarini asosga birlashtirish | `claude/pm-baseline-etidry` (merge `9fcca27` + shu hujjat yangilanishlari) |
 | TASK-012 — `pg` bog'liqligi | `5edf0c6`; QA: toza klonda 69/69, production o'rnatishda `pg` bor |
+| TASK-026 — TASK-024 shartlari | 5 backend + 1 QA commit; 124/124, QA ACCEPT; security **shartsiz tasdiq** (`docs/security/TASK-026-review.md`) |
 | TASK-024 — TASK-023 shartlari | 3 backend + 1 QA commit; 113/113, QA ACCEPT; security shartli tasdiq (`docs/security/TASK-024-review.md`) |
 | TASK-023 — TASK-022 shartlari | 5 commit; QA 101/101, ACCEPT; security shartli tasdiq (`docs/security/TASK-023-review.md`) |
 | TASK-022 — TASK-018 shartlari (D-016) | 6 commit; QA 93/93, ACCEPT; security shartli tasdiq (`docs/security/TASK-022-review.md`) |
@@ -62,7 +63,7 @@ Yo'q — keyingi tasklar asoschi qarorlari va agent jamoasiga bog'liq.
 ## 7. Keyingi tavsiya etilgan qadamlar
 
 1. ~~TASK-012~~ — bajarildi.
-2. ~~TASK-005~~ — bajarildi. TASK-018 — bajarildi (shartli tasdiq). TASK-022 — bajarildi (D-016). TASK-023 — bajarildi. TASK-024 — bajarildi. **Keyingi:** TASK-026 (SEC-R24-01 birinchi production'dan oldin shart), keyin TASK-019/020 (legacy qatlamni olib tashlash); asoschi qarori: ommaviy hakaton demosi.
+2. ~~TASK-005~~ — bajarildi. TASK-018 — bajarildi (shartli tasdiq). TASK-022 — bajarildi (D-016). TASK-023 — bajarildi. TASK-024, TASK-026 — bajarildi (demo/production xavfsizlik zanjiri yopildi). **Keyingi:** `main` ga birlashtirish, keyin TASK-019/020 (legacy qatlamni olib tashlash); asoschi qarori: ommaviy hakaton demosi.
 3. ~~TASK-014~~ — bajarildi, `main` = `007da5c` (keyingi hujjat commiti bilan).
 4. TASK-013 — muzlatish yondashuvini taklif qilish va asoschiga tasdiqqa berish.
 

@@ -91,3 +91,9 @@ Manba: `docs/security/TASK-005-security.md`, `docs/audit/TASK-005-architecture.m
 |---|---|---|---|
 | R-020 | **SEC-R23-01 yopildi:** demo rejimi production belgisi yoki haqiqiy foydalanuvchisi bor bazani rad etadi (jonli qayta sinov 3-qadamda to'xtaydi). Qoldiq Past: `create-superadmin` demo bazada ishlaydi va seed oralig'idagi ID'ni qabul qiladi (SEC-R24-01 / QA-024-01), `dev-pg-server` tekshiruvsiz (SEC-R24-02). Ataylab SQL bilan belgi buzilishi — Info (SEC-R24-04) | `docs/security/TASK-024-review.md` | Past → TASK-026 |
 
+## TASK-026 dan keyingi holat (2026-12-14)
+
+| ID | Holat | Dalil | Daraja |
+|---|---|---|---|
+| R-020 | **Yopildi (amalda):** SEC-R23-01 (TASK-024), SEC-R24-01/02/03 (TASK-026) yopildi; demo ↔ production ikki yo'nalishda, create-superadmin, dev-pg-server va reset himoyalangan. Qoldiq faqat Info: ataylab SQL/`search_path` manipulyatsiyasi (SEC-R24-04, SEC-R26-01) | `docs/security/TASK-026-review.md` | Info → TASK-027 (ixtiyoriy) |
+
