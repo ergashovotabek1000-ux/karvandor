@@ -63,7 +63,7 @@ Yo'q — keyingi tasklar asoschi qarorlari va agent jamoasiga bog'liq.
 ## 7. Keyingi tavsiya etilgan qadamlar
 
 1. ~~TASK-012~~ — bajarildi.
-2. ~~TASK-005~~ — bajarildi. TASK-018 — bajarildi (shartli tasdiq). TASK-022 — bajarildi (D-016). TASK-023 — bajarildi. TASK-024, TASK-026 — bajarildi (demo/production xavfsizlik zanjiri yopildi). **Keyingi:** `main` ga birlashtirish, keyin TASK-019/020 (legacy qatlamni olib tashlash); asoschi qarori: ommaviy hakaton demosi.
+2. ~~TASK-005~~ — bajarildi. TASK-018 — bajarildi (shartli tasdiq). TASK-022 — bajarildi (D-016). TASK-023 — bajarildi. TASK-024, TASK-026 — bajarildi (demo/production xavfsizlik zanjiri yopildi). `main` ga birlashtirildi (D-018). **Keyingi:** TASK-019/020 (legacy qatlamni olib tashlash); asoschi qarori: ommaviy hakaton demosi.
 3. ~~TASK-014~~ — bajarildi, `main` = `007da5c` (keyingi hujjat commiti bilan).
 4. TASK-013 — muzlatish yondashuvini taklif qilish va asoschiga tasdiqqa berish.
 
