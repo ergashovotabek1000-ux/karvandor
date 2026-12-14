@@ -9,6 +9,9 @@
  *  - Demo vositalari (SD_DEMO_TOOLS) standart o'chiq: kerak bo'lsa SD_DEMO_TOOLS=true ni aniq bering.
  *  - Standart faqat 127.0.0.1 da tinglaydi (boshqa interfeys uchun HOST=0.0.0.0 ni aniq bering).
  *  - 500 javobida ichki xato matni qaytarilmaydi (u server logiga yoziladi).
+ *  - Tinglashdan (imzosiz demo login ochilishidan) OLDIN bazani tekshiradi: production belgisi yoki haqiqiy
+ *    foydalanuvchi bo'lsa (findProductionData, start.js bilan bir xil) — exit 1 (TASK-026, SEC-R24-02). Bazaga
+ *    ulanib bo'lmasa ham ishga tushmaydi (tekshirilmagan baza ustida imzosiz login ochilmaydi).
  *
  * Faqat /api/auth/telegram va /api/v1/distribution ishlaydi (boshqa routerlar Supabase talab qiladi).
  * Production'da ishlatilmaydi: u yerda `npm start` (scripts/start.js).
@@ -83,13 +86,26 @@ outer.post('/api/auth/telegram', express.json(), async (req, res) => {
 });
 outer.use(app);
 
-// Cross-docking kechikishini har daqiqada tekshirish
-setInterval(() => {
-  rpc.call('sd_flag_crossdock_delays', {})
-    .then((n) => n && console.log(`⚠️  ${n} ta cross-docking kechikishi haqida ogohlantirish`))
-    .catch((e) => console.error(e.message));
-}, 60 * 1000);
-
 const PORT = process.env.PORT || 3000;
 const HOST = process.env.HOST || '127.0.0.1';
-outer.listen(PORT, HOST, () => console.log(`✅ Smart Distribution dev server (Postgres) — http://${HOST}:${PORT}`));
+// Imzosiz demo login production bazada ochilmasin (TASK-026, SEC-R24-02): tekshiruv tinglashdan oldin
+const { assertDemoAllowed } = require('../src/db/demoData');
+assertDemoAllowed(pool).then(() => {
+  outer.listen(PORT, HOST, () => console.log(`✅ Smart Distribution dev server (Postgres) — http://${HOST}:${PORT}`));
+  // Cross-docking kechikishini har daqiqada tekshirish
+  setInterval(() => {
+    rpc.call('sd_flag_crossdock_delays', {})
+      .then((n) => n && console.log(`⚠️  ${n} ta cross-docking kechikishi haqida ogohlantirish`))
+      .catch((err) => console.error(err.message));
+  }, 60 * 1000);
+}, (e) => {
+  if (e.code === 'PRODUCTION_DATABASE') {
+    console.error(`❌ dev-pg-server: ${e.message}`);
+  } else {
+    // Tafsilot (masalan ulanish xatosi) — faqat shu lokal konsolda; baza manzili chiqarilmaydi
+    console.error(`❌ dev-pg-server: bazani tekshirib bo'lmadi (${e.code || e.message}) — server ishga tushmadi.`);
+    console.error('   Cannot verify the database is not a production one; refusing to serve unsigned demo login.');
+  }
+  pool.end().catch(() => {});
+  process.exit(1);
+});
