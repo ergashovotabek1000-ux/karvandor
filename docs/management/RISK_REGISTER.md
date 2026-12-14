@@ -97,3 +97,10 @@ Manba: `docs/security/TASK-005-security.md`, `docs/audit/TASK-005-architecture.m
 |---|---|---|---|
 | R-020 | **Yopildi (amalda):** SEC-R23-01 (TASK-024), SEC-R24-01/02/03 (TASK-026) yopildi; demo ↔ production ikki yo'nalishda, create-superadmin, dev-pg-server va reset himoyalangan. Qoldiq faqat Info: ataylab SQL/`search_path` manipulyatsiyasi (SEC-R24-04, SEC-R26-01) | `docs/security/TASK-026-review.md` | Info → TASK-027 (ixtiyoriy) |
 
+## TASK-021 dan keyingi holat (2026-12-14)
+
+| ID | Holat | Dalil | Daraja |
+|---|---|---|---|
+| R-021 | **Yangi: tasdiqlash oqimi yo'q.** Core haydovchi va transportni darhol tasdiqlangan holda yaratadi (`010:205,278`); dispetcher transportni o'zi tasdiqlay oladi (`sd_approve_vehicle`); haydovchini tasdiqlashning yagona yo'li legacy `PATCH /api/drivers/:id/approve`. Biznes qoidasi 3 ("faqat vakolatli korxona tasdiqlaydi") amalda to'liq bajarilmaydi | `docs/security/TASK-021-review.md` (SEC-R21-04/05); TASK-021 QA kuzatuvi | O'rta → asoschi qarori |
+| R-022 | **Yangi: tasdiq bekor qilingandan keyin buyurtma yo'lga chiqadi** (SEC-R21-01, jonli tasdiqlangan) | `010:409-415` | O'rta → TASK-028 |
+
