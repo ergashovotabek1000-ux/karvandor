@@ -126,8 +126,10 @@ test('SEC-R23-05: boot\'dan oldingi qulf eskirgan (boot_id yoki boot vaqti); shu
     assert.throws(() => acquirePgliteLock({ dataDir: dir, role: 'create-superadmin' }), (e) =>
       e.code === 'PGLITE_LOCKED' && e.message.includes(`ps -p ${sleeper.pid}`) && e.message.includes(lockPath(dir)));
 
-    // Boot vaqti bo'yicha (boot_id yo'q, masalan macOS): bir soat oldingi boot — eskirgan
-    writeLock(dir, { pid: sleeper.pid, host: os.hostname(), role: 'server', startedAt: 'x', bootTime: bootTime - 3600 * 1000 });
+    // boot_id yo'q (masalan macOS): TASK-026 / SEC-R24-03 dan beri devor soatidagi boot vaqti EMAS, monoton uptime
+    // hal qiladi — qulfdagi uptimeAtStart hozirgidan katta bo'lsa (tizim qayta yuklangan) eskirgan
+    writeLock(dir, { pid: sleeper.pid, host: os.hostname(), role: 'server', startedAt: 'x', bootTime: bootTime - 3600 * 1000,
+      uptimeAtStart: os.uptime() + 3600 });
     const st = inspectLock(dir);
     assert.strictEqual(st.held, false);
     assert.strictEqual(st.reason, 'boot');
@@ -138,6 +140,7 @@ test('SEC-R23-05: boot\'dan oldingi qulf eskirgan (boot_id yoki boot vaqti); shu
     const mine = JSON.parse(fs.readFileSync(got.file, 'utf8'));
     assert.strictEqual(mine.pid, process.pid);
     assert.ok(Number.isFinite(mine.bootTime), 'qulfga boot vaqti yozilsin');
+    assert.ok(Number.isFinite(mine.uptimeAtStart), 'qulfga uptimeAtStart yozilsin (SEC-R24-03)');
     if (fs.existsSync('/proc/sys/kernel/random/boot_id')) assert.ok(mine.bootId, 'qulfga boot_id yozilsin');
     got.release();
     assert.deepStrictEqual(fs.readdirSync(dir), [], 'vaqtinchalik/marker fayllar qolmasin');

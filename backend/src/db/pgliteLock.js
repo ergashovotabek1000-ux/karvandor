@@ -5,7 +5,7 @@
  * papkani "muvaffaqiyatli" ochadi, lekin yozganlari birinchi jarayon yopilganda yo'qoladi. PGlite'ning o'z
  * `postmaster.pid` fayli qulf emas (pid doim -42, ikkinchi ochilish rad etilmaydi), shuning uchun o'z qulfimiz:
  *
- *   <KARVANDOR_DATA_DIR>/pglite.lock  — JSON { pid, host, role, startedAt, bootId, bootTime, nonce }
+ *   <KARVANDOR_DATA_DIR>/pglite.lock  — JSON { pid, host, role, startedAt, bootId, bootTime, uptimeAtStart, nonce }
  *
  * CHEKLOV: PGlite faqat BITTA HOST va BITTA JARAYON uchun. Bir nechta konteyner/host bitta papkani (umumiy Docker
  * volume, NFS) ochishi kerak bo'lsa — Postgres (DATABASE_URL) ishlating. Qulf boshqa hostdagi jarayon tirikligini
@@ -18,6 +18,11 @@
  *  - Fayl bor bo'lsa, shu hostda: qulf hozirgi tizim yuklanishidan (boot) OLDIN yozilgan bo'lsa — eskirgan (pid qayta
  *    ishlatilgan bo'lishi mumkin, SEC-R23-05); aks holda jarayon tirikmi — `process.kill(pid, 0)`. O'lik bo'lsa
  *    (SIGKILL, elektr o'chishi) — eskirgan.
+ *    "Oldingi boot" qarori: Linux'da `boot_id`; u bo'lmasa (macOS/Windows) — MONOTON belgi (TASK-026, SEC-R24-03):
+ *    qulfga `uptimeAtStart = os.uptime()` yoziladi, hozirgi `os.uptime()` undan KICHIK bo'lsa — tizim qayta yuklangan.
+ *    Bitta boot ichida uptime faqat o'sadi, devor soati (qo'lda o'zgartirish, NTP, VM tiklanishi) ta'sir qilmaydi.
+ *    Bu maydoni yo'q eski qulf (faqat `bootTime`) — xavfsiz tomon: oldingi boot deb hisoblanmaydi, pid tirik bo'lsa rad.
+ *    `bootTime` faqat ma'lumot uchun yoziladi (qarorda ishlatilmaydi).
  *  - Boshqa host yozgan qulfni tekshirib bo'lmaydi: server uni eskirgan deb oladi (konteyner qayta yaratilganda
  *    hostname o'zgaradi) va ogohlantirish chiqaradi; operator skripti esa xavfsiz tomonga — rad etadi.
  *  - Eskirgan qulfni egallash atomar (SEC-R23-02): eskirgan qulf mazmuniga bog'langan `pglite.lock.takeover-<hash>`
@@ -31,8 +36,6 @@ const os = require('os');
 const path = require('path');
 
 const LOCK_NAME = 'pglite.lock';
-// Tizim soati (NTP) siljishi uchun zaxira: boot vaqti shuncha farq qilsagina "boot'dan oldin" deyiladi
-const BOOT_TOLERANCE_MS = 5 * 60 * 1000;
 
 const SINGLE_HOST_NOTE =
   "   PGlite faqat bitta host va bitta jarayon uchun: bir nechta konteyner/host (umumiy Docker volume, NFS) bitta\n" +
@@ -57,11 +60,14 @@ function parse(raw) {
   try { const o = JSON.parse(raw); return o && typeof o === 'object' ? o : null; } catch { return null; }
 }
 
-/** Qulf shu tizim yuklanishidan oldin yozilganmi (boot_id yoki boot vaqti bo'yicha). */
+/**
+ * Qulf shu tizim yuklanishidan oldin yozilganmi: boot_id bo'yicha, u bo'lmasa monoton uptime bo'yicha (SEC-R24-03).
+ * Devor soatiga bog'liq emas. Aniqlab bo'lmasa — false (pid tirikligi tekshiriladi: xavfsiz tomon).
+ */
 function fromPreviousBoot(owner) {
   const bootId = currentBootId();
   if (owner.bootId && bootId) return owner.bootId !== bootId;
-  if (Number.isFinite(owner.bootTime)) return owner.bootTime < currentBootTime() - BOOT_TOLERANCE_MS;
+  if (typeof owner.uptimeAtStart === 'number' && Number.isFinite(owner.uptimeAtStart)) return os.uptime() < owner.uptimeAtStart;
   return false;
 }
 
@@ -176,7 +182,7 @@ function acquirePgliteLock({ dataDir, role, trustForeignHost = false, warn = (m)
   const file = lockPath(dataDir);
   const me = {
     pid: process.pid, host: os.hostname(), role, startedAt: new Date().toISOString(),
-    bootId: currentBootId(), bootTime: currentBootTime(), nonce: crypto.randomBytes(8).toString('hex'),
+    bootId: currentBootId(), bootTime: currentBootTime(), uptimeAtStart: os.uptime(), nonce: crypto.randomBytes(8).toString('hex'),
   };
   const content = JSON.stringify(me);
   const markers = [];
