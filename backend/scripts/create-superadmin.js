@@ -16,9 +16,14 @@
  *  - Faol superadmin allaqachon bor bo'lsa — faqat --additional bilan qo'shimcha superadmin yaratadi.
  *  - Muvaffaqiyatdan keyin bazaga production belgisini yozadi (schema_migrations 'mode/production'): bu bazada demo
  *    rejimi (imzosiz kirish) endi ishga tushmaydi (TASK-024, SEC-R23-01).
+ *  - DEMO bazani rad etadi (findDemoData: seed qo'llangan / seed foydalanuvchilari): demo bazadagi har bir foydalanuvchi
+ *    imzosiz kira oladi, shuning uchun haqiqiy superadmin u yerda yaratilmaydi (TASK-026, SEC-R24-01). Hech narsa
+ *    yozilmaydi (na foydalanuvchi, na production belgisi). Production uchun alohida baza ishlating.
+ *  - Demo seed Telegram ID oralig'idagi (SEED_TELEGRAM_ID_RANGE) ID'ni rad etadi: bunday foydalanuvchi bazani "demo"
+ *    deb belgilaydi va keyingi `npm start` ishga tushmaydi (SEC-R24-01, B9).
  */
 const path = require('path');
-const { markProduction } = require('../src/db/demoData');
+const { markProduction, findDemoData, SEED_TELEGRAM_ID_RANGE } = require('../src/db/demoData');
 
 const ACTION = 'user.superadmin.create';
 const SOURCE = 'scripts/create-superadmin.js';
@@ -46,6 +51,13 @@ async function createSuperadmin(db, { telegramId, fullName, username, additional
   if (!/^[1-9]\d{4,14}$/.test(id) || id === '123456789') {
     throw new Error('--telegram-id haqiqiy raqamli Telegram ID bo\'lishi kerak (@userinfobot), namunaviy 123456789 emas');
   }
+  if (Number(id) >= SEED_TELEGRAM_ID_RANGE.min && Number(id) <= SEED_TELEGRAM_ID_RANGE.max) {
+    throw new Error(
+      `--telegram-id ${id} demo seed uchun ajratilgan oraliqda (${SEED_TELEGRAM_ID_RANGE.min}–${SEED_TELEGRAM_ID_RANGE.max}): ` +
+      "bunday foydalanuvchi bazani demo deb belgilaydi va production server ishga tushmaydi. Haqiqiy Telegram ID ni kiriting.\n" +
+      `   Telegram ID range ${SEED_TELEGRAM_ID_RANGE.min}-${SEED_TELEGRAM_ID_RANGE.max} is reserved for demo seed data; ` +
+      'use the real Telegram ID. Nothing was changed.');
+  }
   const name = String(fullName || '').trim();
   if (!name) throw new Error('--name kerak (superadmin ismi)');
   const uname = username ? String(username).trim().replace(/^@/, '') : null;
@@ -54,6 +66,20 @@ async function createSuperadmin(db, { telegramId, fullName, username, additional
     "SELECT to_regclass('public.users') IS NOT NULL AS users, to_regclass('public.audit_logs') IS NOT NULL AS audit", []);
   if (!tables[0].users || !tables[0].audit) {
     throw new Error('users/audit_logs jadvallari topilmadi: avval serverni bir marta ishga tushiring (npm start), keyin qayta urinib ko\'ring');
+  }
+
+  // Demo bazada haqiqiy superadmin yaratilmaydi: demo server uni imzosiz login bilan ochib qo'yadi (SEC-R24-01)
+  const demo = await findDemoData(db);
+  if (demo.length) {
+    throw new Error([
+      "bu DEMO baza — haqiqiy superadmin bu yerda yaratilmaydi (SEC-R24-01). Hech narsa o'zgartirilmadi:",
+      ...demo.map((f) => `   - ${f}`),
+      "   Demo bazadagi har bir foydalanuvchi imzosiz (Telegram imzosisiz) kira oladi. Production uchun ALOHIDA baza ishlating:",
+      "   - o'rnatilgan baza: boshqa KARVANDOR_DATA_DIR (masalan ./data), avval npm start, so'ng shu skript",
+      "   - Postgres/Docker: production DATABASE_URL (demo'dan alohida baza/volume)",
+      '   This is a DEMO database (demo seed data found); a real superadmin is not created here. Nothing was changed.',
+      '   Use a separate production database (another KARVANDOR_DATA_DIR or production DATABASE_URL).',
+    ].join('\n'));
   }
 
   const { rows: existing } = await db.query('SELECT id, role, is_active FROM users WHERE telegram_id = $1::bigint', [id]);
