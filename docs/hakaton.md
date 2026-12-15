@@ -110,8 +110,8 @@ Demo `-p`'siz ishga tushirilgan bo'lsa — `docker compose down -v`. Production 
 
 ## Nima sinalgan, nima yo'q (7-dekabr holati)
 
-- Sinalgan: avtomatik testlar 133/133 (14-dekabr, TASK-021: `npm test -w backend`, o'rnatilgan PGlite bazasi;
-  Postgres 16 da to'liq to'plam oxirgi marta 69 ta test bilan, TASK-021 da core/dbsecurity/TASK-021 testlari 19/19), `check:server` lokal serverda,
+- Sinalgan: avtomatik testlar 151 ta (15-dekabr, TASK-028: `npm test -w backend`, o'rnatilgan PGlite bazasi — 150 o'tdi,
+  1 ta faqat haqiqiy Postgres uchun bo'lgan poyga testi o'tkazib yuboriladi; Postgres 16 da to'liq to'plam 151/151), `check:server` lokal serverda,
   brauzerda Telegram'ning soxta muhiti bilan (DEMO kirish, rol tanlash).
 - Sinalmagan: haqiqiy Telegram ichida (8-dekabr rejada), haqiqiy Yandex xarita kaliti, iPhone/Safari,
   Docker obrazi (sinov muhitida Docker yo'q), Supabase'da migratsiyalar.
