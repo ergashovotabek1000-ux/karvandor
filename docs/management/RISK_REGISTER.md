@@ -105,3 +105,11 @@ Manba: `docs/security/TASK-005-security.md`, `docs/audit/TASK-005-architecture.m
 | R-022 | **Yangi: tasdiq bekor qilingandan keyin buyurtma yo'lga chiqadi** (SEC-R21-01, jonli tasdiqlangan) | `010:409-415` | O'rta → TASK-028 |
 | R-021 | **Qaror qabul qilindi (D-019)**, amalga oshirish TASK-028 da | D-019 | O'rta → TASK-028 |
 
+## TASK-028 dan keyingi holat (2026-12-15)
+
+| ID | Holat | Dalil | Daraja |
+|---|---|---|---|
+| R-021 | **Core qatlamida yopildi** (D-019 amalga oshirildi). Qoldiq: legacy `/api/drivers` D-019 ni chetlab o'tadi (SEC-R28-05) | `docs/security/TASK-028-review.md` | O'rta → TASK-019 |
+| R-022 | **Core qatlamida yopildi:** yo'lga chiqishda tasdiq qayta tekshiriladi. Qoldiq: SD/MP muzlatilgan modullar (SEC-R28-02/06) | ↑ | Past → TASK-029 |
+| R-023 | **Yangi: 012 qulf tartibi deadlock keltiradi** (200 iteratsiyada 17 ta `40P01` → foydalanuvchiga 500) | SEC-R28-01 | O'rta → TASK-029 |
+

@@ -21,6 +21,7 @@ sessiyadan tekshirib bo'lmaydi.
 | TASK-011 — branchlarni solishtirish va testlar | `etidry`: `pg` bilan 69/69, toza o'rnatishda 31/35; `focused-lovelace`: 58/58; `c95hc0` ⊂ `etidry` |
 | PM hujjatlarini asosga birlashtirish | `claude/pm-baseline-etidry` (merge `9fcca27` + shu hujjat yangilanishlari) |
 | TASK-012 — `pg` bog'liqligi | `5edf0c6`; QA: toza klonda 69/69, production o'rnatishda `pg` bor |
+| TASK-028 — D-019 tasdiqlash oqimi | migratsiya 012; 156 test (Postgres 16 da 156/156), QA ACCEPT; security shartli tasdiq (`docs/security/TASK-028-review.md`) |
 | TASK-021 — tayinlashda tasdiq tekshiruvi (biznes qoidasi 3) | migratsiya 011; 138/138, QA ACCEPT; security shartli tasdiq (`docs/security/TASK-021-review.md`) |
 | TASK-026 — TASK-024 shartlari | 5 backend + 1 QA commit; 124/124, QA ACCEPT; security **shartsiz tasdiq** (`docs/security/TASK-026-review.md`) |
 | TASK-024 — TASK-023 shartlari | 3 backend + 1 QA commit; 113/113, QA ACCEPT; security shartli tasdiq (`docs/security/TASK-024-review.md`) |
