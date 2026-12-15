@@ -68,6 +68,18 @@ router.put('/vehicles/:id', h(async (req, res) => {
   ok(res)(await call('core_vehicle_save', { p_ctx: ctx(req), p_id: req.params.id, p_data: data }));
 }));
 
+// ── Tasdiqlash (D-019): faqat rahbar; tasdiqlash yoki bekor qilish ──
+const approvedFlag = (req) => {
+  if (typeof req.body?.approved !== 'boolean') throw bad("approved true yoki false bo'lishi kerak");
+  return req.body.approved;
+};
+router.post('/drivers/:id/approval', h(async (req, res) => {
+  ok(res)(await call('core_driver_approve', { p_ctx: ctx(req), p_driver_id: req.params.id, p_approved: approvedFlag(req) }));
+}));
+router.post('/vehicles/:id/approval', h(async (req, res) => {
+  ok(res)(await call('core_vehicle_approve', { p_ctx: ctx(req), p_vehicle_id: req.params.id, p_approved: approvedFlag(req) }));
+}));
+
 // ── Buyurtmalar ──
 const ORDER = ['cargo_name', 'cargo_weight', 'car_type_needed', 'from_city', 'to_city', 'from_address', 'to_address',
                'customer_name', 'customer_phone', 'customer_company', 'price', 'pickup_date', 'delivery_date', 'notes'];

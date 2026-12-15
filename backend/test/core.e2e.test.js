@@ -58,11 +58,12 @@ test('Asosiy API senariy', async (t) => {
   });
 
   let newDriver;
-  await t.test('xodimlar: rahbar qo\'shadi, dispetcher qo\'sha olmaydi, rahbar rahbar yarata olmaydi', async () => {
+  await t.test('xodimlar: rahbar qo\'shadi, dispetcher boshqa rol qo\'sha olmaydi, rahbar rahbar yarata olmaydi', async () => {
     const list = await call('disp', 'get', '/api/v1/core/staff');
     assert.strictEqual(list.status, 200);
     assert.ok(list.body.every((u) => u.company_id === M));
-    assert.strictEqual((await call('disp', 'post', '/api/v1/core/staff', { telegram_id: 900000501, full_name: 'X', role: 'driver' })).status, 403);
+    // D-019 (TASK-028): dispetcher faqat haydovchi qo'sha oladi (pending) — boshqa rol 403 (task028 testida to'liq)
+    assert.strictEqual((await call('disp', 'post', '/api/v1/core/staff', { telegram_id: 900000501, full_name: 'X', role: 'dispatcher' })).status, 403);
     assert.strictEqual((await call('dir', 'post', '/api/v1/core/staff', { telegram_id: 900000501, full_name: 'X', role: 'director' })).status, 403);
     const r = await call('dir', 'post', '/api/v1/core/staff', { telegram_id: 900000501, full_name: 'Yangi Haydovchi (TEST)', phone: '+998900000501', role: 'driver' });
     assert.strictEqual(r.status, 201, JSON.stringify(r.body));
