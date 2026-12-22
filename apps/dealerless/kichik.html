@@ -29,7 +29,7 @@ async function load() {
   const next = leg.stops.find(s => s.status !== 'done');
   const waiting = leg.stops.filter(s => s.status === 'done' && s.delivery.status === 'awaiting_shop');
   const accepted = leg.stops.filter(s => s.delivery.status === 'accepted').length;
-  const alert = [...leg.notifications].pop();
+  const alert = leg.notifications.filter(n => n.type !== 'dl_gps').pop();
 
   let sheet;
   if (!handed) {

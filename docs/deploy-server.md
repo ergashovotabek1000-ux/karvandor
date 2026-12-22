@@ -30,6 +30,8 @@ cp .env.example .env && nano .env  # tokenlar, Supabase, JWT_SECRET, DEALERLESS_
 - `JWT_SECRET` — uzun tasodifiy satr
 - `ADMIN_/DRIVER_/CARGO_/SHOP_BOT_TOKEN` va `..._BOT_USERNAME`
 - `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SUPERADMIN_TELEGRAM_ID`
+- `BOT_INTERNAL_SECRET` — uzun tasodifiy satr: haydovchi botiga yuborilgan
+  Jonli joylashuv shu kalit bilan backendga yoziladi (bo'sh bo'lsa, o'chiq)
 
 ## 2. HTTPS (Caddy)
 

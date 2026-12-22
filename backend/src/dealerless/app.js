@@ -36,7 +36,7 @@ function createLiveApp({ adapter, env = process.env, fetch = globalThis.fetch, s
   const bots = { driver: env.DRIVER_BOT_USERNAME, shop: env.SHOP_BOT_USERNAME, admin: env.ADMIN_BOT_USERNAME, cargo: env.CARGO_BOT_USERNAME };
 
   const app = express();
-  app.use('/api/dl', express.json({ limit: '1mb' }), createDealerlessRouter({ withService: fn => runner.run(fn), resolveActor, auth, bots }));
+  app.use('/api/dl', express.json({ limit: '1mb' }), createDealerlessRouter({ withService: fn => runner.run(fn), resolveActor, auth, bots, internalSecret: env.BOT_INTERNAL_SECRET }));
   app.use('/dl', express.static(path.join(ROOT, 'apps', 'dealerless')));
   // MapLibre GL JS o'z serverimizdan (CDN'ga bog'liq emas); xarita stili OpenFreeMap'dan.
   app.use('/vendor/maplibre', express.static(path.dirname(require.resolve('maplibre-gl/dist/maplibre-gl.js')), { maxAge: '7d' }));

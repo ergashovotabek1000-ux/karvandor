@@ -8,8 +8,52 @@ const { Bot, InlineKeyboard } = require('grammy');
 const { startUrl, webAppKeyboard } = require('../../shared/start');
 
 // Bir xil bot: lokal (long polling), serverda bots/server.js yoki backend webhook (/tg/driver).
-function createBot(token = process.env.DRIVER_BOT_TOKEN) {
+// Joylashuv backendga: POST ${BACKEND_URL}/api/dl/internal/location (BOT_INTERNAL_SECRET bilan).
+function createBot(token = process.env.DRIVER_BOT_TOKEN, {
+  fetch = globalThis.fetch,
+  backendUrl = process.env.BACKEND_URL || 'http://localhost:3000',
+  secret = process.env.BOT_INTERNAL_SECRET,
+} = {}) {
   const bot = new Bot(token);
+
+  // ── Joylashuv (oddiy yoki Jonli joylashuv) ───────
+  // Mini App yopilsa ham haydovchi joyi kelib turadi: Live Location har
+  // yangilanishi edited_message bo'lib keladi va backendga yoziladi.
+  const forward = async (ctx, msg, first) => {
+    const loc = msg.location;
+    const body = { telegram_id: ctx.from.id, lat: loc.latitude, lng: loc.longitude, accuracy: loc.horizontal_accuracy ?? null, live: Boolean(loc.live_period) };
+    let status = 0;
+    try {
+      if (!secret) throw new Error('BOT_INTERNAL_SECRET sozlanmagan');
+      const res = await fetch(`${String(backendUrl).replace(/\/+$/, '')}/api/dl/internal/location`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-karvandor-bot-secret': secret },
+        body: JSON.stringify(body),
+      });
+      status = res.status;
+    } catch (e) {
+      console.error('Driver bot location forward failed:', e.message);
+    }
+    if (!first) return; // jonli yangilanishlarga javob yozilmaydi
+    if (status === 200) {
+      await ctx.reply(body.live
+        ? '📍 Jonli joylashuv qabul qilindi. Ilova yopiq bo‘lsa ham do‘kon va dispecher mashinangizni ko‘radi.'
+        : '📍 Joylashuv qabul qilindi. Doimiy kuzatuv uchun «Jonli joylashuvni ulashish»ni tanlang (📎 → Joylashuv).');
+    } else if (status === 403) {
+      await ctx.reply('⛔ Hisobingiz bloklangan yoki haydovchi emassiz.');
+    } else if (status === 404) {
+      await ctx.reply('Siz hali ro‘yxatdan o‘tmagansiz. Korxonangizdan taklif havolasini so‘rang.');
+    } else {
+      await ctx.reply('⚠️ Joylashuvni hozir saqlab bo‘lmadi. Birozdan keyin yana urinib ko‘ring.');
+    }
+  };
+  bot.on('message:location', ctx => forward(ctx, ctx.message, true));
+  bot.on('edited_message:location', ctx => forward(ctx, ctx.editedMessage, false));
+
+  bot.command('joylashuv', ctx => ctx.reply(
+    '📍 <b>Jonli joylashuvni yoqish</b>\n\n1. Pastdagi 📎 tugmasini bosing\n2. «Joylashuv»ni tanlang\n3. «Jonli joylashuvni ulashish» → 8 soat\n\nShunda ilova yopiq yoki telefon qulflangan bo‘lsa ham mashinangiz xaritada ko‘rinadi.',
+    { parse_mode: 'HTML' },
+  ));
 
   // ── /start ────────────────────────────────────
   bot.command('start', async (ctx) => {

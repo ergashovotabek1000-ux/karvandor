@@ -1,11 +1,12 @@
 // HTTP API for dealerless delivery, mounted at /api/dl.
 // Every handler runs inside withService(fn): the demo passes its in-memory
 // service directly; the live app passes a unit of work (load → run → flush).
+const crypto = require('crypto');
 const express = require('express');
 const { DlError } = require('./service');
 const { verifyInitData, signToken } = require('./tgauth');
 
-function createDealerlessRouter({ withService, resolveActor, demo, auth, bots = {} }) {
+function createDealerlessRouter({ withService, resolveActor, demo, auth, bots = {}, internalSecret }) {
   const r = express.Router();
 
   // Wrap a handler: resolve actor inside the unit of work, map DlError to JSON.
@@ -80,7 +81,21 @@ function createDealerlessRouter({ withService, resolveActor, demo, auth, bots = 
   r.post('/stops/:id/delivered', h((a, req, service) => service.markDelivered(a, req.params.id)));
   r.get('/shop/home', h((a, req, service) => service.shopHome(a)));
   r.post('/deliveries/:id/confirm', h((a, req, service) => service.confirmDelivery(a, req.params.id, req.body)));
-  r.post('/locations', h((a, req, service) => service.reportLocation(a, req.body)));
+  r.post('/locations', h((a, req, service) => service.reportLocation(a, { ...req.body, source: 'gps' })));
+
+  // Driver bot → backend: Telegram (Live) Location. Exists only with a secret.
+  if (internalSecret) {
+    const want = Buffer.from(String(internalSecret));
+    const okSecret = req => {
+      const got = Buffer.from(String(req.get('x-karvandor-bot-secret') || ''));
+      return got.length === want.length && crypto.timingSafeEqual(got, want);
+    };
+    r.post('/internal/location', (req, res, next) => (okSecret(req) ? next() : res.status(401).json({ error: 'UNAUTHORIZED' })),
+      h((a, req, service) => {
+        const { telegram_id, lat, lng, accuracy } = req.body || {};
+        return service.reportTelegramLocation({ telegram_id, lat, lng, accuracy });
+      }, { open: true }));
+  }
   r.get('/ads', h((a, req, service) => service.listAds(a)));
   r.post('/ads', h((a, req, service) => service.createAd(a, req.body), { status: 201 }));
 

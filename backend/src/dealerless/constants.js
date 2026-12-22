@@ -11,4 +11,5 @@ module.exports = {
   GPS_FRESH_MIN: 5,        // phone position newer than this beats the plan
   GPS_DELAY_SHIFT_MIN: 10, // GPS ETA this much later than plan moves the stop ETAs
   GPS_AT_STOP_KM: 2,       // GPS this close to a cross-dock counts as arrived
+  GPS_LOST_MIN: 10,        // no GPS this long on an active leg → ask for Telegram Live Location
 };

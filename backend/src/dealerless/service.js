@@ -265,6 +265,7 @@ function createDealerlessService({ store, clock, notifier }) {
   function upsertLocation(vehicleId, lat, lng, { source = 'gps', accuracy_m = null } = {}) {
     const row = store.all('vehicle_locations', l => l.vehicle_id === vehicleId)[0];
     const patch = { lat, lng, at: clock.iso(), source, accuracy_m: Number.isFinite(accuracy_m) ? Math.round(accuracy_m) : null };
+    if (source !== 'plan') patch.gps_at = clock.iso();
     if (row) store.update('vehicle_locations', row.id, patch);
     else store.insert('vehicle_locations', { vehicle_id: vehicleId, ...patch });
   }
@@ -302,6 +303,24 @@ function createDealerlessService({ store, clock, notifier }) {
     return { lat: p.lat, lng: p.lng, at: clock.iso(), source: 'plan', live: false };
   }
 
+  // The Mini App sends GPS only while it is open. On a moving leg whose
+  // phone went silent, ask the driver (once per silence) to share a
+  // Telegram Live Location with the driver bot.
+  function nudgeIfGpsLost(leg) {
+    if (leg.status !== 'active') return;
+    const row = store.all('vehicle_locations', l => l.vehicle_id === leg.vehicle_id)[0];
+    if (!row?.gps_at) return; // never sent GPS: nothing was lost
+    if ((clock.now().getTime() - Date.parse(row.gps_at)) / 60000 < C.GPS_LOST_MIN) return;
+    if (leg.gps_nudged_at && Date.parse(leg.gps_nudged_at) > Date.parse(row.gps_at)) return;
+    const du = driverUser(vehicleOf(leg.vehicle_id));
+    if (!du) return;
+    const text = `Joylashuvingiz ${C.GPS_LOST_MIN} daqiqadan beri kelmayapti (ilova yopilgan bo‘lishi mumkin). Iltimos, shu botga Jonli joylashuv yuboring: 📎 → Joylashuv → «Jonli joylashuvni ulashish» (8 soat).`;
+    const msg = { user_id: du.id, text, at: clock.iso(), leg_id: leg.id, type: 'dl_gps' };
+    store.insert('notifications', msg);
+    notifier.send(du.telegram_id ? { ...msg, telegram_id: du.telegram_id } : msg);
+    store.update('legs', leg.id, { gps_nudged_at: clock.iso() });
+  }
+
   function tick(minutes) {
     clock.advance(Number(minutes) || 0);
     const live = liveShipmentIds();
@@ -316,6 +335,7 @@ function createDealerlessService({ store, clock, notifier }) {
         const real = next && gpsEtaMin(leg, next);
         if (next && real !== null && real - minsUntil(next.eta) > C.GPS_DELAY_SHIFT_MIN) shiftStops(leg.id, next.seq, real - minsUntil(next.eta));
       }
+      nudgeIfGpsLost(leg);
       if (leg.kind !== 'lastmile' || leg.alerted_at) continue;
       const stop = linehaulStopFor(leg);
       if (stop.status === 'done') continue;
@@ -481,6 +501,14 @@ function createDealerlessService({ store, clock, notifier }) {
     need(Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180, 400, 'BAD_LOCATION', 'Koordinata noto‘g‘ri');
     upsertLocation(v.id, lat, lng, { source: source === 'telegram' ? 'telegram' : 'gps', accuracy_m: Number(accuracy) });
     return store.all('vehicle_locations', l => l.vehicle_id === v.id)[0];
+  }
+
+  // Location the driver shared with the driver bot (one-off or Live Location).
+  function reportTelegramLocation({ telegram_id, lat, lng, accuracy } = {}) {
+    const user = store.all('users', u => telegram_id != null && String(u.telegram_id) === String(telegram_id))[0];
+    need(user, 404, 'NOT_REGISTERED', 'Foydalanuvchi topilmadi');
+    role(user, 'driver');
+    return reportLocation(user, { lat: Number(lat), lng: Number(lng), accuracy, source: 'telegram' });
   }
 
   function listAds(actor) {
@@ -661,7 +689,7 @@ function createDealerlessService({ store, clock, notifier }) {
     createShopOrder, loginTelegram, blockDriver, unblockDriver, createInvite, redeemInvite, registerVehicle, approveDriver, createCompany, createTransferPoint,
     store, clock, notifier, need, role, found, legView, stopsOf, vehicleOf, driverOf, driverUser, vehiclePosition, freshGps, gpsEtaMin, shownLocation,
     getShipment, createShipment, dispatchView, confirmLeg, replaceVehicle, startShipment,
-    tick, driverLegs, confirmHandoff, markDelivered, shopHome, confirmDelivery, reportLocation, listAds, createAd,
+    tick, driverLegs, confirmHandoff, markDelivered, shopHome, confirmDelivery, reportLocation, reportTelegramLocation, listAds, createAd,
   };
 }
 

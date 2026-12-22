@@ -29,7 +29,7 @@ const invert = m => Object.fromEntries(Object.entries(m).map(([a, b]) => [b, a])
 function toDb(table, row) {
   const out = rename(Object.fromEntries(Object.entries(row).filter(([, v]) => v !== undefined)), RENAME[table] || {});
   if (table === 'vehicles' && row.kind) out.type = row.kind === 'fura' ? 'fura' : 'yuk';
-  if (table === 'notifications') { out.type ??= 'dl_alert'; out.title ??= 'Fura yaqinlashmoqda'; }
+  if (table === 'notifications') { out.type ??= 'dl_alert'; out.title ??= out.type === 'dl_gps' ? 'Joylashuv kelmayapti' : 'Fura yaqinlashmoqda'; }
   return out;
 }
 
@@ -46,7 +46,7 @@ function fromDb(table, row) {
   const norm = Object.fromEntries(Object.entries(row).map(([k, v]) => [k, normalize(k, v)]));
   const out = rename(norm, invert(RENAME[table] || {}));
   if (table === 'vehicles') delete out.type;
-  if (table === 'notifications') { delete out.type; delete out.title; }
+  if (table === 'notifications') { if (out.type === 'dl_alert') delete out.type; delete out.title; }
   return out;
 }
 
