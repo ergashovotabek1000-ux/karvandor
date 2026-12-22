@@ -26,4 +26,13 @@ test('001 + 002 migrations apply on Postgres and enforce dealerless rules', asyn
     assert.equal(r.rows[0]?.relrowsecurity, true, `${t} has RLS`);
   }
   await assert.rejects(db.query(`INSERT INTO legs (kind) VALUES ('teleport')`));
+
+  // 003: invites + shops.shipper_company_id
+  await db.exec(fs.readFileSync(path.join(MIG, '003_dealerless_live.sql'), 'utf8'));
+  const inv = await db.query(`SELECT relrowsecurity FROM pg_class WHERE relname = 'invites'`);
+  assert.equal(inv.rows[0]?.relrowsecurity, true, 'invites has RLS');
+  await db.query(`INSERT INTO invites (code, role, company_id, expires_at) VALUES ('ABC123','driver',$1,now()+interval '7 days')`, [co]);
+  await assert.rejects(db.query(`INSERT INTO invites (code, role, company_id, expires_at) VALUES ('ABC123','driver',$1,now())`, [co]), 'duplicate code');
+  await assert.rejects(db.query(`INSERT INTO invites (code, role, expires_at) VALUES ('ZZZ999','superadmin',now())`), 'bad role');
+  await db.query(`INSERT INTO shops (name, region, district, lat, lng, shipper_company_id) VALUES ('S','Samarqand','Urgut',39.4,67.2,$1)`, [co]);
 });
