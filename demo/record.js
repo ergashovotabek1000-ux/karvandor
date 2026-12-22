@@ -49,6 +49,8 @@ async function main() {
   const browser = await chromium.launch();
   const context = await browser.newContext({ viewport: { width: W, height: H }, recordVideo: { dir: OUT, size: { width: W, height: H } } });
   await context.addInitScript(OVERLAY);
+  // Pages load Telegram's Mini App SDK; in the demo it is not needed (and may be unreachable).
+  await context.route(/telegram\.org/, r => r.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karvandor — Haydovchi ro‘yxati</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/kv/kv.css">
+<link rel="stylesheet" href="shared/dl.css">
+</head>
+<body class="phone-stage">
+<div id="app"></div>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="shared/api.js"></script>
+<script src="shared/ui.js"></script>
+<script>
+// After joining by invite, the driver adds their vehicle. It stays out of every
+// proposal until the dispatcher of their company approves it.
+async function load() {
+  const [me, now] = await Promise.all([api('/me'), demoNow()]);
+  const app = document.getElementById('app');
+  if (me.vehicle) {
+    const next = me.vehicle.kind === 'fura' ? 'fura.html' : 'kichik.html';
+    app.innerHTML = phoneShell({ cls: 's4', time: now, title: 'Ro‘yxat', sub: me.company?.name || '', body: `<div class="mbody mcard done-card"><div class="ok">${icon('check')}</div>
+      <b>${me.vehicle.approved_by_company_at ? 'Mashinangiz tasdiqlangan' : 'Dispecher tasdig‘ini kuting'}</b>
+      <small>${plate(me.vehicle.plate)} · ${me.vehicle.capacity_t} t</small>
+      <a class="big-btn" style="margin-top:14px;text-decoration:none" href="${asLink(next)}">${icon('truck')}Reyslarim</a></div>` });
+    return;
+  }
+  app.innerHTML = phoneShell({ cls: 's4', time: now, title: 'Mashinangizni qo‘shing', sub: me.company?.name || '', body: `<div class="mbody mcard">
+    <div class="form" style="padding:14px">
+      <label>Davlat raqami<input type="text" id="plate" placeholder="30 A 123 BA" autocomplete="off"></label>
+      <div class="row2">
+        <label>Turi<select id="kind"><option value="small">Kichik mashina</option><option value="fura">Fura</option></select></label>
+        <label>Sig‘imi, t<input type="number" id="cap" min="0.5" step="0.5" value="3"></label>
+      </div>
+      <button class="big-btn" id="save">${icon('check')}Saqlash</button>
+      <small style="color:var(--text-3)">Korxonangiz dispecheri tasdiqlagach mashinangiz yo‘nalishlarga taklif qilinadi.</small>
+    </div></div>` });
+  app.querySelector('#save').onclick = async () => {
+    const body = { plate: app.querySelector('#plate').value.trim(), kind: app.querySelector('#kind').value, capacity_t: Number(app.querySelector('#cap').value) };
+    try { await api('/vehicles', { method: 'POST', body }); toast('Mashina qo‘shildi', 'ok'); load(); } catch (e) { fail(e); }
+  };
+}
+injectSprite().then(() => load().catch(fail));
+</script>
+</body>
+</html>

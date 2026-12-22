@@ -334,3 +334,24 @@ body.phone-stage{min-height:100vh;background:#E9ECEF;display:flex;align-items:ce
 .hand-i .q{white-space:nowrap}
 .hand-i>div{min-width:0}
 .hand-i b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ── Forms (admin, zavod, dispecher, do'kon, ro'yxat) ── */
+.form{padding:4px 18px 18px;display:flex;flex-direction:column;gap:12px}
+.form label{font-size:12px;font-weight:600;color:var(--text-2);display:flex;flex-direction:column;gap:6px}
+.form input[type=text],.form input[type=date],.form input[type=number],.form input[type=tel],.form select,.form textarea{height:36px;border:1px solid var(--border);border-radius:9px;padding:0 10px;font:inherit;font-size:13px;color:var(--text);background:#fff}
+.form textarea{height:64px;padding:8px 10px;resize:none}
+.form input,.form select,.form textarea{width:100%;min-width:0;box-sizing:border-box}
+.form .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.invite-link{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px dashed var(--brand-line);border-radius:10px;background:var(--brand-soft);font-size:12.5px;word-break:break-all}
+.invite-link a{color:var(--brand-strong);font-weight:600}
+.qty{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--border-2);font-size:13px}
+.qty b{display:block}.qty small{color:var(--text-3)}
+.qty .qstep{display:inline-flex;align-items:center;gap:10px}
+.qty .qstep button{width:30px;height:30px;border-radius:8px;border:1px solid var(--border);background:#fff;font:inherit;font-size:16px;cursor:pointer}
+
+/* ── Floating panel outside the polled #app (forms keep their input) ── */
+.fab-btn{position:fixed;right:18px;bottom:18px;z-index:49;box-shadow:0 8px 24px rgba(0,0,0,.14)}
+.fab-panel{position:fixed;right:18px;bottom:18px;z-index:50;width:360px;max-width:calc(100vw - 36px);max-height:calc(100vh - 36px);overflow:auto;background:#fff;border:1px solid var(--border);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.16)}
+.fab-panel[hidden]{display:none}
+.fab-panel .card-h{display:flex;align-items:center;justify-content:space-between}
+.phone-stage .fab-btn{bottom:104px}

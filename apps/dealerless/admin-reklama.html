@@ -11,10 +11,6 @@
 .ad-row{display:grid;grid-template-columns:1fr 150px 190px 110px;gap:12px;align-items:center;padding:12px 18px;border-top:1px solid var(--border-2);font-size:12.5px}
 .ad-row b{font-size:13.5px;display:block}.ad-row small{color:var(--text-3)}
 .ad-row.h{font-size:10.5px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:.06em;padding:9px 18px}
-.form{padding:4px 18px 18px;display:flex;flex-direction:column;gap:12px}
-.form label{font-size:12px;font-weight:600;color:var(--text-2);display:flex;flex-direction:column;gap:6px}
-.form input[type=text],.form input[type=date],.form textarea{height:36px;border:1px solid var(--border);border-radius:9px;padding:0 10px;font:inherit;font-size:13px;color:var(--text)}
-.form textarea{height:64px;padding:8px 10px;resize:none}
 .regs{display:flex;flex-wrap:wrap;gap:6px}
 .regs span{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:1px solid var(--border);border-radius:8px;font-size:12.5px;cursor:pointer;user-select:none}
 .regs span.on{background:var(--brand-soft);border-color:var(--brand-line);color:var(--brand-strong);font-weight:600}
@@ -23,15 +19,17 @@
 </head>
 <body class="desk-page">
 <div class="app" id="app"></div>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="shared/api.js"></script>
 <script src="shared/ui.js"></script>
 <script>
 const REGIONS = ['Samarqand', 'Qashqadaryo', 'Navoiy', 'Buxoro', 'Toshkent'];
-let me, ads = [], now, form = { title: '', body: '', regions: new Set(['Samarqand']), starts_on: '2026-12-08', ends_on: '2026-12-31' };
+let me, ads = [], now, cos = { companies: [], transferPoints: [] }, form = { title: '', body: '', regions: new Set(['Samarqand']), starts_on: '2026-12-08', ends_on: '2026-12-31' };
 
 async function load() {
-  [me, ads, now] = await Promise.all([api('/me'), api('/ads'), demoNow()]);
+  [me, ads, now, cos] = await Promise.all([api('/me'), api('/ads'), demoNow(), api('/companies')]);
   render();
+  fillCompanies();
 }
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent' }).format(new Date(now));
 const status = a => (!a.active ? pill('O‘chirilgan') : a.ends_on < today() ? pill('Muddati tugagan') : a.starts_on > today() ? pill('Rejada', 'b') : pill('Faol', 'g'));
@@ -55,6 +53,12 @@ function render() {
           <div class="dates"><label>Boshlanishi<input type="date" id="f-from" value="${form.starts_on}"></label><label>Tugashi<input type="date" id="f-to" value="${form.ends_on}"></label></div>
           <button class="btn primary lg" id="save">${icon('plus')}Reklamani joylash</button>
         </div></div>
+    </div>
+    <div class="card" style="overflow:hidden;margin-top:14px">
+      <div class="card-h"><h2>Korxonalar</h2>${pill(`${cos.companies.length} korxona · ${cos.transferPoints.length} uzatish nuqtasi`)}</div>
+      <div class="ad-row h"><span>Korxona</span><span>Turi</span><span>Hudud</span><span></span></div>
+      ${cos.companies.map(c => `<div class="ad-row"><div><b>${esc(c.name)}</b></div><div>${pill(c.kind === 'shipper' ? 'Zavod' : 'Logistika', c.kind === 'shipper' ? 'b' : 'g')}</div><div>${esc(c.region || '—')}</div><div></div></div>`).join('')}
+      ${cos.transferPoints.map(t => `<div class="ad-row"><div><b>${esc(t.name)}</b><small>Uzatish nuqtasi</small></div><div>${t.is_default === false ? pill('Qo‘shimcha') : pill('Asosiy', 'g')}</div><div>${esc(t.region)}</div><div class="mono">${Number(t.lat).toFixed(3)}, ${Number(t.lng).toFixed(3)}</div></div>`).join('')}
     </div></div>
   </section>`;
   const sync = () => { form.title = app.querySelector('#f-title').value; form.body = app.querySelector('#f-body').value; form.starts_on = app.querySelector('#f-from').value; form.ends_on = app.querySelector('#f-to').value; };
@@ -69,7 +73,51 @@ function render() {
     } catch (e) { fail(e); }
   };
 }
-injectSprite().then(() => load().catch(fail));
+// «Korxonalar»: create companies and transfer points, invite their first dispatcher or shipper.
+function companyPanel() {
+  const regionOpts = REGIONS.map(r => `<option>${r}</option>`).join('');
+  floatPanel({
+    id: 'co-panel', label: 'Korxonalar', iconName: 'building', title: 'Korxonalar',
+    body: `<b>Yangi korxona</b>
+      <label>Nomi<input type="text" id="co-name"></label>
+      <div class="row2"><label>Turi<select id="co-kind"><option value="logistics">Logistika</option><option value="shipper">Zavod</option></select></label><label>Viloyat<select id="co-region">${regionOpts}</select></label></div>
+      <div class="row2"><label>Kenglik (lat)<input type="number" id="co-lat" step="0.0001"></label><label>Uzunlik (lng)<input type="number" id="co-lng" step="0.0001"></label></div>
+      <button class="btn primary" id="co-save">${icon('plus')}Korxona qo‘shish</button>
+      <b>Uzatish nuqtasi</b>
+      <label>Nomi<input type="text" id="tp-name" placeholder="Buxoro kross-dok"></label>
+      <div class="row2"><label>Viloyat<select id="tp-region">${regionOpts}</select></label><span></span></div>
+      <div class="row2"><label>Kenglik (lat)<input type="number" id="tp-lat" step="0.0001"></label><label>Uzunlik (lng)<input type="number" id="tp-lng" step="0.0001"></label></div>
+      <button class="btn primary" id="tp-save">${icon('plus')}Uzatish nuqtasi qo‘shish</button>
+      <b>Taklif havolasi</b>
+      <label>Korxona<select id="in-co"></select></label>
+      <label>Rol<select id="in-role"><option value="dispatcher">Dispecher</option><option value="shipper">Zavod xodimi</option></select></label>
+      <button class="btn primary" id="in-save">${icon('plus')}Havola yaratish</button><div id="in-out"></div>`,
+    onReady: panel => {
+      const v = id => panel.querySelector(id).value.trim();
+      const num = id => (v(id) === '' ? undefined : Number(v(id)));
+      const run = async (fn, ok) => { try { await fn(); toast(ok, 'ok'); await load(); } catch (e) { fail(e); } };
+      panel.querySelector('#co-save').onclick = () => run(() => api('/companies', { method: 'POST', body: { name: v('#co-name'), kind: v('#co-kind'), region: v('#co-region'), lat: num('#co-lat'), lng: num('#co-lng') } }), 'Korxona qo‘shildi');
+      panel.querySelector('#tp-save').onclick = () => run(() => api('/transfer-points', { method: 'POST', body: { name: v('#tp-name'), region: v('#tp-region'), lat: num('#tp-lat'), lng: num('#tp-lng') } }), 'Uzatish nuqtasi qo‘shildi');
+      panel.querySelector('#in-save').onclick = async () => {
+        const role = v('#in-role');
+        try {
+          const inv = await api('/invites', { method: 'POST', body: { role, company_id: v('#in-co') } });
+          const bot = role === 'shipper' ? me.bots?.cargo : me.bots?.admin;
+          panel.querySelector('#in-out').innerHTML = `<div class="invite-link">${bot ? `<a href="https://t.me/${bot}?start=${inv.code}" target="_blank" rel="noopener">https://t.me/${bot}?start=${inv.code}</a>` : ''}<span>Kod: <b class="mono">${inv.code}</b> · 7 kun amal qiladi</span></div>`;
+          toast('Taklif havolasi tayyor', 'ok');
+        } catch (e) { fail(e); }
+      };
+    },
+  });
+}
+function fillCompanies() {
+  const sel = document.getElementById('in-co');
+  if (!sel) return;
+  const keep = sel.value;
+  sel.innerHTML = cos.companies.map(c => `<option value="${c.id}">${esc(c.name)} · ${c.kind === 'shipper' ? 'Zavod' : 'Logistika'}</option>`).join('');
+  if (keep) sel.value = keep;
+}
+injectSprite().then(() => { companyPanel(); return load(); }).catch(fail);
 </script>
 </body>
 </html>

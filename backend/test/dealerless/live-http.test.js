@@ -64,6 +64,7 @@ test('invite → login → registerVehicle → dispatcher approves → GET /driv
     const disp = await t.tokenFor('u-disp-sam', 'admin');
     const me = await t.call(disp, 'GET', '/api/dl/me');
     assert.equal(me.body.role, 'dispatcher');
+    assert.equal(me.body.transferPoint.id, t.ids['tp-sam'], 'dispatcher /me carries the region\'s default transfer point');
     assert.deepEqual(me.body.bots, { driver: 'karvandor_driver_bot', shop: 'karvandor_dokon_bot', admin: 'karvandor_admin_bot', cargo: 'karvandor_cargo_bot' });
     const inv = await t.call(disp, 'POST', '/api/dl/invites', { role: 'driver' });
     assert.equal(inv.status, 201);
@@ -74,8 +75,10 @@ test('invite → login → registerVehicle → dispatcher approves → GET /driv
     const before = await t.call(drv, 'GET', '/api/dl/driver/legs');
     assert.equal(before.status, 200);
     assert.deepEqual(before.body, []);
+    assert.equal((await t.call(drv, 'GET', '/api/dl/me')).body.vehicle, null);
     const veh = await t.call(drv, 'POST', '/api/dl/vehicles', { plate: '30 Y 001 YA', kind: 'small', capacity_t: 4 });
     assert.equal(veh.status, 201);
+    assert.equal((await t.call(drv, 'GET', '/api/dl/me')).body.vehicle.kind, 'small');
     const view = await t.call(disp, 'GET', `/api/dl/dispatch/${t.ids['tp-sam']}`);
     const pending = view.body.pendingApproval.find(p => p.vehicle.id === veh.body.id);
     assert.ok(pending);

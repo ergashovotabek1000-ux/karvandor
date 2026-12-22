@@ -10,6 +10,7 @@
 </head>
 <body class="phone-stage">
 <div id="app"></div>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="shared/api.js"></script>
 <script src="shared/ui.js"></script>
 <script src="shared/map.js"></script>
@@ -19,7 +20,7 @@ async function load() {
   const leg = legs.find(l => l.kind === 'lastmile');
   const app = document.getElementById('app');
   if (!leg) {
-    app.innerHTML = phoneShell({ cls: 's4', time: now, title: 'Tarqatish', sub: 'Kichik mashina', body: `<div class="mbody mcard done-card"><div class="ok">${icon('truck')}</div><b>Hozircha yo‘nalish yo‘q</b><small>Dispecher tasdiqlagach shu yerda chiqadi</small></div>` });
+    app.innerHTML = phoneShell({ cls: 's4', time: now, title: 'Tarqatish', sub: 'Kichik mashina', body: `<div class="mbody mcard done-card"><div class="ok">${icon('truck')}</div><b>Dispecher tasdig‘ini kuting</b><small>Yo‘nalish tasdiqlangach shu yerda chiqadi</small></div>` });
     return;
   }
   const h = leg.handoff;
@@ -52,7 +53,7 @@ async function load() {
   app.innerHTML = `<div class="phone s4">
     <div class="fullmap" id="map"></div>
     <div class="sbar"><span>${fmtTime(now)}</span><span class="ind">●●● <span class="bat"><i></i></span></span></div>
-    <div class="m-head"><a class="cbtn" href="/">${icon('back')}</a><div class="m-title" style="background:#fff;padding:6px 14px;border-radius:14px;border:1px solid var(--border)">${esc(leg.district)} · ${leg.stops.length} do‘kon<small>${esc(leg.vehicle.plate)} · ${leg.bags} qop</small></div><span class="cbtn">${icon('more')}</span></div>
+    <div class="m-head"><a class="cbtn" href="${HOME}">${icon('back')}</a><div class="m-title" style="background:#fff;padding:6px 14px;border-radius:14px;border:1px solid var(--border)">${esc(leg.district)} · ${leg.stops.length} do‘kon<small>${esc(leg.vehicle.plate)} · ${leg.bags} qop</small></div><span class="cbtn">${icon('more')}</span></div>
     ${alert && !handed ? `<div class="notice">${icon('bell')}<div>${esc(alert.text)}</div></div>` : ''}
     ${etaCard}
     <div class="sheet"><div class="grab"></div>${sheet}</div>
@@ -74,6 +75,7 @@ async function load() {
 }
 async function act(fn, ok) { try { await fn(); toast(ok, 'ok'); } catch (e) { fail(e); } load(); }
 injectSprite().then(() => poll(load, 2000));
+startLocationReports();
 </script>
 </body>
 </html>

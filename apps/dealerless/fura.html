@@ -10,6 +10,7 @@
 </head>
 <body class="phone-stage">
 <div id="app"></div>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="shared/api.js"></script>
 <script src="shared/ui.js"></script>
 <script>
@@ -20,7 +21,7 @@ async function load() {
   const lh = legs.find(l => l.kind === 'linehaul');
   const app = document.getElementById('app');
   if (!lh) {
-    app.innerHTML = phoneShell({ cls: 's3', time: now, title: 'Qatnovlar', sub: 'Fura haydovchisi', body: `<div class="mbody mcard done-card"><div class="ok">${icon('truck')}</div><b>Hozircha qatnov yo‘q</b><small>Zavod jo‘natma yaratgach shu yerda chiqadi</small></div>` });
+    app.innerHTML = phoneShell({ cls: 's3', time: now, title: 'Qatnovlar', sub: 'Fura haydovchisi', body: `<div class="mbody mcard done-card"><div class="ok">${icon('truck')}</div><b>Dispecher tasdig‘ini kuting</b><small>Qatnov tasdiqlangach shu yerda chiqadi</small></div>` });
     return;
   }
   const stops = lh.stops;
@@ -75,6 +76,7 @@ async function load() {
   });
 }
 injectSprite().then(() => poll(load, 2000));
+startLocationReports();
 </script>
 </body>
 </html>

@@ -35,11 +35,37 @@
   <a class="role" href="dokon.html?as=u-shop-nodira"><span class="ri"><svg class="i"><use href="#store"/></svg></span><b>Do‘kon</b><p>Mashinani xaritada ko‘radi va yukni qabul qiladi.</p><small>Nodira Market · Samarqand</small></a>
   <a class="role" href="admin-reklama.html?as=u-admin"><span class="ri"><svg class="i"><use href="#tag"/></svg></span><b>Superadmin</b><p>Hududiy reklamalarni boshqaradi.</p><small>Reklama paneli</small></a>
 </div>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="shared/api.js"></script>
 <script src="shared/ui.js"></script>
 <script>
 injectSprite();
-document.getElementById('reset').onclick = async () => {
+// Live mode (opened from a Telegram bot): log in and send each role to its page.
+async function routeLive() {
+  document.querySelector('.hero p').textContent = 'Kirilmoqda…';
+  document.querySelector('.hero h1').textContent = 'Karvandor';
+  document.querySelector('.flow').remove();
+  document.getElementById('reset').remove();
+  document.querySelector('.role-grid').remove();
+  try {
+    const me = await api('/me');
+    const go = page => location.replace(asLink(page));
+    if (me.role === 'shipper') return go('zavod.html');
+    if (me.role === 'dispatcher') return me.transferPoint ? location.replace(asLink('dispecher.html', `&tp=${me.transferPoint.id}`)) : fail({ message: 'Hududingizda uzatish nuqtasi yo‘q' });
+    if (me.role === 'superadmin') return go('admin-reklama.html');
+    if (me.role === 'shop') return go('dokon.html');
+    if (me.role === 'driver') return go(!me.vehicle ? 'royxat.html' : me.vehicle.kind === 'fura' ? 'fura.html' : 'kichik.html');
+    fail({ message: 'Bu rol uchun sahifa yo‘q' });
+  } catch (e) {
+    if (e.error === 'NOT_REGISTERED') {
+      document.querySelector('.hero p').innerHTML = '<b>Taklif havolasi orqali kiring.</b> Korxonangiz yoki zavodingizdan taklif havolasini so‘rang va o‘sha havolani bosing.';
+    } else {
+      document.querySelector('.hero p').textContent = e.message || 'Kirish amalga oshmadi';
+    }
+  }
+}
+if (LIVE) routeLive();
+else document.getElementById('reset').onclick = async () => {
   await fetch('/api/dl/demo/reset', { method: 'POST' });
   toast('Demo boshidan boshlandi', 'ok');
 };

@@ -36,7 +36,18 @@ function createDealerlessRouter({ withService, resolveActor, demo, auth, bots = 
     }, { open: true }));
   }
 
-  r.get('/me', h((a, req, service, store) => ({ ...a, company: a.company_id ? store.get('companies', a.company_id) : null, bots })));
+  r.get('/me', h((a, req, service, store) => {
+    const company = a.company_id ? store.get('companies', a.company_id) : null;
+    const me = { ...a, company, bots };
+    if (a.role === 'driver') {
+      const d = store.all('drivers', x => x.user_id === a.id)[0];
+      me.vehicle = d?.vehicle_id ? store.get('vehicles', d.vehicle_id) || null : null;
+    }
+    if (a.role === 'dispatcher') {
+      me.transferPoint = store.all('transfer_points', t => t.region === company?.region && t.is_default !== false)[0] || null;
+    }
+    return me;
+  }));
   r.get('/shop-orders', h((a, req, service, store) => {
     service.role(a, 'shipper');
     return store.all('shop_orders', o => o.shipper_company_id === a.company_id).map(o => ({

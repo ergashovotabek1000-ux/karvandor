@@ -48,7 +48,7 @@ function sidebar({ active, ws, nav }) {
     ${ws ? `<div class="ws"><div class="wl">${icon(ws.icon)}</div><div><b>${esc(ws.name)}</b><small>${esc(ws.sub)}</small></div>${icon('chev', 'i c')}</div>` : ''}
     <div class="grp">Asosiy</div>
     ${nav.map(([id, label, ic, badge]) => `<div class="nav${id === active ? ' active' : ''}">${icon(ic)}${esc(label)}${badge ? `<span class="badge">${badge}</span>` : ''}</div>`).join('')}
-    <div class="sb-foot" style="margin-top:auto"><a class="nav" href="/" style="text-decoration:none">${icon('back')}Rollar ro‘yxati</a></div>
+    <div class="sb-foot" style="margin-top:auto"><a class="nav" href="${HOME}" style="text-decoration:none">${icon('back')}Rollar ro‘yxati</a></div>
   </aside>`;
 }
 
@@ -61,12 +61,13 @@ const assignPill = leg => ({
 
 // Demo clock for the phone status bar (real devices use their own time).
 async function demoNow() {
+  if (!AS) return new Date().toISOString(); // live: the phone's own time
   try { return (await (await fetch('/api/dl/demo/state')).json()).now; } catch { return new Date().toISOString(); }
 }
 function phoneShell({ cls = '', time, title, sub, body, extra = '' }) {
   return `<div class="phone ${cls}">
     <div class="sbar"><span>${fmtTime(time)}</span><span class="ind">●●● <span class="bat"><i></i></span></span></div>
-    ${title ? `<div class="m-head"><a class="cbtn" href="/">${icon('back')}</a><div class="m-title">${esc(title)}<small>${esc(sub || '')}</small></div><span class="cbtn">${icon('more')}</span></div>` : ''}
+    ${title ? `<div class="m-head"><a class="cbtn" href="${HOME}">${icon('back')}</a><div class="m-title">${esc(title)}<small>${esc(sub || '')}</small></div><span class="cbtn">${icon('more')}</span></div>` : ''}
     ${extra}<div class="flow">${body}</div><div class="home-ind"></div></div>`;
 }
 function haversineKm(a, b) {
@@ -75,3 +76,35 @@ function haversineKm(a, b) {
   return 2 * 6371 * Math.asin(Math.sqrt(h));
 }
 const roadKm = (a, b) => haversineKm(a, b) * 1.3;
+
+// Live mode: report the driver's position every 60 s while the page is open.
+// Telegram's LocationManager when available, else the browser geolocation.
+function startLocationReports() {
+  if (!LIVE) return;
+  const send = (lat, lng) => api('/locations', { method: 'POST', body: { lat, lng } }).catch(() => {});
+  const once = () => {
+    const lm = TG.LocationManager;
+    if (lm && typeof lm.init === 'function') {
+      const get = () => lm.getLocation(loc => { if (loc) send(loc.latitude, loc.longitude); });
+      return lm.isInited ? get() : lm.init(get);
+    }
+    navigator.geolocation?.getCurrentPosition(p => send(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: true, timeout: 15000 });
+  };
+  once();
+  setInterval(once, 60000);
+}
+
+// A floating form panel outside the polled #app: opening it does not lose input on redraw.
+function floatPanel({ id, label, iconName = 'plus', title, body, onReady }) {
+  const btn = document.createElement('button');
+  btn.className = 'btn primary fab-btn'; btn.id = `${id}-open`;
+  btn.innerHTML = `${icon(iconName)}${esc(label)}`;
+  const panel = document.createElement('div');
+  panel.className = 'fab-panel'; panel.id = id; panel.hidden = true;
+  panel.innerHTML = `<div class="card-h"><h2>${esc(title)}</h2><button class="btn" data-close>✕</button></div><div class="form">${body}</div>`;
+  document.body.append(btn, panel);
+  btn.onclick = () => { panel.hidden = false; btn.hidden = true; };
+  panel.querySelector('[data-close]').onclick = () => { panel.hidden = true; btn.hidden = false; };
+  onReady?.(panel);
+  return panel;
+}
