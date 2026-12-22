@@ -4,6 +4,7 @@ const C = require('./constants');
 const { buildPlan, addMin } = require('./planner');
 const { isEligible, rankCandidates, proposeAssignments } = require('./assign');
 const { positionAt } = require('./movement');
+const { roadKm, travelMin, haversineKm } = require('./geo');
 const { adsForShop } = require('./ads');
 
 class DlError extends Error {
@@ -155,7 +156,8 @@ function createDealerlessService({ store, clock, notifier }) {
     const stop = lhStops[0];
     const inbound = stop ? {
       leg: legView(store.get('legs', stop.leg_id)), stop, eta: stop.eta,
-      minutesLeft: Math.round((Date.parse(stop.eta) - clock.now().getTime()) / 60000),
+      minutesLeft: gpsEtaMin(store.get('legs', stop.leg_id), stop) ?? Math.round((Date.parse(stop.eta) - clock.now().getTime()) / 60000),
+      location: store.get('legs', stop.leg_id).vehicle_id ? shownLocation(store.get('legs', stop.leg_id)) : null,
     } : null;
     const pendingApproval = store.all('vehicles', v => v.company_id === company.id && (!v.approved_by_company_at || !driverOf(v)?.approved_by_company_at))
       .map(v => ({ vehicle: v, driver: driverUser(v) && { id: driverUser(v).id, full_name: driverUser(v).full_name } }));
@@ -257,24 +259,73 @@ function createDealerlessService({ store, clock, notifier }) {
     }
   }
 
-  function upsertLocation(vehicleId, lat, lng) {
+  // vehicle_locations holds one row per vehicle: the phone's GPS (source
+  // 'gps', or 'telegram' for Live Location) or, when no fresh GPS exists,
+  // the planned position written by tick (source 'plan').
+  function upsertLocation(vehicleId, lat, lng, { source = 'gps', accuracy_m = null } = {}) {
     const row = store.all('vehicle_locations', l => l.vehicle_id === vehicleId)[0];
-    if (row) store.update('vehicle_locations', row.id, { lat, lng, at: clock.iso() });
-    else store.insert('vehicle_locations', { vehicle_id: vehicleId, lat, lng, at: clock.iso() });
+    const patch = { lat, lng, at: clock.iso(), source, accuracy_m: Number.isFinite(accuracy_m) ? Math.round(accuracy_m) : null };
+    if (row) store.update('vehicle_locations', row.id, patch);
+    else store.insert('vehicle_locations', { vehicle_id: vehicleId, ...patch });
+  }
+
+  // The phone's position if it is fresh, else null.
+  function freshGps(vehicleId) {
+    const row = vehicleId && store.all('vehicle_locations', l => l.vehicle_id === vehicleId)[0];
+    if (!row || (row.source || 'gps') === 'plan') return null;
+    const age = (clock.now().getTime() - Date.parse(row.at)) / 60000;
+    return age <= C.GPS_FRESH_MIN ? row : null;
+  }
+
+  // Minutes from the vehicle's fresh GPS to `target`, through the leg's
+  // pending stops before it. null without fresh GPS.
+  function gpsEtaMin(leg, target) {
+    const gps = freshGps(leg.vehicle_id);
+    if (!gps || target.status === 'done') return null;
+    const lh = leg.kind === 'linehaul';
+    const kmh = lh ? C.LINEHAUL_KMH : C.LASTMILE_KMH;
+    const dwell = lh ? C.HANDOFF_MIN : C.SHOP_STOP_MIN;
+    let at = gps;
+    let min = 0;
+    for (const s of stopsOf(leg.id).filter(x => x.status !== 'done' && x.seq <= target.seq)) {
+      min += travelMin(roadKm(at, s), kmh);
+      if (s.id !== target.id) min += dwell;
+      at = s;
+    }
+    return Math.round(min);
+  }
+
+  function shownLocation(leg) {
+    const gps = freshGps(leg.vehicle_id);
+    if (gps) return { lat: gps.lat, lng: gps.lng, at: gps.at, source: gps.source || 'gps', live: true, accuracy_m: gps.accuracy_m ?? null };
+    const p = vehiclePosition(leg);
+    return { lat: p.lat, lng: p.lng, at: clock.iso(), source: 'plan', live: false };
   }
 
   function tick(minutes) {
     clock.advance(Number(minutes) || 0);
     const live = liveShipmentIds();
     for (const leg of store.all('legs', l => live.has(l.shipment_id) && l.vehicle_id && l.status !== 'completed')) {
-      const p = vehiclePosition(leg);
-      upsertLocation(leg.vehicle_id, p.lat, p.lng);
+      if (!freshGps(leg.vehicle_id)) {
+        const p = vehiclePosition(leg);
+        upsertLocation(leg.vehicle_id, p.lat, p.lng, { source: 'plan' });
+      } else if (leg.kind === 'linehaul') {
+        // A late fura (by GPS) moves its remaining stop ETAs, so the plan,
+        // the shops and the dispatcher see the real arrival.
+        const next = stopsOf(leg.id).find(s => s.status !== 'done');
+        const real = next && gpsEtaMin(leg, next);
+        if (next && real !== null && real - minsUntil(next.eta) > C.GPS_DELAY_SHIFT_MIN) shiftStops(leg.id, next.seq, real - minsUntil(next.eta));
+      }
       if (leg.kind !== 'lastmile' || leg.alerted_at) continue;
       const stop = linehaulStopFor(leg);
-      if (stop.status === 'done' || minsUntil(stop.eta) > C.ALERT_BEFORE_MIN) continue;
+      if (stop.status === 'done') continue;
+      const lhLeg = store.get('legs', stop.leg_id);
+      const real = gpsEtaMin(lhLeg, stop);
+      const etaMin = real ?? minsUntil(stop.eta);
+      if (etaMin > C.ALERT_BEFORE_MIN) continue;
       const du = driverUser(vehicleOf(leg.vehicle_id));
       const tp = found('transfer_points', leg.transfer_point_id);
-      const text = `Fura ${tp.name}ga taxminan ${Math.max(0, minsUntil(stop.eta))} daqiqada yetadi. Sizga ${leg.bags} qop. ${hhmm(leg.arrive_by)} gacha yetib boring.`;
+      const text = `Fura ${tp.name}ga taxminan ${Math.max(0, etaMin)} daqiqada yetadi. Sizga ${leg.bags} qop. ${hhmm(leg.arrive_by)} gacha yetib boring.`;
       const msg = { user_id: du.id, text, at: clock.iso(), leg_id: leg.id };
       store.insert('notifications', msg);
       notifier.send(du.telegram_id ? { ...msg, telegram_id: du.telegram_id } : msg);
@@ -310,7 +361,7 @@ function createDealerlessService({ store, clock, notifier }) {
       handoff: leg.kind === 'lastmile' ? store.all('handoffs', h => h.lastmile_leg_id === leg.id)[0] : null,
       linehaul: leg.kind === 'lastmile' ? legView(store.all('legs', l => l.shipment_id === leg.shipment_id && l.kind === 'linehaul')[0]) : null,
       transferPoint: leg.transfer_point_id ? store.get('transfer_points', leg.transfer_point_id) : null,
-      position: vehiclePosition(leg),
+      position: (() => { const loc = shownLocation(leg); return { ...vehiclePosition(leg), lat: loc.lat, lng: loc.lng, source: loc.source, live: loc.live }; })(),
       shipment: store.get('shipments', leg.shipment_id),
       notifications: store.all('notifications', n => n.user_id === actor.id && n.leg_id === leg.id),
     }));
@@ -328,7 +379,9 @@ function createDealerlessService({ store, clock, notifier }) {
     need(store.get('shipments', h.shipment_id).status === 'in_transit', 409, 'NOT_STARTED', 'Jo‘natma hali yo‘lga chiqmagan');
     if (h[side]) return h;
     const lhStop = store.all('leg_stops', x => x.leg_id === lh.id && x.transfer_point_id === h.transfer_point_id)[0];
-    need(vehiclePosition(lh).atStopSeq === lhStop.seq || clock.now().getTime() >= Date.parse(lhStop.eta) - 15 * 60000,
+    const lhGps = freshGps(lh.vehicle_id);
+    need(vehiclePosition(lh).atStopSeq === lhStop.seq || clock.now().getTime() >= Date.parse(lhStop.eta) - 15 * 60000
+      || (lhGps && haversineKm(lhGps, lhStop) <= C.GPS_AT_STOP_KM),
       409, 'NOT_ARRIVED', 'Fura hali kross-dokka yetib kelmagan');
     store.update('handoffs', h.id, { [side]: clock.iso() });
     if (handoffDone(h)) {
@@ -376,11 +429,12 @@ function createDealerlessService({ store, clock, notifier }) {
       const leg = store.get('legs', d.leg_id);
       const vehicle = vehicleOf(leg.vehicle_id);
       const du = driverUser(vehicle);
-      const reported = vehicle && store.all('vehicle_locations', l => l.vehicle_id === vehicle.id)[0];
-      const location = reported ? { lat: reported.lat, lng: reported.lng, at: reported.at } : vehicle ? vehiclePosition(leg) : null;
+      const location = vehicle ? shownLocation(leg) : null;
+      const handoff = store.all('handoffs', h => h.lastmile_leg_id === leg.id)[0];
+      const real = vehicle && handoffDone(handoff) ? gpsEtaMin(leg, stop) : null;
       return {
         delivery: { ...d, items: d.items.map(i => ({ ...i, name: productName(i.product_id) })) },
-        stop, etaMin: Math.max(0, minsUntil(stop.eta)), vehicle, driver: du ? { id: du.id, full_name: du.full_name } : null,
+        stop, etaMin: Math.max(0, real ?? minsUntil(stop.eta)), vehicle, driver: du ? { id: du.id, full_name: du.full_name } : null,
         location, transferPoint: store.get('transfer_points', leg.transfer_point_id),
         shipmentStatus: store.get('shipments', d.shipment_id).status,
       };
@@ -422,10 +476,10 @@ function createDealerlessService({ store, clock, notifier }) {
     return d;
   }
 
-  function reportLocation(actor, { lat, lng } = {}) {
+  function reportLocation(actor, { lat, lng, accuracy, source } = {}) {
     const v = myVehicle(actor);
     need(Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180, 400, 'BAD_LOCATION', 'Koordinata noto‘g‘ri');
-    upsertLocation(v.id, lat, lng);
+    upsertLocation(v.id, lat, lng, { source: source === 'telegram' ? 'telegram' : 'gps', accuracy_m: Number(accuracy) });
     return store.all('vehicle_locations', l => l.vehicle_id === v.id)[0];
   }
 
@@ -605,7 +659,7 @@ function createDealerlessService({ store, clock, notifier }) {
 
   return {
     createShopOrder, loginTelegram, blockDriver, unblockDriver, createInvite, redeemInvite, registerVehicle, approveDriver, createCompany, createTransferPoint,
-    store, clock, notifier, need, role, found, legView, stopsOf, vehicleOf, driverOf, driverUser, vehiclePosition,
+    store, clock, notifier, need, role, found, legView, stopsOf, vehicleOf, driverOf, driverUser, vehiclePosition, freshGps, gpsEtaMin, shownLocation,
     getShipment, createShipment, dispatchView, confirmLeg, replaceVehicle, startShipment,
     tick, driverLegs, confirmHandoff, markDelivered, shopHome, confirmDelivery, reportLocation, listAds, createAd,
   };

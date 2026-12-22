@@ -38,6 +38,8 @@ function createLiveApp({ adapter, env = process.env, fetch = globalThis.fetch, s
   const app = express();
   app.use('/api/dl', express.json({ limit: '1mb' }), createDealerlessRouter({ withService: fn => runner.run(fn), resolveActor, auth, bots }));
   app.use('/dl', express.static(path.join(ROOT, 'apps', 'dealerless')));
+  // MapLibre GL JS o'z serverimizdan (CDN'ga bog'liq emas); xarita stili OpenFreeMap'dan.
+  app.use('/vendor/maplibre', express.static(path.dirname(require.resolve('maplibre-gl/dist/maplibre-gl.js')), { maxAge: '7d' }));
   app.use('/kv', express.static(path.join(ROOT, 'design', 'v2')));
 
   const scheduler = schedule ? startScheduler({ runner }) : null;

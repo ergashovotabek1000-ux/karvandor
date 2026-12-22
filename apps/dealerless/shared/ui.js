@@ -77,21 +77,23 @@ function haversineKm(a, b) {
 }
 const roadKm = (a, b) => haversineKm(a, b) * 1.3;
 
-// Live mode: report the driver's position every 60 s while the page is open.
+// Live mode: report the driver's real position every 30 s while the page is
+// open (the server trusts GPS newer than 5 minutes over the plan).
 // Telegram's LocationManager when available, else the browser geolocation.
 function startLocationReports() {
   if (!LIVE) return;
-  const send = (lat, lng) => api('/locations', { method: 'POST', body: { lat, lng } }).catch(() => {});
+  const send = (lat, lng, accuracy) => api('/locations', { method: 'POST', body: { lat, lng, accuracy } }).catch(() => {});
   const once = () => {
     const lm = TG.LocationManager;
     if (lm && typeof lm.init === 'function') {
-      const get = () => lm.getLocation(loc => { if (loc) send(loc.latitude, loc.longitude); });
+      const get = () => lm.getLocation(loc => { if (loc) send(loc.latitude, loc.longitude, loc.horizontal_accuracy); });
       return lm.isInited ? get() : lm.init(get);
     }
-    navigator.geolocation?.getCurrentPosition(p => send(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: true, timeout: 15000 });
+    navigator.geolocation?.getCurrentPosition(p => send(p.coords.latitude, p.coords.longitude, p.coords.accuracy), () => {}, { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 });
   };
   once();
-  setInterval(once, 60000);
+  setInterval(once, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) once(); });
 }
 
 // A floating form panel outside the polled #app: opening it does not lose input on redraw.

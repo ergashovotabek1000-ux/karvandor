@@ -13,6 +13,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="shared/api.js"></script>
 <script src="shared/ui.js"></script>
+<script src="shared/map-svg.js"></script>
 <script src="shared/map.js"></script>
 <script>
 async function load() {
@@ -64,7 +65,7 @@ async function load() {
     points: [
       { ...leg.origin, kind: 'hub', label: 'Kross-dok' },
       ...leg.stops.map(s => ({ lat: s.lat, lng: s.lng, kind: 'num', label: String(s.seq), done: s.status === 'done', sub: '' })),
-      { ...leg.position, kind: 'truck', label: leg.vehicle.plate },
+      { ...leg.position, id: leg.vehicle.id, kind: 'truck', label: leg.vehicle.plate },
     ],
     lines: [{ pts: [leg.origin, ...leg.stops], style: 'lastmile' }],
   });

@@ -1,4 +1,4 @@
-// The unit-of-work runner over a real Postgres (PGlite) with migrations 001–003.
+// The unit-of-work runner over a real Postgres (PGlite) with every migration.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -16,8 +16,9 @@ async function freshDb() {
   const { PGlite } = await import('@electric-sql/pglite');
   const { uuid_ossp } = await import('@electric-sql/pglite/contrib/uuid_ossp');
   const db = new PGlite({ extensions: { uuid_ossp } });
-  await db.exec(`CREATE SCHEMA auth; CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql AS $$ select 'service_role' $$;`);
-  for (const f of ['001_initial_schema.sql', '002_dealerless.sql', '003_dealerless_live.sql']) await db.exec(fs.readFileSync(path.join(MIG, f), 'utf8'));
+  await db.exec(`CREATE SCHEMA auth; CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql AS $$ select 'service_role' $$;
+    CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;`);
+  for (const f of fs.readdirSync(MIG).filter(f => /^\d{3}_.*\.sql$/.test(f)).sort()) await db.exec(fs.readFileSync(path.join(MIG, f), 'utf8'));
   return db;
 }
 

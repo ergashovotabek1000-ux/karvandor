@@ -32,6 +32,7 @@ function createDemoApp() {
   app.use(express.json({ limit: '5mb' }));
   app.use('/api/dl', createDealerlessRouter({ withService, resolveActor, demo }));
   app.use('/kv', express.static(path.join(ROOT, 'design', 'v2')));
+  app.use('/vendor/maplibre', express.static(path.dirname(require.resolve('maplibre-gl/dist/maplibre-gl.js')), { maxAge: '7d' }));
   app.use('/', express.static(path.join(ROOT, 'apps', 'dealerless')));
   return { app, get service() { return service; }, reset: fresh };
 }

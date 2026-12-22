@@ -8,4 +8,7 @@ module.exports = {
   SHOP_STOP_MIN: 10,
   ARRIVE_BEFORE_MIN: 15,
   ALERT_BEFORE_MIN: 60,
+  GPS_FRESH_MIN: 5,        // phone position newer than this beats the plan
+  GPS_DELAY_SHIFT_MIN: 10, // GPS ETA this much later than plan moves the stop ETAs
+  GPS_AT_STOP_KM: 2,       // GPS this close to a cross-dock counts as arrived
 };

@@ -12,6 +12,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="shared/api.js"></script>
 <script src="shared/ui.js"></script>
+<script src="shared/map-svg.js"></script>
 <script src="shared/map.js"></script>
 <script>
 const REG_COLORS = ['#1F8A3B', '#6FBF85', '#A7D8B4'];
@@ -134,7 +135,7 @@ function drawMap() {
     const moving = current.shipment.status === 'in_transit';
     for (const loc of current.locations || []) {
       const leg = current.legs.find(l => l.vehicle_id === loc.vehicle_id);
-      if (moving && leg && (leg.kind === 'linehaul' || leg.status === 'active')) points.push({ lat: loc.lat, lng: loc.lng, kind: 'truck', label: leg.vehicle.plate, sub: leg.kind === 'linehaul' ? 'fura' : leg.district });
+      if (moving && leg && (leg.kind === 'linehaul' || leg.status === 'active')) points.push({ id: loc.vehicle_id, lat: loc.lat, lng: loc.lng, kind: 'truck', live: loc.source !== 'plan', label: leg.vehicle.plate, sub: `${leg.kind === 'linehaul' ? 'fura' : leg.district}${loc.source === 'plan' ? ' · taxminiy' : ''}` });
     }
   }
   renderMap(el, { points, lines });
@@ -197,11 +198,22 @@ function shopInviteForm() {
     id: 'shop-invite', label: 'Do‘kon qo‘shish', title: 'Do‘kon qo‘shish',
     body: `<label>Do‘kon nomi<input type="text" id="si-name" placeholder="Masalan: Baraka Savdo"></label>
       <div class="row2"><label>Viloyat<select id="si-region">${REGIONS.map(r => `<option>${r}</option>`).join('')}</select></label><label>Tuman<input type="text" id="si-district" placeholder="Urgut"></label></div>
-      <div class="row2"><label>Kenglik (lat)<input type="number" id="si-lat" step="0.0001" placeholder="39.42"></label><label>Uzunlik (lng)<input type="number" id="si-lng" step="0.0001" placeholder="67.25"></label></div>
+      <small>Do‘kon joyini xaritada bosing (yoki koordinatani yozing)</small>
+      <div class="pick-map" id="si-map"></div>
+      <div class="row2"><label>Kenglik (lat)<input type="number" id="si-lat" step="0.000001" placeholder="39.42"></label><label>Uzunlik (lng)<input type="number" id="si-lng" step="0.000001" placeholder="67.25"></label></div>
       <label>Telefon<input type="tel" id="si-phone" placeholder="+998 90 000 00 00"></label>
       <button class="btn primary lg" id="si-save">${icon('plus')}Taklif havolasini yaratish</button><div id="si-out"></div>`,
     onReady: panel => {
       const v = id => panel.querySelector(id).value.trim();
+      let picker = false;
+      document.getElementById('shop-invite-open').addEventListener('click', () => {
+        if (picker) return;
+        picker = true;
+        pickLocation(panel.querySelector('#si-map'), me?.company, p => { panel.querySelector('#si-lat').value = p.lat; panel.querySelector('#si-lng').value = p.lng; });
+      });
+      const typed = () => panel.querySelector('#si-map').kvSetPoint?.({ lat: Number(v('#si-lat')), lng: Number(v('#si-lng')) });
+      panel.querySelector('#si-lat').addEventListener('change', typed);
+      panel.querySelector('#si-lng').addEventListener('change', typed);
       panel.querySelector('#si-save').onclick = async () => {
         const shop = { name: v('#si-name'), region: v('#si-region'), district: v('#si-district'), lat: Number(v('#si-lat')), lng: Number(v('#si-lng')), phone: v('#si-phone') };
         try {

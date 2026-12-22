@@ -355,3 +355,23 @@ body.phone-stage{min-height:100vh;background:#E9ECEF;display:flex;align-items:ce
 .fab-panel[hidden]{display:none}
 .fab-panel .card-h{display:flex;align-items:center;justify-content:space-between}
 .phone-stage .fab-btn{bottom:104px}
+
+/* ── MapLibre xaritasi (shared/map.js) ── */
+.kv-gl{position:absolute;inset:0;border-radius:inherit;overflow:hidden}
+.kv-mk{cursor:default}
+.kv-mk .city{position:relative;left:auto;top:auto;transform:none;white-space:nowrap}
+.kv-mk .city.truck{box-shadow:0 4px 12px -4px rgba(15,23,42,.35)}
+.kv-mk .city.truck i{background:var(--brand)}
+.kv-mk .city.truck.plan{opacity:.75;border-style:dashed}
+.kv-mk .city.sm{padding:3px 8px 3px 4px;font-size:11px}
+.kv-mk .city.sm i{width:16px;height:16px;background:var(--brand)}
+.kv-mk .city.dot{padding:0;border:none;background:none;box-shadow:none}
+.kv-mk .city.dot i{width:12px;height:12px;border:2px solid #fff;background:var(--brand);box-shadow:0 1px 3px rgba(15,23,42,.3)}
+.kv-mk .city.num i{width:22px;height:22px;font-size:11px;font-weight:700;font-style:normal;border:2px solid #fff;box-shadow:0 1px 3px rgba(15,23,42,.3)}
+.kv-mk .city.num.done i{background:var(--text-3)}
+.live .mm .kv-mk .city.truck{padding:2px 6px 2px 3px;font-size:10px}
+.live .mm .kv-mk .city.truck i{width:14px;height:14px}
+.kv-gl .maplibregl-ctrl-attrib{font-size:10px}
+.pick-map{position:relative;height:190px;border:1px solid var(--border);border-radius:10px;overflow:hidden;margin:6px 0}
+.loc-tag{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:#E7F5EA;color:#1F8A3B}
+.loc-tag.plan{background:#F1F5F9;color:var(--text-3)}

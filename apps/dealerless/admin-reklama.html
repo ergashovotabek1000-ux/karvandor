@@ -22,6 +22,8 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="shared/api.js"></script>
 <script src="shared/ui.js"></script>
+<script src="shared/map-svg.js"></script>
+<script src="shared/map.js"></script>
 <script>
 const REGIONS = ['Samarqand', 'Qashqadaryo', 'Navoiy', 'Buxoro', 'Toshkent'];
 let me, ads = [], now, cos = { companies: [], transferPoints: [] }, form = { title: '', body: '', regions: new Set(['Samarqand']), starts_on: '2026-12-08', ends_on: '2026-12-31' };
@@ -81,12 +83,14 @@ function companyPanel() {
     body: `<b>Yangi korxona</b>
       <label>Nomi<input type="text" id="co-name"></label>
       <div class="row2"><label>Turi<select id="co-kind"><option value="logistics">Logistika</option><option value="shipper">Zavod</option></select></label><label>Viloyat<select id="co-region">${regionOpts}</select></label></div>
-      <div class="row2"><label>Kenglik (lat)<input type="number" id="co-lat" step="0.0001"></label><label>Uzunlik (lng)<input type="number" id="co-lng" step="0.0001"></label></div>
+      <div class="pick-map" id="co-map"></div>
+      <div class="row2"><label>Kenglik (lat)<input type="number" id="co-lat" step="0.000001"></label><label>Uzunlik (lng)<input type="number" id="co-lng" step="0.000001"></label></div>
       <button class="btn primary" id="co-save">${icon('plus')}Korxona qo‘shish</button>
       <b>Uzatish nuqtasi</b>
       <label>Nomi<input type="text" id="tp-name" placeholder="Buxoro kross-dok"></label>
       <div class="row2"><label>Viloyat<select id="tp-region">${regionOpts}</select></label><span></span></div>
-      <div class="row2"><label>Kenglik (lat)<input type="number" id="tp-lat" step="0.0001"></label><label>Uzunlik (lng)<input type="number" id="tp-lng" step="0.0001"></label></div>
+      <div class="pick-map" id="tp-map"></div>
+      <div class="row2"><label>Kenglik (lat)<input type="number" id="tp-lat" step="0.000001"></label><label>Uzunlik (lng)<input type="number" id="tp-lng" step="0.000001"></label></div>
       <button class="btn primary" id="tp-save">${icon('plus')}Uzatish nuqtasi qo‘shish</button>
       <b>Taklif havolasi</b>
       <label>Korxona<select id="in-co"></select></label>
@@ -96,6 +100,14 @@ function companyPanel() {
       const v = id => panel.querySelector(id).value.trim();
       const num = id => (v(id) === '' ? undefined : Number(v(id)));
       const run = async (fn, ok) => { try { await fn(); toast(ok, 'ok'); await load(); } catch (e) { fail(e); } };
+      let pickers = false;
+      document.getElementById('co-panel-open').addEventListener('click', () => {
+        if (pickers) return;
+        pickers = true;
+        const set = pre => p => { panel.querySelector(`#${pre}-lat`).value = p.lat; panel.querySelector(`#${pre}-lng`).value = p.lng; };
+        pickLocation(panel.querySelector('#co-map'), null, set('co'));
+        pickLocation(panel.querySelector('#tp-map'), null, set('tp'));
+      });
       panel.querySelector('#co-save').onclick = () => run(() => api('/companies', { method: 'POST', body: { name: v('#co-name'), kind: v('#co-kind'), region: v('#co-region'), lat: num('#co-lat'), lng: num('#co-lng') } }), 'Korxona qo‘shildi');
       panel.querySelector('#tp-save').onclick = () => run(() => api('/transfer-points', { method: 'POST', body: { name: v('#tp-name'), region: v('#tp-region'), lat: num('#tp-lat'), lng: num('#tp-lng') } }), 'Uzatish nuqtasi qo‘shildi');
       panel.querySelector('#in-save').onclick = async () => {
