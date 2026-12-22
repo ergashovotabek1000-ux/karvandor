@@ -18,7 +18,11 @@ const RULE = 'Faqat korxonangiz tasdiqlagan haydovchi va mashinalar taklif qilin
 
 function createDealerlessService({ store, clock, notifier }) {
   const need = (cond, status, code, msg) => { if (!cond) throw new DlError(status, code, msg); };
-  const role = (actor, ...roles) => need(actor && roles.includes(actor.role), 403, 'FORBIDDEN', 'Ruxsat yo‘q');
+  const BLOCKED_MSG = 'Hisobingiz korxona tomonidan bloklangan';
+  const role = (actor, ...roles) => {
+    need(actor && roles.includes(actor.role), 403, 'FORBIDDEN', 'Ruxsat yo‘q');
+    need(actor.is_active !== false, 403, 'BLOCKED', BLOCKED_MSG);
+  };
   const found = (table, id) => { const r = store.get(table, id); need(r, 404, 'NOT_FOUND', 'Topilmadi'); return r; };
 
   const vehicleOf = id => (id ? store.get('vehicles', id) : null);
@@ -155,7 +159,12 @@ function createDealerlessService({ store, clock, notifier }) {
     } : null;
     const pendingApproval = store.all('vehicles', v => v.company_id === company.id && (!v.approved_by_company_at || !driverOf(v)?.approved_by_company_at))
       .map(v => ({ vehicle: v, driver: driverUser(v) && { id: driverUser(v).id, full_name: driverUser(v).full_name } }));
-    return { transferPoint: tp, company, inbound, lastmile, handoffs: lastmile.map(x => x.handoff), pendingApproval, rule: RULE };
+    const drivers = store.all('drivers', d => d.company_id === company.id).map(d => {
+      const u = store.get('users', d.user_id);
+      const v = vehicleOf(d.vehicle_id);
+      return { id: d.id, company_id: d.company_id, full_name: u?.full_name || null, plate: v?.plate || null, approved_by_company_at: d.approved_by_company_at || null, blocked_at: d.blocked_at || null };
+    });
+    return { transferPoint: tp, company, inbound, lastmile, handoffs: lastmile.map(x => x.handoff), pendingApproval, drivers, rule: RULE };
   }
 
   function ownLeg(actor, legId) {
@@ -192,7 +201,7 @@ function createDealerlessService({ store, clock, notifier }) {
     need(v.company_id === actor.company_id, 403, 'FORBIDDEN', 'Bu sizning korxonangiz mashinasi emas');
     if (v.id !== leg.vehicle_id) need(!takenVehicles(leg.id).has(v.id), 409, 'TAKEN', 'Mashina boshqa yo‘nalishga biriktirilgan');
     const ok = isEligible(v.id === leg.vehicle_id ? { ...v, status: 'available' } : v, driverOf(v), { kg: leg.kg, region: leg.region, kind: 'small' });
-    need(ok.ok, 409, ok.reason, { NOT_APPROVED: 'Mashina yoki haydovchi korxona tomonidan tasdiqlanmagan', TOO_SMALL: 'Sig‘imi yetmaydi', BUSY: 'Mashina band', WRONG_REGION: 'Boshqa hududda' }[ok.reason]);
+    need(ok.ok, 409, ok.reason, { NOT_APPROVED: 'Mashina yoki haydovchi korxona tomonidan tasdiqlanmagan', BLOCKED: 'Haydovchi bloklangan', TOO_SMALL: 'Sig‘imi yetmaydi', BUSY: 'Mashina band', WRONG_REGION: 'Boshqa hududda' }[ok.reason]);
     if (leg.assignment_status === 'confirmed' && leg.vehicle_id !== v.id) store.update('vehicles', leg.vehicle_id, { status: 'available' });
     store.update('legs', leg.id, { vehicle_id: v.id, assignment_status: 'proposed', ...(v.id !== leg.vehicle_id ? { alerted_at: null } : {}) });
     return legView(leg);
@@ -491,7 +500,10 @@ function createDealerlessService({ store, clock, notifier }) {
   function loginTelegram(tg, { inviteCode, superadminTelegramId } = {}) {
     need(tg && tg.id, 400, 'NO_USER', 'Telegram foydalanuvchisi yo‘q');
     const existing = store.all('users', u => String(u.telegram_id) === String(tg.id))[0];
-    if (existing) return existing;
+    if (existing) {
+      need(existing.is_active !== false, 403, 'BLOCKED', BLOCKED_MSG);
+      return existing;
+    }
     if (inviteCode) return redeemInvite(tg, inviteCode);
     if (superadminTelegramId && String(tg.id) === String(superadminTelegramId)) return newUser(tg, 'superadmin', null);
     need(false, 403, 'NOT_REGISTERED', 'Siz ro‘yxatdan o‘tmagansiz. Korxonangizdan taklif havolasini so‘rang');
@@ -524,6 +536,44 @@ function createDealerlessService({ store, clock, notifier }) {
     return store.update('drivers', driver.id, { approved_by_company_at: at });
   }
 
+  // A driver who left the company: login and every action refused at once
+  // (the actor is re-read from the DB on each request), the vehicle is never
+  // proposed again, and last-mile legs not yet handed over go back to the
+  // dispatcher as unassigned. Legs already under way are reported, not touched.
+  function blockDriver(actor, driverId) {
+    role(actor, 'dispatcher', 'superadmin');
+    const driver = found('drivers', driverId);
+    need(actor.role === 'superadmin' || driver.company_id === actor.company_id, 403, 'FORBIDDEN', 'Ruxsat yo‘q');
+    const at = clock.iso();
+    if (!driver.blocked_at) store.update('drivers', driver.id, { blocked_at: at, blocked_by: actor.id });
+    if (driver.user_id && store.get('users', driver.user_id)) store.update('users', driver.user_id, { is_active: false });
+    const freedLegs = [];
+    const activeLegs = [];
+    if (driver.vehicle_id) {
+      const live = new Set(store.all('shipments', activeShipment).map(s => s.id));
+      for (const leg of store.all('legs', l => l.vehicle_id === driver.vehicle_id && live.has(l.shipment_id) && l.status !== 'completed')) {
+        const handoff = store.all('handoffs', h => h.lastmile_leg_id === leg.id)[0];
+        if (leg.kind === 'lastmile' && leg.status === 'planned' && !handoffDone(handoff)) {
+          store.update('legs', leg.id, { vehicle_id: null, assignment_status: 'unassigned', alerted_at: null });
+          freedLegs.push(leg.id);
+        } else {
+          activeLegs.push(leg.id);
+        }
+      }
+      if (!activeLegs.length && store.get('vehicles', driver.vehicle_id)) store.update('vehicles', driver.vehicle_id, { status: 'available' });
+    }
+    return { driver: store.get('drivers', driver.id), freedLegs, activeLegs };
+  }
+
+  function unblockDriver(actor, driverId) {
+    role(actor, 'dispatcher', 'superadmin');
+    const driver = found('drivers', driverId);
+    need(actor.role === 'superadmin' || driver.company_id === actor.company_id, 403, 'FORBIDDEN', 'Ruxsat yo‘q');
+    store.update('drivers', driver.id, { blocked_at: null, blocked_by: null });
+    if (driver.user_id && store.get('users', driver.user_id)) store.update('users', driver.user_id, { is_active: true });
+    return { driver: store.get('drivers', driver.id) };
+  }
+
   function createCompany(actor, { name, kind, region, lat, lng } = {}) {
     role(actor, 'superadmin');
     need(text(name) && ['logistics', 'shipper'].includes(kind) && text(region), 400, 'BAD_COMPANY', 'Nomi, turi va hududi kerak');
@@ -554,7 +604,7 @@ function createDealerlessService({ store, clock, notifier }) {
   }
 
   return {
-    createShopOrder, loginTelegram, createInvite, redeemInvite, registerVehicle, approveDriver, createCompany, createTransferPoint,
+    createShopOrder, loginTelegram, blockDriver, unblockDriver, createInvite, redeemInvite, registerVehicle, approveDriver, createCompany, createTransferPoint,
     store, clock, notifier, need, role, found, legView, stopsOf, vehicleOf, driverOf, driverUser, vehiclePosition,
     getShipment, createShipment, dispatchView, confirmLeg, replaceVehicle, startShipment,
     tick, driverLegs, confirmHandoff, markDelivered, shopHome, confirmDelivery, reportLocation, listAds, createAd,

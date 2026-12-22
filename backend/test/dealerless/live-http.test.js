@@ -22,8 +22,9 @@ async function boot() {
   const { PGlite } = await import('@electric-sql/pglite');
   const { uuid_ossp } = await import('@electric-sql/pglite/contrib/uuid_ossp');
   const db = new PGlite({ extensions: { uuid_ossp } });
-  await db.exec(`CREATE SCHEMA auth; CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql AS $$ select 'service_role' $$;`);
-  for (const f of ['001_initial_schema.sql', '002_dealerless.sql', '003_dealerless_live.sql']) await db.exec(fs.readFileSync(path.join(MIG, f), 'utf8'));
+  await db.exec(`CREATE SCHEMA auth; CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql AS $$ select 'service_role' $$;
+    CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;`);
+  for (const f of fs.readdirSync(MIG).filter(f => /^\d{3}_.*\.sql$/.test(f)).sort()) await db.exec(fs.readFileSync(path.join(MIG, f), 'utf8'));
   const { seed, ids } = uuidSeed(demoSeed());
   const adapter = createPgliteAdapter(db);
   await adapter.apply({ inserts: TABLES.flatMap(t => (seed[t] || []).map(row => ({ table: t, row: toDb(t, row) }))), updates: [] });
@@ -43,7 +44,7 @@ async function boot() {
   const tgOf = key => seed.users.find(u => u.id === ids[key]).telegram_id;
   const login = async (botType, tgUser, extra = {}) => call(null, 'POST', '/api/dl/auth/telegram', { initData: makeInitData(TOKENS[botType], { user: tgUser }), botType, ...extra });
   const tokenFor = async (key, botType) => (await login(botType, { id: tgOf(key), first_name: key })).body.token;
-  return { server, call, login, tokenFor, ids, base };
+  return { server, call, login, tokenFor, tgOf, ids, base };
 }
 
 test('login with an unknown Telegram user → 403 NOT_REGISTERED; bad initData → 401', async () => {
@@ -131,4 +132,27 @@ test('the driver alert button uses DEALERLESS_APP_URL, falling back to MINI_APP_
   assert.equal(dealerlessAppUrl({ DEALERLESS_APP_URL: 'https://a', MINI_APP_URL: 'https://b' }), 'https://a');
   assert.equal(dealerlessAppUrl({ MINI_APP_URL: 'https://b' }), 'https://b');
   assert.equal(dealerlessAppUrl({}), '');
+});
+
+test('dispatcher blocks a driver who left: the driver\'s token and a new login get 403 BLOCKED', async () => {
+  const t = await boot();
+  try {
+    const drv = await t.tokenFor('u-sanjar', 'driver');
+    assert.equal((await t.call(drv, 'GET', '/api/dl/driver/legs')).status, 200);
+    const sam = await t.tokenFor('u-disp-sam', 'admin');
+    const qar = await t.tokenFor('u-disp-qar', 'admin');
+    assert.equal((await t.call(qar, 'POST', `/api/dl/drivers/${t.ids['drv-sanjar']}/block`)).status, 403);
+    const b = await t.call(sam, 'POST', `/api/dl/drivers/${t.ids['drv-sanjar']}/block`);
+    assert.equal(b.status, 200);
+    assert.ok(b.body.driver.blocked_at);
+    const after = await t.call(drv, 'GET', '/api/dl/driver/legs');
+    assert.equal(after.status, 403);
+    assert.equal(after.body.error, 'BLOCKED');
+    assert.equal((await t.call(drv, 'GET', '/api/dl/me')).status, 403);
+    const relog = await t.login('driver', { id: t.tgOf('u-sanjar'), first_name: 'Sanjar' });
+    assert.equal(relog.status, 403);
+    assert.equal(relog.body.error, 'BLOCKED');
+    assert.equal((await t.call(sam, 'POST', `/api/dl/drivers/${t.ids['drv-sanjar']}/unblock`)).status, 200);
+    assert.equal((await t.call(drv, 'GET', '/api/dl/driver/legs')).status, 200);
+  } finally { t.server.close(); }
 });

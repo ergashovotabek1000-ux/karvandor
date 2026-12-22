@@ -14,6 +14,7 @@ function createDealerlessRouter({ withService, resolveActor, demo, auth, bots = 
       const out = await withService(async (service, store) => {
         const actor = await resolveActor(req, store);
         if (!actor && !open) throw new DlError(401, 'UNAUTHORIZED', 'Foydalanuvchi aniqlanmadi');
+        if (actor && actor.is_active === false) throw new DlError(403, 'BLOCKED', 'Hisobingiz korxona tomonidan bloklangan');
         return fn(actor, req, service, store);
       });
       res.status(status).json(out);
@@ -87,6 +88,8 @@ function createDealerlessRouter({ withService, resolveActor, demo, auth, bots = 
   r.post('/invites', h((a, req, service) => service.createInvite(a, req.body), { status: 201 }));
   r.post('/vehicles', h((a, req, service) => service.registerVehicle(a, req.body), { status: 201 }));
   r.post('/drivers/:id/approve', h((a, req, service) => service.approveDriver(a, req.params.id)));
+  r.post('/drivers/:id/block', h((a, req, service) => service.blockDriver(a, req.params.id)));
+  r.post('/drivers/:id/unblock', h((a, req, service) => service.unblockDriver(a, req.params.id)));
   r.get('/companies', h((a, req, service, store) => {
     service.role(a, 'superadmin');
     return { companies: store.all('companies'), transferPoints: store.all('transfer_points') };

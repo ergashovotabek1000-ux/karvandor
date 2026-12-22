@@ -103,6 +103,8 @@ function render() {
           }).join('') || '<div class="empty">—</div>'}</div></div>
         <div class="card"><div class="card-h"><h2>Tasdiq kutayotgan haydovchilar</h2>${pill(String(view.pendingApproval.length), 'w')}</div>
           <div class="pend">${view.pendingApproval.map(p => `<div class="pend-i"><span class="av" style="width:32px;height:32px;border-radius:50%;background:#FEF3C7;color:#B45309;font-weight:700;font-size:11px;display:flex;align-items:center;justify-content:center">${initials(p.driver?.full_name)}</span><div style="flex:1"><b>${esc(p.driver?.full_name)}</b><small>${esc(p.vehicle.plate)} · ${p.vehicle.capacity_t} t · tayinlanmaydi</small></div><button class="btn" data-approve="${p.vehicle.driver_id}">${icon('check')}Tasdiqlash</button></div>`).join('') || '<div class="empty">Hammasi tasdiqlangan</div>'}</div></div>
+        <div class="card"><div class="card-h"><h2>Haydovchilar</h2>${pill(String((view.drivers || []).length))}</div>
+          <div class="pend">${(view.drivers || []).map(d => `<div class="pend-i"><span class="av" style="width:32px;height:32px;border-radius:50%;background:${d.blocked_at ? '#FEE2E2' : '#E7F5EA'};color:${d.blocked_at ? '#B91C1C' : '#1F8A3B'};font-weight:700;font-size:11px;display:flex;align-items:center;justify-content:center">${initials(d.full_name)}</span><div style="flex:1"><b>${esc(d.full_name || '—')}</b><small>${esc(d.plate || 'Mashina yo‘q')} · ${d.blocked_at ? 'Bloklangan' : d.approved_by_company_at ? 'Faol' : 'Tasdiq kutmoqda'}</small></div>${d.blocked_at ? `<button class="btn" data-unblock="${d.id}">Blokdan chiqarish</button>` : `<button class="btn" data-block="${d.id}" data-name="${esc(d.full_name || '')}">Bloklash</button>`}</div>`).join('') || '<div class="empty">Haydovchi yo‘q</div>'}</div></div>
         <div class="card"><div class="card-h"><h2>Yangi haydovchi</h2></div>
           <div class="form"><button class="btn primary" id="invite">${icon('plus')}Haydovchi taklif qilish</button>${invite ? inviteHtml(me.bots?.driver, invite.code) : ''}</div></div>
       </div>
@@ -116,6 +118,14 @@ function render() {
   app.querySelectorAll('[data-cancel]').forEach(b => b.onclick = () => { replacing = null; load(); });
   app.querySelectorAll('[data-save]').forEach(b => b.onclick = () => act(() => api(`/legs/${b.dataset.save}/replace`, { method: 'POST', body: { vehicleId: document.getElementById('rep-sel').value } }), 'Mashina almashtirildi'));
   app.querySelectorAll('[data-approve]').forEach(b => b.onclick = () => act(() => api(`/drivers/${b.dataset.approve}/approve`, { method: 'POST' }), 'Haydovchi tasdiqlandi'));
+  app.querySelectorAll('[data-block]').forEach(b => b.onclick = () => {
+    if (!confirm(`${b.dataset.name || 'Haydovchi'} bloklansinmi? U ilovaga kira olmaydi va unga yuk tayinlanmaydi.`)) return;
+    act(async () => {
+      const r = await api(`/drivers/${b.dataset.block}/block`, { method: 'POST' });
+      if (r.activeLegs?.length) toast('Haydovchining yo‘ldagi reysi bor: uni boshqa mashinaga o‘tkazing', 'err');
+    }, 'Haydovchi bloklandi');
+  });
+  app.querySelectorAll('[data-unblock]').forEach(b => b.onclick = () => act(() => api(`/drivers/${b.dataset.unblock}/unblock`, { method: 'POST' }), 'Haydovchi blokdan chiqarildi'));
   app.querySelector('#invite').onclick = () => act(async () => { invite = await api('/invites', { method: 'POST', body: { role: 'driver' } }); }, 'Taklif havolasi tayyor');
   const all = app.querySelector('#confirm-all');
   if (all) all.onclick = () => act(async () => { for (const x of pending) await api(`/legs/${x.leg.id}/confirm`, { method: 'POST' }); }, 'Barcha tayinlashlar tasdiqlandi');

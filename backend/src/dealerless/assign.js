@@ -4,6 +4,7 @@ const { haversineKm } = require('./geo');
 
 function isEligible(vehicle, driver, { kg, region, kind }) {
   if (!vehicle?.approved_by_company_at || !driver?.approved_by_company_at) return { ok: false, reason: 'NOT_APPROVED' };
+  if (driver.blocked_at) return { ok: false, reason: 'BLOCKED' };
   if (vehicle.kind !== kind) return { ok: false, reason: 'WRONG_KIND' };
   if (vehicle.region !== region) return { ok: false, reason: 'WRONG_REGION' };
   if (vehicle.status !== 'available') return { ok: false, reason: 'BUSY' };
