@@ -268,7 +268,7 @@ function createDealerlessService({ store, clock, notifier }) {
       const text = `Fura ${tp.name}ga taxminan ${Math.max(0, minsUntil(stop.eta))} daqiqada yetadi. Sizga ${leg.bags} qop. ${hhmm(leg.arrive_by)} gacha yetib boring.`;
       const msg = { user_id: du.id, text, at: clock.iso(), leg_id: leg.id };
       store.insert('notifications', msg);
-      notifier.send(msg);
+      notifier.send(du.telegram_id ? { ...msg, telegram_id: du.telegram_id } : msg);
       store.update('legs', leg.id, { alerted_at: clock.iso() });
     }
     return { now: clock.iso() };
