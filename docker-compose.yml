@@ -1,0 +1,26 @@
+# KARVANDOR serverda: `docker compose up -d --build`
+# .env fayli shu papkada bo'lishi kerak (.env.example dan nusxa).
+# Backend faqat BITTA nusxada ishlaydi (har daqiqalik rejalashtirgich va
+# yozuv qulfi bitta jarayon ichida) — `--scale backend=2` qilmang.
+services:
+  backend:
+    build: .
+    image: karvandor:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+    ports:
+      - "127.0.0.1:${PORT:-3000}:${PORT:-3000}"
+
+  # Long polling rejimidagi botlar. BOT_MODE=webhook bo'lsa bu xizmat
+  # o'zi to'xtaydi (botlar backend ichida ishlaydi).
+  bots:
+    image: karvandor:latest
+    depends_on: [backend]
+    restart: on-failure
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      BACKEND_URL: http://backend:${PORT:-3000}
+    command: ["node", "bots/server.js"]

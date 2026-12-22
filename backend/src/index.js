@@ -39,8 +39,15 @@ app.use(morgan('dev'));
 // Eski /api/* routerlar; DL_STORE=supabase da ulanmaydi (src/legacy-routes.js).
 require('./legacy-routes').mountLegacyRoutes(app, process.env);
 
-// ── Webhook (Telegram botlar shu yerga yuboradi) ──
-app.use('/webhook', require('./api/routes/webhook'));
+// ── Telegram botlar ──
+// BOT_MODE=webhook: to'rtala bot shu server ichida, POST /tg/<bot> (bots/set-webhooks.js).
+// Aks holda botlar alohida jarayonda: npm run bots (long polling).
+if (process.env.BOT_MODE === 'webhook') {
+  const mounted = require('./bots/webhooks').mountBotWebhooks(app, process.env);
+  console.log(`🤖 Webhook botlar: ${mounted.join(', ') || 'yo\'q'}`);
+}
+// Eski /webhook yo'li faqat eski rejimda (haqiqiy rejimda /tg ishlatiladi).
+if (process.env.DL_STORE !== 'supabase') app.use('/webhook', require('./api/routes/webhook'));
 
 // ── Health check ──────────────────────────────
 app.get('/health', (req, res) => {
@@ -58,10 +65,12 @@ app.use((err, req, res, next) => {
   res.status(err.status || 500).json({ error: err.message || 'Server error' });
 });
 
-// ── Smart Match cron (har 1 daqiqada tekshiradi) ─
-const { checkSmartTimers } = require('./services/smartMatch');
-const cron = require('node-cron');
-cron.schedule('* * * * *', checkSmartTimers);
+// ── Smart Match cron (eski yuk birjasi) — faqat eski rejimda ─
+if (process.env.DL_STORE !== 'supabase') {
+  const { checkSmartTimers } = require('./services/smartMatch');
+  const cron = require('node-cron');
+  cron.schedule('* * * * *', checkSmartTimers);
+}
 
 // ── Server ────────────────────────────────────
 const PORT = process.env.PORT || 3000;
