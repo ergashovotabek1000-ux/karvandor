@@ -50,6 +50,14 @@ Sana: 2026-12-22. Oldingi bosqich: `2026-12-07-dilersiz-yetkazish-design.md` (de
 
 Tanlov: 1-yondashuv. Foydalanuvchi natija haqida gapirgani uchun qanday qurish menga topshirilgan. Narxi: PostgREST'da ko'p qadamli yozuvlar atomar emas. Buning yumshatilishi: har bir amal qayta chaqirilsa zarar qilmaydi (1-bosqichda shunday qilingan), yakunlovchi yozuv esa oxirida bajariladi.
 
+**Reja yozilayotganda kiritilgan aniqlik (mening qarorim).** Xizmatni to'liq asinxronga qayta yozish o'rniga «ish birligi» ishlatiladi:
+- har so'rovda dilersiz jadvallari bazadan xotira store'ga yuklanadi;
+- o'zgarmagan sinxron xizmat ishlaydi;
+- faqat qo'shilgan yoki o'zgargan qatorlar bazaga qaytarib yoziladi;
+- so'rovlar bitta qulf orqali navbat bilan bajariladi (bitta backend nusxasi).
+
+Afzalligi: xizmat kodi va 58 ta test tegilmay qoladi. Narxi: har so'rov hamma jadvallarni o'qiydi. Pilot hajmida (yuzlab qator) bu sezilmaydi, lekin katta hajmda filtrlab yuklashga o'tish kerak bo'ladi. Ikkita backend nusxasi bir vaqtda ishlasa qulf yordam bermaydi, shuning uchun pilotda bitta nusxa ishlaydi.
+
 ## Qanday qurilishi (qaror qilinganlar)
 
 - **Baza.** `001` va `002` migratsiyalari bo'sh `public` bo'limiga qo'llanadi. Yangi `003_dealerless_live.sql` quyidagilarni qo'shadi:
