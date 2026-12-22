@@ -33,6 +33,5 @@ Tunnel manzili har ishga tushganda o'zgaradi: har safar `.env` ni yangilang.
 
 Noutbukda Docker bo'lsa va 4 GB+ bo'sh RAM bo'lsa: `deploy/routing`
 papkasida `docker compose up -d`, keyin `.env`:
-`VALHALLA_URL=http://localhost:8002`, `VROOM_URL=http://localhost:3000`
-ni boshqa portga o'zgartiring (backend 3000 da ishlaydi), masalan
-VROOM'ni 3001 ga. Ularsiz ham tizim to'g'ri chiziq bilan ishlaydi.
+`VALHALLA_URL=http://localhost:8002` va `VROOM_URL=http://localhost:3001`.
+Ularsiz ham tizim to'g'ri chiziq bilan ishlaydi.
