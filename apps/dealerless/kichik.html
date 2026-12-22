@@ -67,7 +67,7 @@ async function load() {
       ...leg.stops.map(s => ({ lat: s.lat, lng: s.lng, kind: 'num', label: String(s.seq), done: s.status === 'done', sub: '' })),
       { ...leg.position, id: leg.vehicle.id, kind: 'truck', label: leg.vehicle.plate },
     ],
-    lines: [{ pts: [leg.origin, ...leg.stops], style: 'lastmile' }],
+    lines: [{ pts: leg.shape?.length ? leg.shape : [leg.origin, ...leg.stops], style: 'lastmile' }],
   });
 
   const take = document.getElementById('take');

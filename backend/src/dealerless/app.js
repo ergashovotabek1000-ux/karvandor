@@ -8,6 +8,8 @@ const { createRunner } = require('./live');
 const { createDealerlessRouter } = require('./router');
 const { readToken } = require('./tgauth');
 const { createTelegramNotifier, startScheduler } = require('./notify');
+const { createRouting } = require('./routing');
+const { createRouteRouter } = require('./route-api');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 
@@ -36,7 +38,10 @@ function createLiveApp({ adapter, env = process.env, fetch = globalThis.fetch, s
   const bots = { driver: env.DRIVER_BOT_USERNAME, shop: env.SHOP_BOT_USERNAME, admin: env.ADMIN_BOT_USERNAME, cargo: env.CARGO_BOT_USERNAME };
 
   const app = express();
-  app.use('/api/dl', express.json({ limit: '1mb' }), createDealerlessRouter({ withService: fn => runner.run(fn), resolveActor, auth, bots, internalSecret: env.BOT_INTERNAL_SECRET }));
+  // VALHALLA_URL / VROOM_URL bo'sh bo'lsa: to'g'ri chiziq va oddiy taqsimlash.
+  const routing = createRouting({ valhallaUrl: env.VALHALLA_URL, vroomUrl: env.VROOM_URL, fetch });
+  app.use('/api/dl', express.json({ limit: '1mb' }), createDealerlessRouter({ withService: fn => runner.run(fn), resolveActor, auth, bots, internalSecret: env.BOT_INTERNAL_SECRET, routing }));
+  app.use('/api/v1', createRouteRouter({ routing, jwtSecret: env.JWT_SECRET }));
   app.use('/dl', express.static(path.join(ROOT, 'apps', 'dealerless')));
   // MapLibre GL JS o'z serverimizdan (CDN'ga bog'liq emas); xarita stili OpenFreeMap'dan.
   app.use('/vendor/maplibre', express.static(path.dirname(require.resolve('maplibre-gl/dist/maplibre-gl.js')), { maxAge: '7d' }));

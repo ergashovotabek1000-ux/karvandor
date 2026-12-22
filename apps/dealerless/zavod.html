@@ -129,9 +129,9 @@ function drawMap() {
   }
   if (current) {
     const lh = current.legs.find(l => l.kind === 'linehaul');
-    lines.push({ pts: [lh.origin, ...lh.stops], style: 'linehaul' });
+    lines.push({ pts: lh.shape?.length ? lh.shape : [lh.origin, ...lh.stops], style: 'linehaul' });
     lh.stops.forEach(s => points.push({ lat: s.lat, lng: s.lng, kind: 'hub', label: tpName(s.transfer_point_id), sub: fmtTime(s.eta) }));
-    current.legs.filter(l => l.kind === 'lastmile').forEach(l => lines.push({ pts: [l.origin, ...l.stops], style: l.status === 'completed' ? 'done' : 'lastmile' }));
+    current.legs.filter(l => l.kind === 'lastmile').forEach(l => lines.push({ pts: l.shape?.length ? l.shape : [l.origin, ...l.stops], style: l.status === 'completed' ? 'done' : 'lastmile' }));
     const moving = current.shipment.status === 'in_transit';
     for (const loc of current.locations || []) {
       const leg = current.legs.find(l => l.vehicle_id === loc.vehicle_id);

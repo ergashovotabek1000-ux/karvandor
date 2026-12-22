@@ -1,0 +1,35 @@
+# KARVANDOR — yo'l marshruti (Valhalla) va reys optimallashtirish (VROOM).
+# Alohida VPS'da (kamida 2 vCPU, 4 GB RAM, 20 GB disk) ishga tushiring:
+#   cd deploy/routing && docker compose up -d
+# Birinchi ishga tushishda Valhalla O'zbekiston xaritasini yuklab, yo'l
+# plitkalarini quradi (bir necha o'n daqiqa). Keyin backend .env ga:
+#   VALHALLA_URL=http://<routing-server>:8002
+#   VROOM_URL=http://<routing-server>:3000
+# Portlarni internetga ochiq qoldirmang: faqat backend serveri IP'siga ruxsat bering.
+services:
+  valhalla:
+    image: ghcr.io/valhalla/valhalla-scripted:latest
+    restart: unless-stopped
+    ports:
+      - "8002:8002"
+    volumes:
+      - ./valhalla_data:/custom_files
+    environment:
+      # OpenStreetMap: O'zbekiston (Geofabrik). Yangilash: fayllarni o'chirib qayta ishga tushirish.
+      - tile_urls=https://download.geofabrik.de/asia/uzbekistan-latest.osm.pbf
+      - serve_tiles=True
+      - build_admins=True
+      - build_time_zones=True
+      - use_tiles_ignore_pbf=True
+      - force_rebuild=False
+
+  vroom:
+    image: ghcr.io/vroom-project/vroom-docker:v1.14.0
+    restart: unless-stopped
+    depends_on: [valhalla]
+    ports:
+      - "3000:3000"
+    environment:
+      - VROOM_ROUTER=valhalla
+    volumes:
+      - ./vroom-conf:/conf

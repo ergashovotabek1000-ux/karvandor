@@ -63,7 +63,46 @@ function createDealerlessService({ store, clock, notifier }) {
     };
   }
 
-  function createShipment(actor, orderIds) {
+  // What routing.planHints needs before the plan: every point the plan can
+  // visit, and per (transfer point, district) the shops and the free,
+  // approved small vehicles of that region. null when the input is invalid
+  // (createShipment then reports the error).
+  function planInputs(actor, orderIds) {
+    if (!actor || actor.role !== 'shipper' || !Array.isArray(orderIds) || !orderIds.length) return null;
+    const orders = orderIds.map(id => store.get('shop_orders', id));
+    if (orders.some(o => !o || o.shipper_company_id !== actor.company_id || o.status !== 'open')) return null;
+    const company = store.get('companies', actor.company_id);
+    if (!company) return null;
+    const kgOf = Object.fromEntries(store.all('products').map(p => [p.id, p.weight_kg ?? C.BAG_KG]));
+    const busy = takenVehicles();
+    const groups = {};
+    const points = [{ lat: company.lat, lng: company.lng }];
+    for (const o of orders) {
+      const shop = store.get('shops', o.shop_id);
+      const tp = store.all('transfer_points', t => t.region === shop?.region)[0];
+      if (!shop || !tp) return null;
+      const key = `${tp.id}|${shop.district}`;
+      const g = groups[key] ||= {
+        key, tp: { lat: tp.lat, lng: tp.lng }, shops: [],
+        vehicles: store.all('vehicles', v => !busy.has(v.id) && isEligible(v, driverOf(v), { kg: 0, region: tp.region, kind: 'small' }).ok)
+          .map(v => ({ id: v.id, capacityKg: v.capacity_t * 1000 })),
+      };
+      const kg = store.all('shop_order_items', i => i.order_id === o.id).reduce((a, i) => a + i.qty * kgOf[i.product_id], 0);
+      g.shops.push({ order_id: o.id, lat: shop.lat, lng: shop.lng, kg });
+      if (!points.some(p => p.lat === tp.lat && p.lng === tp.lng)) points.push({ lat: tp.lat, lng: tp.lng });
+      points.push({ lat: shop.lat, lng: shop.lng });
+    }
+    return { points, groups: Object.values(groups) };
+  }
+
+  // Road line and real km per leg (routing.route), set after the plan.
+  function setLegRoute(legId, { shape, km, source } = {}) {
+    const leg = found('legs', legId);
+    if (!Array.isArray(shape) || shape.length < 2) return leg;
+    return store.update('legs', leg.id, { shape: shape.map(p => ({ lat: +(+p.lat).toFixed(6), lng: +(+p.lng).toFixed(6) })), road_km: Number.isFinite(km) ? km : null, route_source: source || null });
+  }
+
+  function createShipment(actor, orderIds, hints = null) {
     role(actor, 'shipper');
     need(Array.isArray(orderIds) && orderIds.length > 0, 400, 'NO_ORDERS', 'Buyurtma tanlanmagan');
     need(new Set(orderIds).size === orderIds.length, 400, 'DUP_ORDER', 'Buyurtma ikki marta tanlangan');
@@ -78,9 +117,15 @@ function createDealerlessService({ store, clock, notifier }) {
       shop: found('shops', o.shop_id),
       items: store.all('shop_order_items', i => i.order_id === o.id).map(i => ({ product_id: i.product_id, qty: i.qty })),
     }));
+    const busyNow = takenVehicles();
+    const maxLegKg = {};
+    for (const v of store.all('vehicles', x => x.kind === 'small' && !busyNow.has(x.id) && isEligible(x, driverOf(x), { kg: 0, region: x.region, kind: 'small' }).ok)) {
+      maxLegKg[v.region] = Math.max(maxLegKg[v.region] || 0, v.capacity_t * 1000);
+    }
     const plan = buildPlan({
       origin: { lat: company.lat, lng: company.lng }, departAt, orders: input,
       transferPoints: store.all('transfer_points'), products: store.all('products'),
+      travel: hints?.travel || null, groups: hints?.groups || {}, maxLegKg,
     });
     if (!plan.ok) throw new DlError(422, plan.error, `${plan.region} uchun uzatish nuqtasi yo‘q`);
 
@@ -688,7 +733,7 @@ function createDealerlessService({ store, clock, notifier }) {
   return {
     createShopOrder, loginTelegram, blockDriver, unblockDriver, createInvite, redeemInvite, registerVehicle, approveDriver, createCompany, createTransferPoint,
     store, clock, notifier, need, role, found, legView, stopsOf, vehicleOf, driverOf, driverUser, vehiclePosition, freshGps, gpsEtaMin, shownLocation,
-    getShipment, createShipment, dispatchView, confirmLeg, replaceVehicle, startShipment,
+    getShipment, createShipment, planInputs, setLegRoute, dispatchView, confirmLeg, replaceVehicle, startShipment,
     tick, driverLegs, confirmHandoff, markDelivered, shopHome, confirmDelivery, reportLocation, reportTelegramLocation, listAds, createAd,
   };
 }

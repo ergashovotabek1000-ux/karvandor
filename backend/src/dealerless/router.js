@@ -6,7 +6,7 @@ const express = require('express');
 const { DlError } = require('./service');
 const { verifyInitData, signToken } = require('./tgauth');
 
-function createDealerlessRouter({ withService, resolveActor, demo, auth, bots = {}, internalSecret }) {
+function createDealerlessRouter({ withService, resolveActor, demo, auth, bots = {}, internalSecret, routing }) {
   const r = express.Router();
 
   // Wrap a handler: resolve actor inside the unit of work, map DlError to JSON.
@@ -70,7 +70,21 @@ function createDealerlessRouter({ withService, resolveActor, demo, auth, bots = 
     const shop = store.all('shops', s => s.owner_user_id === a.id)[0];
     return shop ? store.all('products', p => p.company_id === shop.shipper_company_id) : [];
   }));
-  r.post('/shipments', h((a, req, service) => service.createShipment(a, req.body.orderIds), { status: 201 }));
+  // With routing (Valhalla/VROOM): road minutes and optimised trips go into
+  // the plan, then each leg gets its road line. Without it: straight lines.
+  r.post('/shipments', h(async (a, req, service) => {
+    const orderIds = req.body.orderIds;
+    const hints = routing ? await routing.planHints(service.planInputs(a, orderIds)) : null;
+    const created = service.createShipment(a, orderIds, hints);
+    if (!routing) return created;
+    await Promise.all(created.legs.map(async leg => {
+      const pts = [leg.origin, ...leg.stops.map(st => ({ lat: st.lat, lng: st.lng }))].filter(p => Number.isFinite(p?.lat));
+      if (pts.length < 2) return;
+      const r = await routing.route(pts, { costing: leg.kind === 'linehaul' ? 'truck' : 'auto' });
+      service.setLegRoute(leg.id, r);
+    }));
+    return service.getShipment(created.shipment.id);
+  }, { status: 201 }));
   r.get('/shipments/:id', h((a, req, service) => service.getShipment(req.params.id, a)));
   r.post('/shipments/:id/start', h((a, req, service) => service.startShipment(a, req.params.id)));
   r.get('/dispatch/:tp', h((a, req, service) => service.dispatchView(a, req.params.tp)));
