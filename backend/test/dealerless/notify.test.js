@@ -19,7 +19,7 @@ test('notifier posts sendMessage with web_app button', async () => {
   assert.equal(calls[0].opts.headers['content-type'], 'application/json');
   assert.deepEqual(JSON.parse(calls[0].opts.body), {
     chat_id: 777, text: 'Fura keladi',
-    reply_markup: { inline_keyboard: [[{ text: 'Reysni ochish', web_app: { url: 'https://app.example/dl/kichik.html' } }]] },
+    reply_markup: { inline_keyboard: [[{ text: 'Reysni ochish', web_app: { url: 'https://app.example/dl/kichik.html?bot=driver' } }]] },
   });
 });
 

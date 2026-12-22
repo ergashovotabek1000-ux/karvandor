@@ -1,6 +1,6 @@
 // The runner's DB adapter over supabase-js (service key, PostgREST).
-// loadAll reads every dealerless table; apply writes inserts in FK order, then
-// updates. drivers.vehicle_id ↔ vehicles.driver_id is circular, so a new
+// loadAll reads every dealerless table; apply sends inserts in FK order, then
+// updates, to public.dl_apply in one transaction. drivers.vehicle_id ↔ vehicles.driver_id is circular, so a new
 // driver's vehicle_id is set in the update pass.
 const { TABLES } = require('./rowmap');
 
@@ -26,20 +26,23 @@ function createSupabaseAdapter(client) {
       const results = await Promise.all(TABLES.map(t => selectAll(client, t)));
       return Object.fromEntries(TABLES.map((t, i) => [t, results[i]]));
     },
+    // One request: public.dl_apply (migration 005) applies the whole change
+    // set in a single statement, so a failure part-way writes nothing.
     async apply({ inserts = [], updates = [] }) {
       const deferred = [];
+      const ordered = [];
       for (const table of TABLES) {
-        const rows = inserts.filter(i => i.table === table).map(({ row }) => {
-          if (table !== 'drivers' || !row.vehicle_id) return row;
-          deferred.push({ table, id: row.id, patch: { vehicle_id: row.vehicle_id } });
-          const { vehicle_id, ...rest } = row;
-          return rest;
-        });
-        if (rows.length) check(await client.from(table).insert(rows), `insert ${table}`);
+        for (const { row } of inserts.filter(i => i.table === table)) {
+          if (table === 'drivers' && row.vehicle_id) {
+            deferred.push({ table, id: row.id, patch: { vehicle_id: row.vehicle_id } });
+            const { vehicle_id, ...rest } = row;
+            ordered.push({ table, row: rest });
+          } else ordered.push({ table, row });
+        }
       }
-      for (const { table, id, patch } of [...deferred, ...updates]) {
-        if (Object.keys(patch).length) check(await client.from(table).update(patch).eq('id', id), `update ${table}`);
-      }
+      const changes = { inserts: ordered, updates: [...deferred, ...updates].filter(u => Object.keys(u.patch).length) };
+      if (!changes.inserts.length && !changes.updates.length) return;
+      check(await client.rpc('dl_apply', { changes }), 'dl_apply');
     },
   };
 }

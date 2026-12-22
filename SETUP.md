@@ -157,11 +157,11 @@ Zavod → kross-dok → kichik mashina → do'kon, haqiqiy Supabase bazasi va Te
 
 ### 2. Do'kon boti
 
-@BotFather → `/newbot` → masalan «Karvandor Do'kon», `karvandor_dokon_bot`. Tokenni `SHOP_BOT_TOKEN` ga, username'ni `SHOP_BOT_USERNAME` ga yozing. Har to'rt bot uchun @BotFather → Bot Settings → Configure Mini App / Menu Button da `DEALERLESS_APP_URL` domenini kiriting.
+@BotFather → `/newbot` → masalan «Karvandor Do'kon», `karvandor_dokon_bot`. Tokenni `SHOP_BOT_TOKEN` ga, username'ni `SHOP_BOT_USERNAME` ga yozing. Menu tugmasi kerak bo'lsa: @BotFather → Bot Settings → Menu Button, URL `DEALERLESS_APP_URL/dl/index.html?bot=<turi>` (`driver`, `shop`, `admin` yoki `cargo`). `?bot=` majburiy: ilova login uchun qaysi bot ekanini shundan biladi. `/start` tugmalari buni o'zi qo'shadi.
 
 ### 3. Baza
 
-Migratsiyalar `supabase/migrations/001…004` tartibida qo'llanadi (Supabase SQL Editor yoki CLI). Barcha jadvallarda RLS yoqilgan; backend service key bilan ishlaydi.
+Migratsiyalar `supabase/migrations/001…005` tartibida qo'llanadi (Supabase SQL Editor yoki CLI). Barcha jadvallarda RLS yoqilgan; backend service key bilan ishlaydi va har so'rov o'zgarishlarini `dl_apply` funksiyasi orqali bitta tranzaksiyada yozadi. `DL_STORE=supabase` rejimida eski `/api/*` yo'llari ulanmaydi.
 
 ### 4. Ishga tushirish
 

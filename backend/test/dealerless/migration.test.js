@@ -51,3 +51,52 @@ test('004 pins update_updated_at search_path and the trigger still stamps update
   const { rows: [c] } = await db.query(`SELECT updated_at > now() - interval '1 minute' AS fresh FROM companies WHERE slug = 'navoiy-trans'`);
   assert.equal(c.fresh, true);
 });
+
+const { bootMigratedDb: bootAll } = require('./live-boot');
+
+const CO = '11111111-0000-0000-0000-000000000001';
+const SHIP = '22222222-0000-0000-0000-000000000001';
+const LEG = '33333333-0000-0000-0000-000000000001';
+
+test('005 dl_apply writes inserts and updates, typed (jsonb, text[], timestamps)', async () => {
+  const db = await bootAll();
+  await db.query(`SELECT public.dl_apply($1)`, [JSON.stringify({
+    inserts: [
+      { table: 'shipments', row: { id: SHIP, shipper_company_id: CO, status: 'planned', totals: { bags: 3, kg: 150 }, created_at: '2026-12-22T08:00:00.000Z' } },
+      { table: 'legs', row: { id: LEG, shipment_id: SHIP, kind: 'linehaul', bags: 3, origin: { lat: 40.1, lng: 65.3 } } },
+      { table: 'ads', row: { title: 'Un', regions: ['Samarqand', 'Buxoro'], starts_on: '2026-12-01', ends_on: '2026-12-31' } },
+    ],
+    updates: [{ table: 'legs', id: LEG, patch: { status: 'active', departed_at: '2026-12-22T09:00:00.000Z' } }],
+  })]);
+  const { rows: [leg] } = await db.query(`SELECT status, origin, departed_at, created_at IS NOT NULL AS has_default FROM legs WHERE id = $1`, [LEG]);
+  assert.equal(leg.status, 'active');
+  assert.deepEqual(leg.origin, { lat: 40.1, lng: 65.3 });
+  assert.equal(new Date(leg.departed_at).toISOString(), '2026-12-22T09:00:00.000Z');
+  assert.equal(leg.has_default, true, 'omitted columns keep their defaults');
+  const { rows: [ad] } = await db.query(`SELECT regions FROM ads`);
+  assert.deepEqual(ad.regions, ['Samarqand', 'Buxoro']);
+});
+
+test('005 dl_apply is atomic: a failing second insert leaves nothing written', async () => {
+  const db = await bootAll();
+  assert.equal((await db.query(`SELECT to_regprocedure('public.dl_apply(jsonb)') IS NOT NULL AS e`)).rows[0].e, true);
+  await assert.rejects(db.query(`SELECT public.dl_apply($1)`, [JSON.stringify({
+    inserts: [
+      { table: 'shipments', row: { id: SHIP, shipper_company_id: CO, status: 'planned' } },
+      { table: 'legs', row: { id: LEG, shipment_id: SHIP, kind: 'NOT_A_KIND' } },
+    ],
+    updates: [],
+  })]));
+  assert.equal((await db.query(`SELECT count(*)::int AS n FROM shipments`)).rows[0].n, 0);
+});
+
+test('005 dl_apply refuses tables outside the dealerless set', async () => {
+  const db = await bootAll();
+  await assert.rejects(db.query(`SELECT public.dl_apply($1)`, [JSON.stringify({ inserts: [{ table: 'documents', row: { owner_type: 'driver', owner_id: CO, doc_type: 'x' } }], updates: [] })]), /not allowed/);
+});
+
+test('005 dl_apply is executable by service_role only', async () => {
+  const db = await bootAll();
+  const { rows } = await db.query(`SELECT r AS role, has_function_privilege(r, 'public.dl_apply(jsonb)', 'EXECUTE') AS ok FROM unnest(ARRAY['anon','authenticated','service_role']) r`);
+  assert.deepEqual(Object.fromEntries(rows.map(x => [x.role, x.ok])), { anon: false, authenticated: false, service_role: true });
+});

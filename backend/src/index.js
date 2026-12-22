@@ -36,17 +36,8 @@ app.use(express.json({ limit: '10mb' }));
 app.use(morgan('dev'));
 
 // ── Routes ────────────────────────────────────
-app.use('/api/auth',          require('./api/routes/auth'));
-app.use('/api/companies',     require('./api/routes/companies'));
-app.use('/api/users',         require('./api/routes/users'));
-app.use('/api/drivers',       require('./api/routes/drivers'));
-app.use('/api/vehicles',      require('./api/routes/vehicles'));
-app.use('/api/orders',        require('./api/routes/orders'));
-app.use('/api/trips',         require('./api/routes/trips'));
-app.use('/api/listings',      require('./api/routes/listings'));
-app.use('/api/documents',     require('./api/routes/documents'));
-app.use('/api/notifications', require('./api/routes/notifications'));
-app.use('/api/smart-match',   require('./api/routes/smartMatch'));
+// Eski /api/* routerlar; DL_STORE=supabase da ulanmaydi (src/legacy-routes.js).
+require('./legacy-routes').mountLegacyRoutes(app, process.env);
 
 // ── Webhook (Telegram botlar shu yerga yuboradi) ──
 app.use('/webhook', require('./api/routes/webhook'));

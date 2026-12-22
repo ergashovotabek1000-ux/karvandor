@@ -10,7 +10,7 @@ function createTelegramNotifier({ token, fetch = globalThis.fetch, miniAppUrl })
       const body = {
         chat_id: msg.telegram_id,
         text: msg.text,
-        reply_markup: { inline_keyboard: [[{ text: 'Reysni ochish', web_app: { url: `${miniAppUrl}/dl/kichik.html` } }]] },
+        reply_markup: { inline_keyboard: [[{ text: 'Reysni ochish', web_app: { url: `${miniAppUrl}/dl/kichik.html?bot=driver` } }]] },
       };
       try {
         const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
