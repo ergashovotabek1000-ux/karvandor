@@ -284,6 +284,9 @@ function createDealerlessService({ store, clock, notifier }) {
   };
 
   function driverLegs(actor) {
+    role(actor, 'driver');
+    const d = store.all('drivers', x => x.user_id === actor.id)[0];
+    if (d && !d.vehicle_id) return []; // joined, no vehicle yet: «Dispecher tasdig‘ini kuting»
     const v = myVehicle(actor);
     const live = new Set(store.all('shipments', activeShipment).map(s => s.id));
     return store.all('legs', l => l.vehicle_id === v.id && live.has(l.shipment_id) && l.status !== 'completed' && (l.kind !== 'lastmile' || l.assignment_status === 'confirmed')).map(leg => ({

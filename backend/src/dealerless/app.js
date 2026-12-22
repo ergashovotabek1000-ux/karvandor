@@ -1,0 +1,42 @@
+// Live dealerless app: Telegram-verified login, JWT, and a unit of work over
+// the real database (Supabase in production, PGlite in tests). Serves the Mini
+// App pages at /dl and the design assets at /kv.
+const path = require('path');
+const express = require('express');
+const { createRealClock } = require('./clock');
+const { createRunner } = require('./live');
+const { createDealerlessRouter } = require('./router');
+const { readToken } = require('./tgauth');
+const { createTelegramNotifier, startScheduler } = require('./notify');
+
+const ROOT = path.join(__dirname, '..', '..', '..');
+
+function createLiveApp({ adapter, env = process.env, fetch = globalThis.fetch, schedule = true }) {
+  if (env.DEMO_AUTH === '1' && env.DL_STORE === 'supabase') throw new Error('DEMO_AUTH and DL_STORE=supabase cannot be combined');
+  if (!env.JWT_SECRET) throw new Error('JWT_SECRET is required for the live dealerless app');
+
+  const clock = createRealClock();
+  const notifier = createTelegramNotifier({ token: env.DRIVER_BOT_TOKEN, fetch, miniAppUrl: env.MINI_APP_URL || '' });
+  const runner = createRunner({ adapter, clock, notifier });
+
+  const resolveActor = (req, store) => {
+    const t = readToken(req.get('authorization'), env.JWT_SECRET);
+    return t ? store.get('users', t.sub) || null : null;
+  };
+  const auth = {
+    botTokens: { driver: env.DRIVER_BOT_TOKEN, shop: env.SHOP_BOT_TOKEN, admin: env.ADMIN_BOT_TOKEN, cargo: env.CARGO_BOT_TOKEN },
+    jwtSecret: env.JWT_SECRET,
+    superadminTelegramId: env.SUPERADMIN_TELEGRAM_ID,
+  };
+  const bots = { driver: env.DRIVER_BOT_USERNAME, shop: env.SHOP_BOT_USERNAME, admin: env.ADMIN_BOT_USERNAME, cargo: env.CARGO_BOT_USERNAME };
+
+  const app = express();
+  app.use('/api/dl', express.json({ limit: '1mb' }), createDealerlessRouter({ withService: fn => runner.run(fn), resolveActor, auth, bots }));
+  app.use('/dl', express.static(path.join(ROOT, 'apps', 'dealerless')));
+  app.use('/kv', express.static(path.join(ROOT, 'design', 'v2')));
+
+  const scheduler = schedule ? startScheduler({ runner }) : null;
+  return { app, scheduler, runner };
+}
+
+module.exports = { createLiveApp };

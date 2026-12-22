@@ -2,8 +2,8 @@
  * Orders API (Buyurtmalar)
  */
 const router   = require('express').Router();
-const supabase  = require('../db/supabase');
-const { requireAuth, requireRole } = require('../middleware/auth');
+const supabase  = require('../../db/supabase');
+const { requireAuth, requireRole } = require('../../middleware/auth');
 
 router.use(requireAuth);
 

@@ -22,14 +22,15 @@ function createDemoApp() {
   // Delegate to the current service so reset() swaps everything at once.
   const proxy = new Proxy({}, { get: (_, k) => service[k] });
   const demo = { reset: fresh };
-  const resolveActor = req => {
+  const resolveActor = (req, store) => {
     const id = req.get('x-demo-user') || req.query.as;
-    return id ? service.store.get('users', id) || null : null;
+    return id ? store.get('users', id) || null : null;
   };
+  const withService = fn => fn(proxy, service.store);
 
   const app = express();
   app.use(express.json({ limit: '5mb' }));
-  app.use('/api/dl', createDealerlessRouter(proxy, { resolveActor, demo }));
+  app.use('/api/dl', createDealerlessRouter({ withService, resolveActor, demo }));
   app.use('/kv', express.static(path.join(ROOT, 'design', 'v2')));
   app.use('/', express.static(path.join(ROOT, 'apps', 'dealerless')));
   return { app, get service() { return service; }, reset: fresh };

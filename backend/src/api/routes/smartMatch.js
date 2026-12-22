@@ -1,6 +1,6 @@
 const router = require('express').Router();
-const { requireAuth, requireRole } = require('../middleware/auth');
-const { startTrip, assignReturnLoad } = require('../services/smartMatch');
+const { requireAuth, requireRole } = require('../../middleware/auth');
+const { startTrip, assignReturnLoad } = require('../../services/smartMatch');
 
 router.use(requireAuth);
 
@@ -28,7 +28,7 @@ router.post('/assign', requireRole('dispatcher','director','superadmin'), async 
 // POST /api/smart-match/dismiss
 router.post('/dismiss', requireRole('dispatcher','director','superadmin'), async (req, res) => {
   try {
-    const supabase = require('../db/supabase');
+    const supabase = require('../../db/supabase');
     const { driverId } = req.body;
     await supabase.from('smart_timers')
       .update({ dismissed: true })

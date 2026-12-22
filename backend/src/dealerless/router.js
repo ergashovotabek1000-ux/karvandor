@@ -1,18 +1,22 @@
 // HTTP API for dealerless delivery, mounted at /api/dl.
+// Every handler runs inside withService(fn): the demo passes its in-memory
+// service directly; the live app passes a unit of work (load → run → flush).
 const express = require('express');
 const { DlError } = require('./service');
+const { verifyInitData, signToken } = require('./tgauth');
 
-function createDealerlessRouter(service, { resolveActor, demo } = {}) {
+function createDealerlessRouter({ withService, resolveActor, demo, auth, bots = {} }) {
   const r = express.Router();
-  // Read the store lazily: the demo swaps the whole service on reset.
-  const store = new Proxy({}, { get: (_, k) => service.store[k].bind(service.store) });
 
-  // Wrap a handler: resolve actor, map DlError to JSON.
-  const h = (fn, { open = false, status = 200 } = {}) => (req, res) => {
+  // Wrap a handler: resolve actor inside the unit of work, map DlError to JSON.
+  const h = (fn, { open = false, status = 200 } = {}) => async (req, res) => {
     try {
-      const actor = resolveActor(req);
-      if (!actor && !open) return res.status(401).json({ error: 'UNAUTHORIZED', message: 'Foydalanuvchi aniqlanmadi' });
-      res.status(status).json(fn(actor, req));
+      const out = await withService(async (service, store) => {
+        const actor = await resolveActor(req, store);
+        if (!actor && !open) throw new DlError(401, 'UNAUTHORIZED', 'Foydalanuvchi aniqlanmadi');
+        return fn(actor, req, service, store);
+      });
+      res.status(status).json(out);
     } catch (e) {
       if (e instanceof DlError) return res.status(e.status).json({ error: e.code, message: e.message });
       console.error(e);
@@ -20,8 +24,20 @@ function createDealerlessRouter(service, { resolveActor, demo } = {}) {
     }
   };
 
-  r.get('/me', h(a => ({ ...a, company: a.company_id ? store.get('companies', a.company_id) : null })));
-  r.get('/shop-orders', h(a => {
+  if (auth) {
+    r.post('/auth/telegram', h((a, req, service) => {
+      const { initData, botType, inviteCode } = req.body || {};
+      const token = auth.botTokens[botType];
+      if (!token) throw new DlError(400, 'BAD_BOT', 'Noto‘g‘ri botType');
+      const v = verifyInitData(initData, token, auth.nowSec ? auth.nowSec() : Math.floor(Date.now() / 1000));
+      if (!v.ok) throw new DlError(401, v.reason, 'Telegram ma’lumotlari tasdiqlanmadi');
+      const user = service.loginTelegram(v.user, { inviteCode: inviteCode || v.startParam, superadminTelegramId: auth.superadminTelegramId });
+      return { token: signToken(user, auth.jwtSecret), user };
+    }, { open: true }));
+  }
+
+  r.get('/me', h((a, req, service, store) => ({ ...a, company: a.company_id ? store.get('companies', a.company_id) : null, bots })));
+  r.get('/shop-orders', h((a, req, service, store) => {
     service.role(a, 'shipper');
     return store.all('shop_orders', o => o.shipper_company_id === a.company_id).map(o => ({
       ...o,
@@ -29,40 +45,51 @@ function createDealerlessRouter(service, { resolveActor, demo } = {}) {
       items: store.all('shop_order_items', i => i.order_id === o.id).map(i => ({ ...i, name: store.get('products', i.product_id)?.name })),
     }));
   }));
-  r.get('/shipments', h(a => {
+  r.get('/shipments', h((a, req, service, store) => {
     service.role(a, 'shipper');
     return store.all('shipments', s => s.shipper_company_id === a.company_id)
       .sort((x, y) => (x.created_at < y.created_at ? 1 : -1))
       .map(s => service.getShipment(s.id, a));
   }));
-  r.post('/shop-orders/mine', h((a, req) => service.createShopOrder(a, req.body), { status: 201 }));
-  r.get('/products', h(a => {
+  r.post('/shop-orders/mine', h((a, req, service) => service.createShopOrder(a, req.body), { status: 201 }));
+  r.get('/products', h((a, req, service, store) => {
     service.role(a, 'shop');
     const shop = store.all('shops', s => s.owner_user_id === a.id)[0];
     return shop ? store.all('products', p => p.company_id === shop.shipper_company_id) : [];
   }));
-  r.post('/shipments', h((a, req) => service.createShipment(a, req.body.orderIds), { status: 201 }));
-  r.get('/shipments/:id', h((a, req) => service.getShipment(req.params.id, a)));
-  r.post('/shipments/:id/start', h((a, req) => service.startShipment(a, req.params.id)));
-  r.get('/dispatch/:tp', h((a, req) => service.dispatchView(a, req.params.tp)));
-  r.post('/legs/:id/confirm', h((a, req) => service.confirmLeg(a, req.params.id)));
-  r.post('/legs/:id/replace', h((a, req) => service.replaceVehicle(a, req.params.id, req.body.vehicleId)));
-  r.get('/driver/legs', h(a => service.driverLegs(a)));
-  r.post('/handoffs/:id/confirm', h((a, req) => service.confirmHandoff(a, req.params.id)));
-  r.post('/stops/:id/delivered', h((a, req) => service.markDelivered(a, req.params.id)));
-  r.get('/shop/home', h(a => service.shopHome(a)));
-  r.post('/deliveries/:id/confirm', h((a, req) => service.confirmDelivery(a, req.params.id, req.body)));
-  r.post('/locations', h((a, req) => service.reportLocation(a, req.body)));
-  r.get('/ads', h(a => service.listAds(a)));
-  r.post('/ads', h((a, req) => service.createAd(a, req.body), { status: 201 }));
+  r.post('/shipments', h((a, req, service) => service.createShipment(a, req.body.orderIds), { status: 201 }));
+  r.get('/shipments/:id', h((a, req, service) => service.getShipment(req.params.id, a)));
+  r.post('/shipments/:id/start', h((a, req, service) => service.startShipment(a, req.params.id)));
+  r.get('/dispatch/:tp', h((a, req, service) => service.dispatchView(a, req.params.tp)));
+  r.post('/legs/:id/confirm', h((a, req, service) => service.confirmLeg(a, req.params.id)));
+  r.post('/legs/:id/replace', h((a, req, service) => service.replaceVehicle(a, req.params.id, req.body.vehicleId)));
+  r.get('/driver/legs', h((a, req, service) => service.driverLegs(a)));
+  r.post('/handoffs/:id/confirm', h((a, req, service) => service.confirmHandoff(a, req.params.id)));
+  r.post('/stops/:id/delivered', h((a, req, service) => service.markDelivered(a, req.params.id)));
+  r.get('/shop/home', h((a, req, service) => service.shopHome(a)));
+  r.post('/deliveries/:id/confirm', h((a, req, service) => service.confirmDelivery(a, req.params.id, req.body)));
+  r.post('/locations', h((a, req, service) => service.reportLocation(a, req.body)));
+  r.get('/ads', h((a, req, service) => service.listAds(a)));
+  r.post('/ads', h((a, req, service) => service.createAd(a, req.body), { status: 201 }));
+
+  // Phase 2: onboarding and superadmin setup.
+  r.post('/invites', h((a, req, service) => service.createInvite(a, req.body), { status: 201 }));
+  r.post('/vehicles', h((a, req, service) => service.registerVehicle(a, req.body), { status: 201 }));
+  r.post('/drivers/:id/approve', h((a, req, service) => service.approveDriver(a, req.params.id)));
+  r.get('/companies', h((a, req, service, store) => {
+    service.role(a, 'superadmin');
+    return { companies: store.all('companies'), transferPoints: store.all('transfer_points') };
+  }));
+  r.post('/companies', h((a, req, service) => service.createCompany(a, req.body), { status: 201 }));
+  r.post('/transfer-points', h((a, req, service) => service.createTransferPoint(a, req.body), { status: 201 }));
 
   if (demo) {
-    r.get('/demo/state', h(() => ({
+    r.get('/demo/state', h((a, req, service, store) => ({
       now: service.clock.iso(),
       notifications: store.all('notifications'),
       users: store.all('users').map(u => ({ id: u.id, full_name: u.full_name, role: u.role })),
     }), { open: true }));
-    r.post('/demo/tick', h((a, req) => service.tick(req.body.minutes), { open: true }));
+    r.post('/demo/tick', h((a, req, service) => service.tick(req.body.minutes), { open: true }));
     r.post('/demo/reset', h(() => { demo.reset(); return { ok: true }; }, { open: true }));
   }
   return r;

@@ -9,4 +9,14 @@ function createClock(iso) {
   };
 }
 
-module.exports = { createClock };
+// Real time for the live app: tick(0) means "move everything to now".
+function createRealClock() {
+  return {
+    now: () => new Date(),
+    iso: () => new Date().toISOString(),
+    advance() {},
+    set() {},
+  };
+}
+
+module.exports = { createClock, createRealClock };

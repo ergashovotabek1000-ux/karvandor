@@ -10,6 +10,15 @@ const morgan  = require('morgan');
 
 const app = express();
 
+// ── Dilersiz yetkazish (haqiqiy rejim): /api/dl, Mini App sahifalari /dl, dizayn /kv ──
+// helmet'dan oldin: sahifalar inline skript va telegram-web-app.js ishlatadi.
+// DEMO_AUTH=1 bilan birga yoqilsa, createLiveApp xato tashlaydi va server ishga tushmaydi.
+if (process.env.DL_STORE === 'supabase') {
+  const { createLiveApp } = require('./dealerless/app');
+  const { createSupabaseAdapter } = require('./dealerless/supabase-adapter');
+  app.use(createLiveApp({ adapter: createSupabaseAdapter(require('./db/supabase')) }).app);
+}
+
 // ── Middleware ────────────────────────────────
 app.use(helmet());
 app.use(cors({

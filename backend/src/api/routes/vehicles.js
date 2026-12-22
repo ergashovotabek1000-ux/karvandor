@@ -1,6 +1,6 @@
 const router   = require('express').Router();
-const supabase  = require('../db/supabase');
-const { requireAuth } = require('../middleware/auth');
+const supabase  = require('../../db/supabase');
+const { requireAuth } = require('../../middleware/auth');
 router.use(requireAuth);
 
 const TABLE = '${route}';

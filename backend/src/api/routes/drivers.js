@@ -10,8 +10,8 @@
  * PATCH  /api/drivers/:id/status   — holat o'zgartirish
  */
 const router  = require('express').Router();
-const supabase = require('../db/supabase');
-const { requireAuth, requireRole } = require('../middleware/auth');
+const supabase = require('../../db/supabase');
+const { requireAuth, requireRole } = require('../../middleware/auth');
 
 // Barcha routelar autentifikatsiya talab qiladi
 router.use(requireAuth);
