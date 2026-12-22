@@ -26,11 +26,17 @@ function started() {
   const handoffOf = vid => store.all('handoffs', h => h.lastmile_leg_id === legOf(vid).id)[0];
   const deliveryOf = shop => store.all('deliveries', d => d.shop_id === shop)[0];
   const tickUntilAlert = () => { while (Date.parse(samStop.eta) - clock.now().getTime() > 60 * 60000) svc.tick(5); };
-  const doSamHandoffs = () => ['veh-sanjar', 'veh-otabek', 'veh-dilshod'].forEach(v => {
+  // The fura must be at the cross-dock (or ≤ 15 min away) before a handoff.
+  const arriveAt = tp => {
+    const stop = store.all('leg_stops', s => s.leg_id === lh.id && s.transfer_point_id === tp)[0];
+    const min = (Date.parse(stop.eta) - clock.now().getTime()) / 60000;
+    if (min > 0) svc.tick(min);
+  };
+  const doSamHandoffs = () => arriveAt('tp-sam') || ['veh-sanjar', 'veh-otabek', 'veh-dilshod'].forEach(v => {
     svc.confirmHandoff(u('u-fura'), handoffOf(v).id);
     svc.confirmHandoff(u(`u-${v.slice(4)}`), handoffOf(v).id);
   });
-  return { store, clock, notifier, svc, u, sid, lh, samStop, legOf, handoffOf, deliveryOf, tickUntilAlert, doSamHandoffs };
+  return { store, clock, notifier, svc, u, sid, lh, samStop, legOf, handoffOf, deliveryOf, tickUntilAlert, doSamHandoffs, arriveAt };
 }
 
 test('alerts go to the three Samarqand drivers 60 minutes before the fura arrives, once', () => {
@@ -124,6 +130,7 @@ test('shopHome shows incoming truck and Samarqand-only active ad', () => {
 test('shipment completes after all 14 shops confirm; fura is free again', () => {
   const t = started();
   t.doSamHandoffs();
+  t.arriveAt('tp-qar');
   for (const v of ['veh-isuzu', 'veh-akmal']) {
     t.svc.confirmHandoff(t.u('u-fura'), t.handoffOf(v).id);
     t.svc.confirmHandoff(t.u(v === 'veh-isuzu' ? 'u-isuzu' : 'u-akmal'), t.handoffOf(v).id);

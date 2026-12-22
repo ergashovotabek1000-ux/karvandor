@@ -43,7 +43,14 @@ test('happy path through HTTP up to Nodira accepted', async () => {
     }
     assert.ok(state.body.notifications.length >= 3);
 
-    const fura = await call('u-fura', 'GET', '/api/dl/driver/legs');
+    // Tick until the fura stands at the Samarqand cross-dock before handing off.
+    let fura;
+    for (let i = 0; i < 100; i++) {
+      fura = await call('u-fura', 'GET', '/api/dl/driver/legs');
+      const st = fura.body[0].stops.find(s => s.transfer_point_id === 'tp-sam');
+      if (fura.body[0].position.atStopSeq === st.seq) break;
+      await call(null, 'POST', '/api/dl/demo/tick', { minutes: 5 });
+    }
     const samStop = fura.body[0].stops.find(s => s.transfer_point_id === 'tp-sam');
     for (const h of samStop.handoffs) {
       await call('u-fura', 'POST', `/api/dl/handoffs/${h.id}/confirm`);
@@ -78,6 +85,22 @@ test('no actor → 401; ?as= query works; reset restores seed', async () => {
     await call(null, 'POST', '/api/dl/demo/reset');
     assert.deepEqual((await call('u-zavod', 'GET', '/api/dl/shipments')).body, []);
     assert.equal((await call('u-zavod', 'POST', '/api/dl/shipments', { orderIds: ['nope'] })).status, 404);
+  } finally { server.close(); }
+});
+
+test('shop lists its zavod products and places an order over HTTP; shipment read is scoped', async () => {
+  const { server, call } = await boot();
+  try {
+    const products = await call('u-shop-nodira', 'GET', '/api/dl/products');
+    assert.deepEqual(products.body.map(p => p.id).sort(), ['prod-birinchi', 'prod-oliy']);
+    const placed = await call('u-shop-nodira', 'POST', '/api/dl/shop-orders/mine', { items: [{ product_id: 'prod-oliy', qty: 7 }] });
+    assert.equal(placed.status, 201);
+    const open = await call('u-zavod', 'GET', '/api/dl/shop-orders');
+    assert.ok(open.body.some(o => o.id === placed.body.id && o.items[0].qty === 7));
+    assert.equal((await call('u-shop-nodira', 'POST', '/api/dl/shop-orders/mine', { items: [{ product_id: 'prod-oliy', qty: 0 }] })).status, 400);
+    const created = await call('u-zavod', 'POST', '/api/dl/shipments', { orderIds: ['ord-nodira'] });
+    assert.equal((await call('u-shop-nodira', 'GET', `/api/dl/shipments/${created.body.shipment.id}`)).status, 403);
+    assert.equal((await call('u-zavod', 'GET', `/api/dl/shipments/${created.body.shipment.id}`)).status, 200);
   } finally { server.close(); }
 });
 

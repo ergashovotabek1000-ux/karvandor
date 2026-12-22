@@ -33,10 +33,16 @@ function createDealerlessRouter(service, { resolveActor, demo } = {}) {
     service.role(a, 'shipper');
     return store.all('shipments', s => s.shipper_company_id === a.company_id)
       .sort((x, y) => (x.created_at < y.created_at ? 1 : -1))
-      .map(s => service.getShipment(s.id));
+      .map(s => service.getShipment(s.id, a));
+  }));
+  r.post('/shop-orders/mine', h((a, req) => service.createShopOrder(a, req.body), { status: 201 }));
+  r.get('/products', h(a => {
+    service.role(a, 'shop');
+    const shop = store.all('shops', s => s.owner_user_id === a.id)[0];
+    return shop ? store.all('products', p => p.company_id === shop.shipper_company_id) : [];
   }));
   r.post('/shipments', h((a, req) => service.createShipment(a, req.body.orderIds), { status: 201 }));
-  r.get('/shipments/:id', h((a, req) => service.getShipment(req.params.id)));
+  r.get('/shipments/:id', h((a, req) => service.getShipment(req.params.id, a)));
   r.post('/shipments/:id/start', h((a, req) => service.startShipment(a, req.params.id)));
   r.get('/dispatch/:tp', h((a, req) => service.dispatchView(a, req.params.tp)));
   r.post('/legs/:id/confirm', h((a, req) => service.confirmLeg(a, req.params.id)));

@@ -40,8 +40,14 @@ function createDealerlessService({ store, clock, notifier }) {
     return { ...leg, stops, vehicle: v, driver: du ? { id: du.id, full_name: du.full_name } : null };
   }
 
-  function getShipment(id) {
+  function getShipment(id, actor) {
     const shipment = found('shipments', id);
+    if (actor) {
+      const legVehicles = store.all('legs', l => l.shipment_id === id).map(l => vehicleOf(l.vehicle_id)).filter(Boolean);
+      need(actor.role === 'superadmin'
+        || (actor.role === 'shipper' && shipment.shipper_company_id === actor.company_id)
+        || (actor.role === 'dispatcher' && legVehicles.some(v => v.company_id === actor.company_id)), 403, 'FORBIDDEN', 'Ruxsat yo‘q');
+    }
     return {
       shipment,
       legs: store.all('legs', l => l.shipment_id === id).map(legView),
@@ -205,14 +211,15 @@ function createDealerlessService({ store, clock, notifier }) {
     role(actor, 'shipper');
     const s = found('shipments', shipmentId);
     need(s.shipper_company_id === actor.company_id, 403, 'FORBIDDEN', 'Ruxsat yo‘q');
-    if (s.status !== 'planned') return getShipment(s.id);
+    if (s.status !== 'planned') return { ...getShipment(s.id), warnings: [] };
     const lh = store.all('legs', l => l.shipment_id === s.id && l.kind === 'linehaul')[0];
     need(lh.vehicle_id, 409, 'NO_LINEHAUL_VEHICLE', 'Fura tanlanmagan');
     shiftShipment(s.id, (clock.now().getTime() - Date.parse(s.depart_at)) / 60000);
-    store.update('shipments', s.id, { status: 'in_transit', started_at: clock.iso() });
+    store.update('shipments', s.id, { status: 'in_transit', started_at: clock.iso(), depart_at: clock.iso() });
     store.update('legs', lh.id, { departed_at: clock.iso(), status: 'active', assignment_status: 'confirmed' });
     store.update('vehicles', lh.vehicle_id, { status: 'on_trip' });
-    return getShipment(s.id);
+    const unassigned = store.all('legs', l => l.shipment_id === s.id && l.kind === 'lastmile' && !l.vehicle_id).length > 0;
+    return { ...getShipment(s.id), warnings: unassigned ? ['UNASSIGNED_LASTMILE'] : [] };
   }
 
   // Exposed for part 2 and the demo UI.
@@ -293,7 +300,7 @@ function createDealerlessService({ store, clock, notifier }) {
       transferPoint: leg.transfer_point_id ? store.get('transfer_points', leg.transfer_point_id) : null,
       position: vehiclePosition(leg),
       shipment: store.get('shipments', leg.shipment_id),
-      notifications: store.all('notifications', n => n.user_id === actor.id),
+      notifications: store.all('notifications', n => n.user_id === actor.id && n.leg_id === leg.id),
     }));
   }
 
@@ -308,6 +315,9 @@ function createDealerlessService({ store, clock, notifier }) {
     need(side !== 'lastmile_confirmed_at' || lm.assignment_status === 'confirmed', 409, 'NOT_CONFIRMED', 'Dispecher hali tasdiqlamagan');
     need(store.get('shipments', h.shipment_id).status === 'in_transit', 409, 'NOT_STARTED', 'Jo‘natma hali yo‘lga chiqmagan');
     if (h[side]) return h;
+    const lhStop = store.all('leg_stops', x => x.leg_id === lh.id && x.transfer_point_id === h.transfer_point_id)[0];
+    need(vehiclePosition(lh).atStopSeq === lhStop.seq || clock.now().getTime() >= Date.parse(lhStop.eta) - 15 * 60000,
+      409, 'NOT_ARRIVED', 'Fura hali kross-dokka yetib kelmagan');
     store.update('handoffs', h.id, { [side]: clock.iso() });
     if (handoffDone(h)) {
       const late = (clock.now().getTime() - Date.parse(lm.start_at)) / 60000;
@@ -525,8 +535,23 @@ function createDealerlessService({ store, clock, notifier }) {
     return store.insert('transfer_points', { name: name.trim(), region, lat, lng, is_default });
   }
 
+  function createShopOrder(actor, { items } = {}) {
+    role(actor, 'shop');
+    const shop = store.all('shops', s => s.owner_user_id === actor.id)[0];
+    need(shop, 404, 'NOT_FOUND', 'Do‘kon topilmadi');
+    need(shop.shipper_company_id, 409, 'NO_SHIPPER', 'Do‘kon zavodga bog‘lanmagan');
+    need(Array.isArray(items) && items.length > 0 && items.every(i => Number.isInteger(i?.qty) && i.qty >= 1), 400, 'BAD_QTY', 'Miqdor butun son va kamida 1 bo‘lishi kerak');
+    for (const i of items) {
+      const p = store.get('products', i.product_id);
+      need(p && p.company_id === shop.shipper_company_id, 400, 'BAD_PRODUCT', 'Mahsulot topilmadi');
+    }
+    const order = store.insert('shop_orders', { shop_id: shop.id, shipper_company_id: shop.shipper_company_id, status: 'open' });
+    for (const i of items) store.insert('shop_order_items', { order_id: order.id, product_id: i.product_id, qty: i.qty });
+    return order;
+  }
+
   return {
-    loginTelegram, createInvite, redeemInvite, registerVehicle, approveDriver, createCompany, createTransferPoint,
+    createShopOrder, loginTelegram, createInvite, redeemInvite, registerVehicle, approveDriver, createCompany, createTransferPoint,
     store, clock, notifier, need, role, found, legView, stopsOf, vehicleOf, driverOf, driverUser, vehiclePosition,
     getShipment, createShipment, dispatchView, confirmLeg, replaceVehicle, startShipment,
     tick, driverLegs, confirmHandoff, markDelivered, shopHome, confirmDelivery, reportLocation, listAds, createAd,

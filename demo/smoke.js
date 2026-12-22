@@ -58,7 +58,12 @@ async function mobileChecks(api, check) {
   await api('u-zavod', 'POST', `/shipments/${sid}/start`);
   await api(null, 'POST', '/demo/tick', { minutes: 150 });
   await check('/fura.html?as=u-fura', ['150 qop'], 'fura');
-  const fura = await api('u-fura', 'GET', '/driver/legs');
+  let fura = await api('u-fura', 'GET', '/driver/legs');
+  const samSeq = fura[0].stops.find(s => s.transfer_point_id === 'tp-sam').seq;
+  for (let k = 0; k < 30 && fura[0].position.atStopSeq !== samSeq; k++) {
+    await api(null, 'POST', '/demo/tick', { minutes: 5 });
+    fura = await api('u-fura', 'GET', '/driver/legs');
+  }
   for (const h of fura[0].stops.find(s => s.transfer_point_id === 'tp-sam').handoffs) {
     await api('u-fura', 'POST', `/handoffs/${h.id}/confirm`);
     await api(h.lastmile.driver.id, 'POST', `/handoffs/${h.id}/confirm`);

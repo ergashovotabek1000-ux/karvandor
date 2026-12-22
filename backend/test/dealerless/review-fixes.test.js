@@ -32,6 +32,8 @@ test('the vehicle cannot be replaced once the cargo was handed off', () => {
   const t = setup();
   t.svc.confirmLeg(t.u('u-disp-sam'), t.lm.id);
   t.svc.startShipment(t.u('u-zavod'), t.r.shipment.id);
+  const stop = t.store.all('leg_stops', s => s.leg_id === t.handoff.linehaul_leg_id && s.transfer_point_id === t.handoff.transfer_point_id)[0];
+  t.svc.tick((Date.parse(stop.eta) - t.clock.now().getTime()) / 60000);
   t.svc.confirmHandoff(t.u('u-fura'), t.handoff.id);
   t.svc.confirmHandoff(t.u('u-sanjar'), t.handoff.id);
   rejects(() => t.svc.replaceVehicle(t.u('u-disp-sam'), t.lm.id, 'veh-otabek'), 409, 'HANDOFF_DONE');

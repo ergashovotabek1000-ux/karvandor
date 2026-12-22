@@ -149,7 +149,12 @@ async function main() {
     await click('#ok', 3500);
 
     // 10. Everyone else confirms; shipment completes
-    const furaNow = await api('u-fura', 'GET', '/driver/legs');
+    let furaNow = await api('u-fura', 'GET', '/driver/legs');
+    const qarSeq = furaNow[0].stops.find(s => s.transfer_point_id === 'tp-qar').seq;
+    for (let k = 0; k < 60 && furaNow[0].position.atStopSeq !== qarSeq; k++) {
+      await tick(5);
+      furaNow = await api('u-fura', 'GET', '/driver/legs');
+    }
     for (const st of furaNow[0].stops) for (const h of st.handoffs) {
       if (!h.linehaul_confirmed_at) await api('u-fura', 'POST', `/handoffs/${h.id}/confirm`);
       if (!h.lastmile_confirmed_at) await api(h.lastmile.driver.id, 'POST', `/handoffs/${h.id}/confirm`);

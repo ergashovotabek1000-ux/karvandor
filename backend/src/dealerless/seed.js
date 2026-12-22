@@ -77,7 +77,7 @@ function demoSeed() {
     const { dLat, dLng } = id === 'shop-nodira' ? { dLat: 0.003, dLng: -0.027 } : spread(i);
     const owner = `u-${id}`;
     users.push({ id: owner, full_name: `${name} egasi`, role: 'shop', company_id: null });
-    shops.push({ id, name, owner_user_id: owner, region: d.region, district, lat: +(d.lat + dLat).toFixed(5), lng: +(d.lng + dLng).toFixed(5), phone: `+998 90 ${100 + i} ${10 + i} ${20 + i}` });
+    shops.push({ id, name, owner_user_id: owner, shipper_company_id: 'co-navoiy-un', region: d.region, district, lat: +(d.lat + dLat).toFixed(5), lng: +(d.lng + dLng).toFixed(5), phone: `+998 90 ${100 + i} ${10 + i} ${20 + i}` });
     const orderId = `ord-${id.replace('shop-', '')}`;
     shop_orders.push({ id: orderId, shop_id: id, shipper_company_id: 'co-navoiy-un', status: 'open', created_at: '2026-12-07T10:00:00Z' });
     items.forEach(([product_id, qty], k) => shop_order_items.push({ id: `${orderId}-${k + 1}`, order_id: orderId, product_id, qty }));
