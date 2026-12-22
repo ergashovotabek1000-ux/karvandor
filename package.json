@@ -25,8 +25,9 @@
     "bots": "node bots/server.js",
     "bots:webhook": "node bots/set-webhooks.js",
     "bots:polling": "node bots/set-webhooks.js --delete",
-    "start:server": "node backend/src/index.js",
-    "test": "npm test -w backend && node --test bots/shared/start.test.js"
+    "start:server": "npm start -w backend",
+    "test": "npm test -w backend && node --test bots/shared/start.test.js",
+    "demo": "npm run demo -w backend"
   },
   "devDependencies": {
     "concurrently": "^8.2.2"
