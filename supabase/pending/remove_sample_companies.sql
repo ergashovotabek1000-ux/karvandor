@@ -1,5 +1,5 @@
 -- ============================================================
--- KARVANDOR — KUTILAYOTGAN (hali qo'llanmagan): namunaviy korxonalarni o'chirish
+-- KARVANDOR — namunaviy korxonalarni o'chirish (Dec 22, 2026 Otabek roziligi bilan jonli bazada bajarildi)
 -- 001 migratsiya qo'shgan 2 ta namunaviy korxona: "Navoiy Trans MChJ",
 -- "Buxoro Logistik LLC". Bu O'CHIRISH: faqat Otabek roziligidan keyin.
 -- Dec 22, 2026 tekshiruv: jonli bazada bu korxonalarga hech qaysi foydalanuvchi,
