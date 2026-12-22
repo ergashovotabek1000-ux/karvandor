@@ -1,4 +1,5 @@
 // Dealerless delivery workflow over a store (memory now, Supabase in phase 2).
+const crypto = require('crypto');
 const C = require('./constants');
 const { buildPlan, addMin } = require('./planner');
 const { isEligible, rankCandidates, proposeAssignments } = require('./assign');
@@ -418,7 +419,114 @@ function createDealerlessService({ store, clock, notifier }) {
     return store.insert('ads', { company_id: company_id || null, title: title.trim(), body: body || '', image: image || null, regions, starts_on, ends_on, active: true });
   }
 
+  // ── Phase 2: Telegram login, invites, approval, superadmin setup ──
+  const INVITE_DAYS = 7;
+  const num = v => typeof v === 'number' && Number.isFinite(v);
+  const text = v => typeof v === 'string' && v.trim().length > 0;
+
+  function newInviteCode() {
+    const abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    for (;;) {
+      const code = Array.from(crypto.randomBytes(8), b => abc[b % abc.length]).join('');
+      if (!store.all('invites', i => i.code === code).length) return code;
+    }
+  }
+
+  function createInvite(actor, { role: inviteRole, shop, company_id } = {}) {
+    need(actor, 403, 'FORBIDDEN', 'Ruxsat yo‘q');
+    let invite;
+    if (actor.role === 'dispatcher' && ['driver', 'dispatcher'].includes(inviteRole)) {
+      invite = { role: inviteRole, company_id: actor.company_id };
+    } else if (actor.role === 'shipper' && inviteRole === 'shop') {
+      need(shop && text(shop.name) && text(shop.region) && text(shop.district) && num(shop.lat) && num(shop.lng), 400, 'BAD_SHOP', 'Do‘kon nomi, hududi, tumani va joylashuvi kerak');
+      invite = { role: 'shop', shipper_company_id: actor.company_id,
+        shop: { name: shop.name.trim(), region: shop.region, district: shop.district, lat: shop.lat, lng: shop.lng, phone: shop.phone || null } };
+    } else if (actor.role === 'superadmin' && ['dispatcher', 'shipper'].includes(inviteRole)) {
+      const co = company_id && store.get('companies', company_id);
+      need(co && co.kind === (inviteRole === 'shipper' ? 'shipper' : 'logistics'), 400, 'BAD_COMPANY', 'Korxona noto‘g‘ri');
+      invite = { role: inviteRole, company_id };
+    } else {
+      need(false, 403, 'FORBIDDEN', 'Ruxsat yo‘q');
+    }
+    const expires_at = new Date(clock.now().getTime() + INVITE_DAYS * 86400000).toISOString();
+    const row = store.insert('invites', { ...invite, code: newInviteCode(), created_by: actor.id, expires_at, used_at: null, used_by: null });
+    return { code: row.code, expires_at };
+  }
+
+  const tgName = tg => [tg.first_name, tg.last_name].filter(Boolean).join(' ') || tg.username || `Telegram ${tg.id}`;
+  const newUser = (tg, userRole, company_id) => store.insert('users', {
+    telegram_id: Number(tg.id), telegram_username: tg.username || null, full_name: tgName(tg), role: userRole, company_id: company_id ?? null,
+  });
+
+  function redeemInvite(tg, code) {
+    const invite = store.all('invites', i => i.code === String(code || '').trim().toUpperCase())[0];
+    need(invite, 404, 'INVITE_NOT_FOUND', 'Taklif kodi topilmadi');
+    need(!invite.used_at, 409, 'INVITE_USED', 'Bu taklif kodi ishlatilgan');
+    need(Date.parse(invite.expires_at) > clock.now().getTime(), 409, 'INVITE_EXPIRED', 'Taklif kodining muddati tugagan');
+    let user;
+    if (invite.role === 'shop') {
+      user = newUser(tg, 'shop', null);
+      store.insert('shops', { ...invite.shop, owner_user_id: user.id, shipper_company_id: invite.shipper_company_id });
+    } else {
+      user = newUser(tg, invite.role, invite.company_id);
+      if (invite.role === 'driver') store.insert('drivers', { user_id: user.id, company_id: invite.company_id, vehicle_id: null, approved_by_company_at: null });
+    }
+    store.update('invites', invite.id, { used_at: clock.iso(), used_by: user.id });
+    return user;
+  }
+
+  function loginTelegram(tg, { inviteCode, superadminTelegramId } = {}) {
+    need(tg && tg.id, 400, 'NO_USER', 'Telegram foydalanuvchisi yo‘q');
+    const existing = store.all('users', u => String(u.telegram_id) === String(tg.id))[0];
+    if (existing) return existing;
+    if (inviteCode) return redeemInvite(tg, inviteCode);
+    if (superadminTelegramId && String(tg.id) === String(superadminTelegramId)) return newUser(tg, 'superadmin', null);
+    need(false, 403, 'NOT_REGISTERED', 'Siz ro‘yxatdan o‘tmagansiz. Korxonangizdan taklif havolasini so‘rang');
+  }
+
+  function registerVehicle(actor, { plate, kind, capacity_t, region } = {}) {
+    role(actor, 'driver');
+    const driver = store.all('drivers', d => d.user_id === actor.id)[0];
+    need(driver, 404, 'NOT_FOUND', 'Haydovchi topilmadi');
+    need(!driver.vehicle_id, 409, 'ALREADY_HAS_VEHICLE', 'Mashina allaqachon qo‘shilgan');
+    need(text(plate) && ['small', 'fura'].includes(kind) && num(capacity_t) && capacity_t > 0, 400, 'BAD_VEHICLE', 'Raqam, turi va sig‘imi kerak');
+    const company = store.get('companies', driver.company_id);
+    const reg = region || company?.region;
+    const tp = store.all('transfer_points', t => t.region === reg && t.is_default !== false)[0];
+    const vehicle = store.insert('vehicles', {
+      kind, plate: plate.trim(), capacity_t, company_id: driver.company_id, driver_id: driver.id, status: 'available',
+      region: reg, lat: tp?.lat ?? company?.lat ?? null, lng: tp?.lng ?? company?.lng ?? null, approved_by_company_at: null,
+    });
+    store.update('drivers', driver.id, { vehicle_id: vehicle.id });
+    return vehicle;
+  }
+
+  function approveDriver(actor, driverId) {
+    role(actor, 'dispatcher');
+    const driver = found('drivers', driverId);
+    need(driver.company_id === actor.company_id, 403, 'FORBIDDEN', 'Ruxsat yo‘q');
+    need(driver.vehicle_id && store.get('vehicles', driver.vehicle_id), 409, 'NO_VEHICLE', 'Haydovchi hali mashina qo‘shmagan');
+    const at = clock.iso();
+    store.update('vehicles', driver.vehicle_id, { approved_by_company_at: at });
+    return store.update('drivers', driver.id, { approved_by_company_at: at });
+  }
+
+  function createCompany(actor, { name, kind, region, lat, lng } = {}) {
+    role(actor, 'superadmin');
+    need(text(name) && ['logistics', 'shipper'].includes(kind) && text(region), 400, 'BAD_COMPANY', 'Nomi, turi va hududi kerak');
+    need(kind !== 'shipper' || (num(lat) && num(lng)), 400, 'BAD_COMPANY', 'Zavod joylashuvi kerak');
+    return store.insert('companies', { name: name.trim(), kind, region, lat: num(lat) ? lat : null, lng: num(lng) ? lng : null });
+  }
+
+  function createTransferPoint(actor, { name, region, lat, lng } = {}) {
+    role(actor, 'superadmin');
+    need(text(name) && text(region) && num(lat) && num(lng), 400, 'BAD_TRANSFER_POINT', 'Nomi, hududi va joylashuvi kerak');
+    const is_default = !store.all('transfer_points', t => t.region === region && t.is_default !== false).length;
+    return store.insert('transfer_points', { name: name.trim(), region, lat, lng, is_default });
+  }
+
   return {
+    loginTelegram, createInvite, redeemInvite, registerVehicle, approveDriver, createCompany, createTransferPoint,
     store, clock, notifier, need, role, found, legView, stopsOf, vehicleOf, driverOf, driverUser, vehiclePosition,
     getShipment, createShipment, dispatchView, confirmLeg, replaceVehicle, startShipment,
     tick, driverLegs, confirmHandoff, markDelivered, shopHome, confirmDelivery, reportLocation, listAds, createAd,

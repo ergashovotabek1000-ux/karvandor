@@ -53,9 +53,9 @@ async function telegramAuth(req, res) {
     const botToken = botTokenMap[botType];
     if (!botToken) return res.status(400).json({ error: 'Noto\'g\'ri botType' });
 
-    // Development da tekshirmaslik (test uchun)
-    if (process.env.NODE_ENV !== 'production') {
-      console.log('⚠️  Dev mode: Telegram auth o\'tkazib yuborildi');
+    // Tekshiruvni faqat DEMO_AUTH=1 da o'tkazib yuborish (demo/test uchun)
+    if (process.env.DEMO_AUTH === '1') {
+      console.log('⚠️  DEMO_AUTH: Telegram auth o\'tkazib yuborildi');
     } else {
       const isValid = verifyTelegramInitData(initData, botToken);
       if (!isValid) return res.status(401).json({ error: 'initData noto\'g\'ri' });
