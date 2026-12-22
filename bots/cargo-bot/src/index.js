@@ -5,13 +5,17 @@
 require('dotenv').config({ path: '../../../.env' });
 
 const { Bot, InlineKeyboard } = require('grammy');
+const { startUrl, webAppKeyboard } = require('../../shared/start');
 
 const bot = new Bot(process.env.CARGO_BOT_TOKEN);
 
 bot.command('start', async (ctx) => {
   const firstName = ctx.from.first_name || 'Mijoz';
-  const keyboard = new InlineKeyboard()
-    .webApp('📦 Yuk e\'lon qilish', process.env.CARGO_MINIAPP_URL);
+  // Dilersiz yetkazish: zavod jo‘natmalari; taklif kodi /start orqali keladi.
+  const keyboard = webAppKeyboard([
+    ['📦 Yuk e\'lon qilish', process.env.CARGO_MINIAPP_URL],
+    ['🏭 Jo‘natmalar', process.env.DEALERLESS_APP_URL && startUrl(ctx.match, process.env.DEALERLESS_APP_URL, 'cargo')],
+  ]);
 
   await ctx.reply(
     `👋 Salom, ${firstName}!\n\n📦 <b>Karvandor — Yuk Beruvchi Platformasi</b>\n\n` +

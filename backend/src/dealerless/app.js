@@ -11,12 +11,17 @@ const { createTelegramNotifier, startScheduler } = require('./notify');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 
+// Mini App base URL: the same variable the bots use; MINI_APP_URL kept as fallback.
+function dealerlessAppUrl(env) {
+  return env.DEALERLESS_APP_URL || env.MINI_APP_URL || '';
+}
+
 function createLiveApp({ adapter, env = process.env, fetch = globalThis.fetch, schedule = true }) {
   if (env.DEMO_AUTH === '1' && env.DL_STORE === 'supabase') throw new Error('DEMO_AUTH and DL_STORE=supabase cannot be combined');
   if (!env.JWT_SECRET) throw new Error('JWT_SECRET is required for the live dealerless app');
 
   const clock = createRealClock();
-  const notifier = createTelegramNotifier({ token: env.DRIVER_BOT_TOKEN, fetch, miniAppUrl: env.MINI_APP_URL || '' });
+  const notifier = createTelegramNotifier({ token: env.DRIVER_BOT_TOKEN, fetch, miniAppUrl: dealerlessAppUrl(env) });
   const runner = createRunner({ adapter, clock, notifier });
 
   const resolveActor = (req, store) => {
@@ -39,4 +44,4 @@ function createLiveApp({ adapter, env = process.env, fetch = globalThis.fetch, s
   return { app, scheduler, runner };
 }
 
-module.exports = { createLiveApp };
+module.exports = { createLiveApp, dealerlessAppUrl };

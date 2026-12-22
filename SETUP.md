@@ -135,6 +135,54 @@ Railway da redeploy qiling.
 2. Driver botga `/start` yozing → "Ilovani ochish" tugmasi chiqishi kerak
 3. Cargo botga `/start` yozing → "Yuk e'lon qilish" tugmasi chiqishi kerak
 
+
+---
+
+## Dilersiz yetkazish — haqiqiy rejim
+
+Zavod → kross-dok → kichik mashina → do'kon, haqiqiy Supabase bazasi va Telegram login bilan.
+
+### 1. Muhit o'zgaruvchilari (`.env`)
+
+| O'zgaruvchi | Nima uchun |
+|---|---|
+| `DL_STORE=supabase` | Haqiqiy rejimni yoqadi |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` | Backend bazaga yozadi (service key faqat serverda) |
+| `JWT_SECRET` | Majburiy; bo'lmasa server ishga tushmaydi |
+| `SUPERADMIN_TELEGRAM_ID` | Birinchi superadmin (sizning Telegram ID) |
+| `ADMIN_BOT_TOKEN`, `DRIVER_BOT_TOKEN`, `CARGO_BOT_TOKEN`, `SHOP_BOT_TOKEN` | Telegram loginni tekshirish va xabar yuborish |
+| `*_BOT_USERNAME` | Taklif havolalari `t.me/<bot>?start=KOD` |
+| `DEALERLESS_APP_URL` | Backendning HTTPS manzili; Mini App `/dl/` ostida |
+| `DEMO_AUTH` | Bo'sh qoldiring (faqat mahalliy demo) |
+
+### 2. Do'kon boti
+
+@BotFather → `/newbot` → masalan «Karvandor Do'kon», `karvandor_dokon_bot`. Tokenni `SHOP_BOT_TOKEN` ga, username'ni `SHOP_BOT_USERNAME` ga yozing. Har to'rt bot uchun @BotFather → Bot Settings → Configure Mini App / Menu Button da `DEALERLESS_APP_URL` domenini kiriting.
+
+### 3. Baza
+
+Migratsiyalar `supabase/migrations/001…004` tartibida qo'llanadi (Supabase SQL Editor yoki CLI). Barcha jadvallarda RLS yoqilgan; backend service key bilan ishlaydi.
+
+### 4. Ishga tushirish
+
+```bash
+cd backend && DL_STORE=supabase npm start
+cd bots/shop-bot && npm install && npm start
+```
+
+Boshqa botlar ham xuddi shunday (`bots/admin-bot`, `bots/driver-bot`, `bots/cargo-bot`).
+
+### 5. Birinchi sozlash (superadmin)
+
+1. Admin botga `/start` → «🧭 Dispecher» tugmasi. `SUPERADMIN_TELEGRAM_ID` dagi akkaunt avtomatik superadmin bo'ladi.
+2. «Korxonalar» → **zavod** (masalan Navoiy un kombinati) va **logistika korxonasi**ni yarating.
+3. Har viloyat uchun **uzatish nuqtasi** (kross-dok) qo'shing: nom, viloyat, koordinatalar.
+4. Taklif yarating: zavod xodimi uchun (`shipper`), logistika dispecheri uchun (`dispatcher`). Havolani shu odamlarga yuboring.
+5. Dispecher o'z panelidan **haydovchilarni** taklif qiladi; haydovchi mashinasini qo'shgach dispecher «Tasdiqlash» ni bosadi — tasdiqlanmagan mashinaga yuk taklif qilinmaydi.
+6. Zavod «Do'kon qo'shish» orqali do'konlarga taklif havolasini (do'kon boti) yuboradi; do'kon ilovadan buyurtma beradi.
+
+Taklif kodlari 7 kun amal qiladi va bir marta ishlatiladi.
+
 ---
 
 ## Papka tuzilishi

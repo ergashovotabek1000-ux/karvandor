@@ -48,6 +48,8 @@ node demo/record.js
 
 Natija: `demo/out/karvandor-dilersiz-demo.mp4`. Tekshiruv: `node demo/smoke.js`, testlar: `cd backend && npm test`.
 
+Demo internetsiz va bazasiz ishlaydi (`?as=` bilan rol tanlanadi). Haqiqiy rejim (Supabase + Telegram login): `SETUP.md` → «Dilersiz yetkazish — haqiqiy rejim».
+
 ## Texnologiyalar
 
 - **Backend**: Node.js + Express

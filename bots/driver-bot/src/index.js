@@ -5,6 +5,7 @@
 require('dotenv').config({ path: '../../../.env' });
 
 const { Bot, InlineKeyboard } = require('grammy');
+const { startUrl, webAppKeyboard } = require('../../shared/start');
 
 const bot = new Bot(process.env.DRIVER_BOT_TOKEN);
 
@@ -13,8 +14,11 @@ bot.command('start', async (ctx) => {
   const args = ctx.match; // /start <company_invite_code>
   const firstName = ctx.from.first_name || 'Haydovchi';
 
-  const keyboard = new InlineKeyboard()
-    .webApp('🚛 Ilovani ochish', process.env.DRIVER_MINIAPP_URL);
+  // Dilersiz yetkazish: reyslar; korxona taklif kodi /start orqali keladi.
+  const keyboard = webAppKeyboard([
+    ['🚛 Ilovani ochish', process.env.DRIVER_MINIAPP_URL],
+    ['🚚 Reyslar', process.env.DEALERLESS_APP_URL && startUrl(args, process.env.DEALERLESS_APP_URL, 'driver')],
+  ]);
 
   let welcomeText = `👋 Salom, ${firstName}!\n\n🚛 <b>Karvandor Haydovchi Ilovasi</b>\n\n`;
 

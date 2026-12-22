@@ -36,3 +36,18 @@ test('001 + 002 migrations apply on Postgres and enforce dealerless rules', asyn
   await assert.rejects(db.query(`INSERT INTO invites (code, role, expires_at) VALUES ('ZZZ999','superadmin',now())`), 'bad role');
   await db.query(`INSERT INTO shops (name, region, district, lat, lng, shipper_company_id) VALUES ('S','Samarqand','Urgut',39.4,67.2,$1)`, [co]);
 });
+
+test('004 pins update_updated_at search_path and the trigger still stamps updated_at', async () => {
+  const { PGlite } = await import('@electric-sql/pglite');
+  const { uuid_ossp } = await import('@electric-sql/pglite/contrib/uuid_ossp');
+  const db = new PGlite({ extensions: { uuid_ossp } });
+  await db.exec(`CREATE SCHEMA auth; CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql AS $$ select 'service_role' $$;`);
+  for (const f of ['001_initial_schema.sql', '002_dealerless.sql', '003_dealerless_live.sql', '004_function_search_path.sql']) {
+    await db.exec(fs.readFileSync(path.join(MIG, f), 'utf8'));
+  }
+  const { rows } = await db.query(`SELECT proconfig FROM pg_proc WHERE proname = 'update_updated_at'`);
+  assert.deepEqual(rows[0].proconfig, ['search_path=""']);
+  await db.query(`UPDATE companies SET updated_at = now() - interval '1 day', name = name || '' WHERE slug = 'navoiy-trans'`);
+  const { rows: [c] } = await db.query(`SELECT updated_at > now() - interval '1 minute' AS fresh FROM companies WHERE slug = 'navoiy-trans'`);
+  assert.equal(c.fresh, true);
+});

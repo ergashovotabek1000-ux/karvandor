@@ -7,6 +7,7 @@
 require('dotenv').config({ path: '../../../.env' });
 
 const { Bot, InlineKeyboard } = require('grammy');
+const { startUrl, webAppKeyboard } = require('../../shared/start');
 
 const bot = new Bot(process.env.ADMIN_BOT_TOKEN);
 
@@ -15,8 +16,11 @@ bot.command('start', async (ctx) => {
   const user = ctx.from;
   const firstName = user.first_name || 'Foydalanuvchi';
 
-  const keyboard = new InlineKeyboard()
-    .webApp('📊 Admin Panelini ochish', process.env.ADMIN_MINIAPP_URL);
+  // Dilersiz yetkazish: dispecher va superadmin; taklif kodi /start orqali keladi.
+  const keyboard = webAppKeyboard([
+    ['📊 Admin Panelini ochish', process.env.ADMIN_MINIAPP_URL],
+    ['🧭 Dispecher', process.env.DEALERLESS_APP_URL && startUrl(ctx.match, process.env.DEALERLESS_APP_URL, 'admin')],
+  ]);
 
   await ctx.reply(
     `👋 Salom, ${firstName}!\n\n` +

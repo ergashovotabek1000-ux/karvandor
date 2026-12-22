@@ -125,3 +125,10 @@ test('createLiveApp refuses DEMO_AUTH with DL_STORE=supabase, and a missing JWT_
   assert.throws(() => createLiveApp({ adapter, env: { ...ENV, DEMO_AUTH: '1' }, schedule: false }), /DEMO_AUTH and DL_STORE=supabase cannot be combined/);
   assert.throws(() => createLiveApp({ adapter, env: { ...ENV, JWT_SECRET: '' }, schedule: false }), /JWT_SECRET/);
 });
+
+test('the driver alert button uses DEALERLESS_APP_URL, falling back to MINI_APP_URL', () => {
+  const { dealerlessAppUrl } = require('../../src/dealerless/app');
+  assert.equal(dealerlessAppUrl({ DEALERLESS_APP_URL: 'https://a', MINI_APP_URL: 'https://b' }), 'https://a');
+  assert.equal(dealerlessAppUrl({ MINI_APP_URL: 'https://b' }), 'https://b');
+  assert.equal(dealerlessAppUrl({}), '');
+});
