@@ -4,7 +4,7 @@
 # Birinchi ishga tushishda Valhalla O'zbekiston xaritasini yuklab, yo'l
 # plitkalarini quradi (bir necha o'n daqiqa). Keyin backend .env ga:
 #   VALHALLA_URL=http://<routing-server>:8002
-#   VROOM_URL=http://<routing-server>:3000
+#   VROOM_URL=http://<routing-server>:3001
 # Portlarni internetga ochiq qoldirmang: faqat backend serveri IP'siga ruxsat bering.
 services:
   valhalla:
@@ -28,7 +28,7 @@ services:
     restart: unless-stopped
     depends_on: [valhalla]
     ports:
-      - "3000:3000"
+      - "3001:3000"   # backend 3000 portida, to'qnashmasin
     environment:
       - VROOM_ROUTER=valhalla
     volumes:

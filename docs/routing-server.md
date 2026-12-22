@@ -47,10 +47,10 @@ Backend `.env`:
 
 ```
 VALHALLA_URL=http://<routing-server-ip>:8002
-VROOM_URL=http://<routing-server-ip>:3000
+VROOM_URL=http://<routing-server-ip>:3001
 ```
 
-8002 va 3000 portlarini faqat backend serveri IP'siga oching (firewall),
+8002 va 3001 portlarini faqat backend serveri IP'siga oching (firewall),
 internetga ochiq qoldirmang.
 
 Xarita ma'lumoti: © OpenStreetMap contributors (ODbL).
