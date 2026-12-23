@@ -52,6 +52,7 @@ const isToday = (iso) => { if (!iso) return false; return new Date(iso).toDateSt
 const ago = (iso) => {
   if (!iso) return '';
   const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
+  if (m < 1) return 'hozirgina';
   if (m < 60) return `${m} daqiqa oldin`;
   const h = Math.floor(m / 60);
   return h < 24 ? `${h} soat oldin` : `${Math.floor(h / 24)} kun oldin`;
@@ -92,10 +93,11 @@ function candidates(o) {
     else if (st.key === 'busy') block = `Hozir ${st.order.order_no} reysida`;
     const typeOk = !need || (!!v && String(v.type || '').toLowerCase() === need);
     const capOk = !w || (!!v && (!v.capacity_tons || Number(v.capacity_tons) >= w));
-    const score = (block ? -10 : 0) + (typeOk ? 2 : 0) + (capOk ? 1 : 0) - pendingOf(u.driver.id) * 0.5;
+    // Sig'im birinchi (yuk sig'masa reys bo'lmaydi), keyin transport turi, keyin navbatdagi reyslar soni
+    const score = (block ? -10 : 0) + (capOk ? 3 : 0) + (typeOk ? 2 : 0) - pendingOf(u.driver.id) * 0.5;
     return { u, v, st, block, typeOk, capOk, score };
   }).sort((a, b) => b.score - a.score);
-  if (list.length && !list[0].block) list[0].best = true;
+  if (list.length && !list[0].block && list[0].capOk) list[0].best = true;
   return list;
 }
 function searchHit(o) {
@@ -165,6 +167,7 @@ function ordersTable(list, opts = {}) {
 function kpis() {
   const act = S.orders.filter(isActive);
   const road = act.filter((o) => o.status === 'on_road').length, loading = act.filter((o) => o.status === 'loading').length;
+  const waiting = act.length - road - loading;
   const un = unassigned();
   const oldest = un.length ? un.reduce((a, b) => (new Date(a.created_at) < new Date(b.created_at) ? a : b)) : null;
   const done = S.orders.filter((o) => o.status === 'delivered' && isToday(o.updated_at)).length;
@@ -173,7 +176,7 @@ function kpis() {
   const k = (cls, bg, fg, ic, label, val, sub, href) =>
     `<a class="kpi${cls}" href="${href}"><span class="kl"><i style="background:${bg};color:${fg}">${icon(ic, 'ico')}</i>${label}</span><span class="kv">${val}</span><span class="ks">${sub}</span></a>`;
   return `<section class="kpis" aria-label="Ko'rsatkichlar">
-    ${k('', 'var(--blue-bg)', 'var(--blue)', 'route', 'Faol reyslar', act.length, `${road} yo'lda · ${loading} yuklanmoqda`, '#buyurtmalar?f=active')}
+    ${k('', 'var(--blue-bg)', 'var(--blue)', 'route', 'Faol reyslar', act.length, `${road} yo'lda · ${loading} yuklanmoqda · ${waiting} kutilmoqda`, '#buyurtmalar?f=active')}
     ${k(un.length ? ' alert' : '', 'var(--orange-bg)', '#C2410C', 'box', 'Biriktirilmagan', un.length, un.length ? `<span style="color:var(--orange-ink);font-weight:500">Haydovchi kerak · eng eskisi ${esc(ago(oldest.created_at))}</span>` : 'Hammasi biriktirilgan', '#buyurtmalar?f=unassigned')}
     ${k('', 'var(--green-bg)', 'var(--green)', 'check', 'Bugun yetkazildi', done, `${free} ta haydovchi bo'sh`, '#buyurtmalar?f=delivered')}
     ${k('', 'var(--red-bg)', 'var(--red)', 'clock', 'Kechikmoqda', late.length, late.length ? `<span style="color:var(--red);font-weight:500">${esc(late.map((o) => o.order_no).slice(0, 3).join(', '))}</span>` : "Kechikish yo'q", '#buyurtmalar?f=late')}
@@ -554,21 +557,29 @@ function loadMapLib() {
   mlLoading = new Promise((res, rej) => {
     const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css'; document.head.appendChild(css);
     const s = document.createElement('script'); s.src = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js';
-    s.onload = res; s.onerror = () => { mlLoading = null; rej(new Error('lib')); }; document.head.appendChild(s);
+    s.onload = () => { if (window.maplibregl) res(); else { mlLoading = null; rej(new Error('lib')); } };
+    s.onerror = () => { mlLoading = null; rej(new Error('lib')); };
+    document.head.appendChild(s);
   });
   return mlLoading;
 }
 function removeMap() { if (ml) { try { ml.remove(); } catch { /* eski xarita */ } ml = null; } }
 async function drawMap() {
   const el = document.getElementById('map');
+  const fail = (why) => { const note = document.getElementById('mapNote'); if (note) note.textContent = why; };
   try { await loadMapLib(); } catch {
-    const note = document.getElementById('mapNote');
-    if (note) note.textContent = "Xarita yuklanmadi: internetni tekshiring. Qolgan bo'limlar ishlayveradi.";
+    fail("Xarita yuklanmadi: internetni tekshiring. Qolgan bo'limlar ishlayveradi.");
     return;
   }
   if (!el || !document.body.contains(el)) return;
   removeMap();
-  const map = ml = new maplibregl.Map({ container: el, style: 'https://tiles.openfreemap.org/styles/liberty', center: [65.38, 40.08], zoom: 5.6, attributionControl: { compact: true } });
+  let map;
+  try {
+    map = ml = new maplibregl.Map({ container: el, style: 'https://tiles.openfreemap.org/styles/liberty', center: [65.38, 40.08], zoom: 5.6, attributionControl: { compact: true } });
+  } catch {
+    fail("Bu qurilmada xarita ochilmadi (WebGL yo'q). Qolgan bo'limlar ishlayveradi.");
+    return;
+  }
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
   const bounds = new maplibregl.LngLatBounds();
   const lines = [];
@@ -614,6 +625,8 @@ function route() {
   removeMap();
   render();
   window.scrollTo(0, 0);
+  // Bo'limga o'tganda yangi ma'lumot olinadi (boshqa dispetcher yoki haydovchi o'zgartirgan bo'lishi mumkin)
+  if (S.view !== 'yangi') load(true);
 }
 
 // ── Ishga tushirish ──
