@@ -1,0 +1,134 @@
+/* ═══════════════════════════════════════════════════════════
+   Karvandor haydovchi Mini App — "A · Kunduzgi yo'l" uslubi.
+   Faqat haydovchi ilovasi yuklaydi (apps/shared/ui.css dan keyin), shuning uchun
+   do'kon va boshqa ilovalar o'zgarmaydi. Mantiq va tugmalar o'sha-o'sha, faqat ko'rinish.
+   Qoidalar: oq fon, qora matn (18:1), asosiy tugma to'q sariq + qora matn (5:1),
+   ko'k = yo'l/havola/faol bo'lim, tugmalar kamida 44–56 px, matn 13 px dan kichik emas.
+   ═══════════════════════════════════════════════════════════ */
+:root{
+  --bg:#F4F6F8; --bg2:#EEF1F5; --card:#FFFFFF; --surface:#FFFFFF;
+  --nm-l:#FFFFFF; --nm-s:#E2E8F0; --nm-s2:#CBD5E1;
+  --raised:0 0 0 1px #E2E8F0,0 1px 2px rgba(11,18,32,.04);
+  --raised-s:0 0 0 1px #E2E8F0;
+  --raised-xs:0 0 0 1px #E2E8F0;
+  --inset:inset 0 0 0 1.5px #CBD5E1;
+  --inset-d:inset 0 0 0 2px #1D4ED8;
+  --pressed:inset 0 0 0 1.5px #CBD5E1;
+  --primary:#0B1220; --accent:#1D4ED8; --accent2:#3B82F6; --gold:#B45309; --info:#1D4ED8;
+  --action:#EA580C; --action-ink:#0B1220;
+  --ink:#0B1220; --ink2:#334155; --ink3:#475569; --subtle:#64748B;
+  --line:#E2E8F0; --line2:#E2E8F0; --graphite:#0B1220; --hover:rgba(11,18,32,.03);
+  --ok:#15803D; --warn:#B45309; --bad:#B91C1C; --neutral:#475569;
+  --ff:'Onest',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --ff-mono:'JetBrains Mono','Courier New',monospace;
+  --r:18px; --rs:12px; --rl:24px;
+}
+html,body{font-size:15px;background:var(--bg);color:var(--ink)}
+
+/* Telegram sarlavhasi va pastki menyu */
+.tg-head{background:#FFFFFF;box-shadow:none;border-bottom:1px solid var(--line)}
+.tg-head .t{color:var(--ink);font-size:15px}
+.tg-head .t small{color:var(--ink3);font-size:12px}
+.tg-head .dots{width:44px;height:44px;font-size:20px;color:var(--ink)}
+.bnav{background:#FFFFFF;box-shadow:none;border-top:1px solid var(--line);padding:6px 4px calc(10px + env(safe-area-inset-bottom,0px))}
+.bnav button{font-size:12px;font-weight:700;color:var(--ink3);min-height:52px;gap:2px}
+.bnav button svg{width:26px;height:26px;padding:0;border-radius:0;color:inherit}
+.bnav button.on{color:var(--accent)}
+.bnav button.on svg{background:none;box-shadow:none;color:var(--accent)}
+.bnav .badge{background:var(--action);color:var(--action-ink);box-shadow:none;font:800 11px var(--ff);min-width:19px;height:19px;right:calc(50% - 24px)}
+
+/* Sarlavhalar */
+.screen{padding:16px 16px 28px}
+.h1{font-size:26px;letter-spacing:-.4px;color:var(--ink)}
+.h2{font-size:17px;color:var(--ink)}
+.sec{margin:20px 0 10px}
+.sec .h2{font-size:13px;letter-spacing:.5px;color:var(--ink3)}
+.sec a,.sec button.link{font-size:13px;background:#FFFFFF;box-shadow:var(--raised-xs);color:var(--accent);padding:6px 12px}
+.muted{color:var(--ink3)}
+
+/* Kartalar */
+.card{background:#FFFFFF;border-radius:18px;box-shadow:var(--raised)}
+.card::before,.stat::before{display:none}
+.card .ch{padding:14px 16px;border-bottom:1px solid var(--line)}
+.card .ch .h2{font-size:16px}
+.card .cb{padding:14px 16px}
+.kv{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.kv .k{font-size:12.5px;text-transform:none;letter-spacing:0;font-weight:500}
+.kv .v{font-size:15.5px;font-weight:700}
+.stats{gap:8px}
+.stat{background:#FFFFFF;border-radius:16px;box-shadow:var(--raised-s);padding:12px 14px}
+.stat .l{font-size:13px;text-transform:none;letter-spacing:0;font-weight:500}
+.stat .v{font:700 24px var(--ff-mono);color:var(--ink)}
+.stat .f{font-size:12.5px}
+
+/* Tugmalar: ikkinchi darajali = oq + qora chegara, asosiy = to'q sariq */
+.btn{height:48px;padding:0 16px;border-radius:14px;background:#FFFFFF;color:var(--ink);font-size:15px;font-weight:700;box-shadow:inset 0 0 0 2px var(--ink)}
+.btn:hover{box-shadow:inset 0 0 0 2px var(--ink),0 2px 6px rgba(11,18,32,.08)}
+.btn:active{background:#F1F5F9;box-shadow:inset 0 0 0 2px var(--ink)}
+.btn:disabled{opacity:1;background:#E2E8F0;color:var(--ink3);box-shadow:none}
+.btn.primary{background:var(--action);color:var(--action-ink);font-weight:800;box-shadow:none}
+.btn.primary:hover{opacity:1;background:#F06A1F}
+.btn.primary:active{background:#C2410C;box-shadow:none}
+.btn.primary:disabled{background:#E2E8F0;color:var(--ink3);box-shadow:none}
+.btn.block{height:56px;font-size:17px;border-radius:14px}
+.btn.sm{height:44px;padding:0 14px;font-size:14px;border-radius:12px;box-shadow:inset 0 0 0 2px var(--ink)}
+.btn.icon{width:48px;padding:0;color:var(--ink)}
+.btn.danger{color:var(--bad);box-shadow:inset 0 0 0 2px var(--bad)}
+.btn.ok{color:var(--ok)}
+.btn svg{width:20px;height:20px}
+.btns{gap:10px}
+
+/* Holat belgilari: rangli fon + to'q matn (rangning o'zi yagona belgi emas) */
+.st{padding:5px 10px;border-radius:8px;font-size:13px;font-weight:700;box-shadow:none;background:#F1F5F9;color:var(--ink2)}
+.st::before{width:7px;height:7px}
+.st.ok{background:#DCFCE7;color:#14532D}.st.ok::before{background:#15803D}
+.st.warn{background:#FFEDD5;color:#9A3412}.st.warn::before{background:#EA580C}
+.st.bad{background:#FEE2E2;color:#991B1B}.st.bad::before{background:#B91C1C}
+.tag{background:#F1F5F9;box-shadow:none;font-size:12.5px;color:var(--ink2)}
+.plate{font:700 12.5px var(--ff-mono);background:#FFFFFF;box-shadow:inset 0 0 0 1.5px var(--ink);color:var(--ink);padding:3px 7px}
+.demo-tag{font:800 11px var(--ff-mono);background:#FFEDD5;color:#9A3412;box-shadow:none;border-radius:8px}
+
+/* Progress */
+.bar{height:8px;background:#E2E8F0;box-shadow:none}
+.bar > i{background:var(--ok)}
+
+/* Formalar: 16 px matn (iPhone kattalashtirmasin), aniq chegara */
+.field{margin-bottom:14px}
+.field > label{font-size:14px;font-weight:600;color:var(--ink2);text-transform:none;letter-spacing:0}
+.input,.select,textarea.input{height:52px;border-radius:12px;background:#FFFFFF;box-shadow:inset 0 0 0 1.5px #94A3B8;font-size:16px;padding:0 14px}
+textarea.input{min-height:96px;padding:12px 14px}
+.input:focus,.select:focus{box-shadow:inset 0 0 0 2px var(--accent)}
+.input:disabled{background:#F1F5F9;color:var(--ink2);box-shadow:inset 0 0 0 1.5px #CBD5E1}
+.hint{font-size:13px;color:var(--ink3);margin-top:6px}
+.chip{background:#FFFFFF;box-shadow:var(--raised-xs);font-size:13px;height:36px}
+.chip.on{color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+
+/* Xarita */
+.map{background:#E7EBF0;border-radius:14px}
+.map .map-label{font-size:11px;color:var(--ink2);background:rgba(255,255,255,.92)}
+
+/* Ro'yxatlar */
+.list > li{padding:12px 16px;border-bottom:1px solid var(--line)}
+.no{width:30px;height:30px;font:800 13px var(--ff);color:var(--ink);background:#FFFFFF;box-shadow:inset 0 0 0 2px var(--ink)}
+.no.done{color:#FFFFFF;background:var(--ok);box-shadow:none}
+.no.cur{background:var(--action);color:var(--action-ink);box-shadow:none}
+.ic{width:42px;height:42px;border-radius:12px;color:var(--accent);background:#EFF6FF;box-shadow:none}
+.ic svg{width:20px;height:20px}
+
+/* Xabar va pastki varaq */
+.toast{background:#0B1220;color:#FFFFFF;box-shadow:0 8px 24px rgba(11,18,32,.25);border-left:none;border-radius:14px;padding:14px 16px;font-size:15px;bottom:92px}
+.sheet-bg{background:rgba(11,18,32,.55)}
+.sheet{background:#FFFFFF;box-shadow:0 -8px 24px rgba(11,18,32,.18);padding:10px 20px calc(22px + env(safe-area-inset-bottom,0px))}
+.sheet .grab{background:#CBD5E1;box-shadow:none;width:44px}
+
+/* Kirish oynasi */
+.login{background:var(--bg);padding:28px 20px}
+.login .who{background:#FFFFFF;box-shadow:var(--raised-s);border-radius:16px;padding:12px 14px;min-height:64px}
+.login .who b{font-size:16px}.login .who span{font-size:13px;color:var(--ink3)}
+.empty{background:#FFFFFF;box-shadow:inset 0 0 0 1.5px #CBD5E1;border-radius:16px;font-size:14px;color:var(--ink2)}
+.err-box{background:#FEE2E2;box-shadow:none;color:#991B1B;font-size:14px}
+
+@media (prefers-reduced-motion: reduce){
+  .screen{animation:none}
+  .sheet,.toast{transition:none}
+}

@@ -6,28 +6,30 @@
 <title>Karvandor — Haydovchi</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/shared/ui.css">
+<link rel="stylesheet" href="/haydovchi/theme-a.css">
 <style>
-.veh-hero{background:var(--bg);box-shadow:var(--inset);border-radius:16px;height:178px;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+/* A uslubi (theme-a.css) bilan mos sahifa uslublari */
+.veh-hero{background:#FFFFFF;box-shadow:var(--raised);border-radius:18px;height:178px;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
 .veh-hero img{width:100%;height:100%;object-fit:cover}
 .veh-hero svg{width:86%}
 .thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
-.thumb{aspect-ratio:1;border-radius:12px;box-shadow:var(--inset);background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:9.5px;color:var(--ink3);font-weight:700;text-align:center;position:relative;overflow:hidden;cursor:pointer}
-.thumb svg{width:18px;height:18px}
+.thumb{aspect-ratio:1;border-radius:14px;box-shadow:inset 0 0 0 2px #94A3B8;background:#FFFFFF;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;color:var(--ink);font-weight:700;text-align:center;position:relative;overflow:hidden;cursor:pointer}
+.thumb svg{width:22px;height:22px}
 .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .thumb input{display:none}
-.thumb .del{position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:6px;border:none;background:rgba(232,236,239,.92);color:var(--bad);font-weight:800;z-index:2;line-height:1}
-.load{display:flex;gap:10px;align-items:center;padding:11px 14px;border-bottom:1px solid var(--line2)}
+.thumb .del{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:8px;border:none;background:rgba(255,255,255,.95);color:var(--bad);font-weight:800;font-size:16px;z-index:2;line-height:1}
+.load{display:flex;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
 .load:last-child{border-bottom:none}
-.load .chk{width:26px;height:26px;border-radius:8px;box-shadow:var(--inset);flex:none;display:flex;align-items:center;justify-content:center;color:#fff}
-.load.ok .chk{background:var(--accent);box-shadow:none}
-.load .chk svg{width:15px;height:15px}
-.load .nm{font-weight:700;font-size:13px}
-.load .sub{font-size:11.5px;color:var(--ink3)}
-.map-full{height:300px;border-radius:18px;box-shadow:var(--inset-d)}
-.next-stop{margin-top:-26px;position:relative;z-index:2;margin-left:10px;margin-right:10px}
-.code-in{font:700 26px var(--ff-mono);letter-spacing:10px;text-align:center;height:56px}
+.load .chk{width:28px;height:28px;border-radius:8px;box-shadow:inset 0 0 0 2px #94A3B8;flex:none;display:flex;align-items:center;justify-content:center;color:#fff}
+.load.ok .chk{background:var(--ok);box-shadow:none}
+.load .chk svg{width:16px;height:16px}
+.load .nm{font-weight:700;font-size:15px}
+.load .sub{font-size:13px;color:var(--ink3)}
+.map-full{height:300px;border-radius:18px;box-shadow:none}
+.next-stop{margin-top:-30px;position:relative;z-index:2;margin-left:8px;margin-right:8px;box-shadow:0 8px 20px rgba(11,18,32,.14),0 0 0 1px #E2E8F0}
+.code-in{font:700 28px var(--ff-mono);letter-spacing:12px;text-align:center;height:60px}
 </style>
 </head>
 <body>
@@ -39,7 +41,7 @@
       <!-- Bugun -->
       <section class="screen" id="s-home">
         <div class="row" style="margin-bottom:12px">
-          <div class="grow"><div class="muted" style="font-size:12px" id="today"></div><div class="h1" id="hello">Salom</div></div>
+          <div class="grow"><div class="muted" style="font-size:13px" id="today"></div><div class="h1" id="hello">Salom</div></div>
           <span class="demo-tag hidden" id="demoTag">DEMO</span>
         </div>
         <div id="curTask"></div>
@@ -56,7 +58,7 @@
       <!-- Yuk olish -->
       <section class="screen" id="s-pickup">
         <div class="h1" style="margin-bottom:4px">Yuk olish</div>
-        <div class="muted" style="font-size:12.5px;margin-bottom:12px">Kichik transport: faqat ro'yxatdagi yuklarni oling. Har bir yorliqdagi QR kodni skanerlang.</div>
+        <div class="muted" style="font-size:14px;margin-bottom:12px">Kichik transport: faqat ro'yxatdagi yuklarni oling. Har bir yorliqdagi QR kodni skanerlang.</div>
         <div id="pickup"></div>
       </section>
 
@@ -65,13 +67,13 @@
         <div class="row" style="margin-bottom:10px"><div class="grow h1">Yetkazish</div><span class="st" id="mapState">—</span></div>
         <div class="map map-full" id="bigMap"></div>
         <div id="nextStop"></div>
-        <div class="sec"><span class="h2">Do'konlar ketma-ketligi</span><span class="muted" style="font-size:12px" id="stopsMeta"></span></div>
+        <div class="sec"><span class="h2">Do'konlar ketma-ketligi</span><span class="muted" style="font-size:13px" id="stopsMeta"></span></div>
         <div class="card"><ul class="list" id="stopList"></ul></div>
       </section>
 
       <!-- Transport -->
       <section class="screen" id="s-vehicle">
-        <div class="row" style="margin-bottom:10px"><div class="grow"><div class="h1">Transportim</div><div class="muted" style="font-size:12px" id="vehSub"></div></div><button class="btn sm" onclick="App.openVehEdit()" id="vehEditBtn">Tahrirlash</button></div>
+        <div class="row" style="margin-bottom:10px"><div class="grow"><div class="h1">Transportim</div><div class="muted" style="font-size:13px" id="vehSub"></div></div><button class="btn sm" onclick="App.openVehEdit()" id="vehEditBtn">Tahrirlash</button></div>
         <div id="vehicle"></div>
       </section>
     </div>
@@ -97,14 +99,14 @@
 <script>
 const P = UI;
 const TRUCK_SVG = `<svg viewBox="0 0 320 130" fill="none">
-  <rect x="8" y="16" width="190" height="86" rx="6" fill="#eef1f3" stroke="#627080" stroke-width="1.5"/>
-  <text x="103" y="65" text-anchor="middle" font-family="DM Mono, monospace" font-size="13" fill="#627080" letter-spacing="2">KARVANDOR</text>
-  <path d="M202 40h52c6 0 10 3 13 8l20 28c2 3 3 6 3 9v17h-88z" fill="#dfe4e8" stroke="#627080" stroke-width="1.5"/>
-  <path d="M212 48h38c3 0 5 1 7 4l14 20h-59z" fill="#c5cdd4" stroke="#627080" stroke-width="1.2"/>
-  <rect x="200" y="98" width="96" height="8" rx="2" fill="#4a5d6b"/><rect x="4" y="100" width="198" height="6" rx="2" fill="#4a5d6b"/>
-  <circle cx="52" cy="110" r="15" fill="#1e3a4a"/><circle cx="52" cy="110" r="6" fill="#c5cdd4"/>
-  <circle cx="150" cy="110" r="15" fill="#1e3a4a"/><circle cx="150" cy="110" r="6" fill="#c5cdd4"/>
-  <circle cx="252" cy="110" r="15" fill="#1e3a4a"/><circle cx="252" cy="110" r="6" fill="#c5cdd4"/>
+  <rect x="8" y="16" width="190" height="86" rx="6" fill="#F4F6F8" stroke="#0B1220" stroke-width="1.5"/>
+  <text x="103" y="65" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="13" fill="#1D4ED8" letter-spacing="2">KARVANDOR</text>
+  <path d="M202 40h52c6 0 10 3 13 8l20 28c2 3 3 6 3 9v17h-88z" fill="#EFF6FF" stroke="#0B1220" stroke-width="1.5"/>
+  <path d="M212 48h38c3 0 5 1 7 4l14 20h-59z" fill="#BFDBFE" stroke="#0B1220" stroke-width="1.2"/>
+  <rect x="200" y="98" width="96" height="8" rx="2" fill="#334155"/><rect x="4" y="100" width="198" height="6" rx="2" fill="#334155"/>
+  <circle cx="52" cy="110" r="15" fill="#0B1220"/><circle cx="52" cy="110" r="6" fill="#c5cdd4"/>
+  <circle cx="150" cy="110" r="15" fill="#0B1220"/><circle cx="150" cy="110" r="6" fill="#c5cdd4"/>
+  <circle cx="252" cy="110" r="15" fill="#0B1220"/><circle cx="252" cy="110" r="6" fill="#c5cdd4"/>
 </svg>`;
 const SLOTS = [['front','Old'],['side','Yon'],['cargo','Kuzov'],['cabin','Kabina']];
 const RUN_ST = {planned:['Yuklanmoqda','warn'], loaded:['Yuklandi','ok'], out_for_delivery:["Yo'lda",'ok']};
@@ -164,12 +166,12 @@ const App = {
       const o = this.nextOrder();
       card = `<div class="card"><div class="cb">
         <div class="row"><span class="ic">${P.icon('route')}</span><div class="grow"><div class="h2">Yetkazish davom etmoqda</div>
-        <div class="muted" style="font-size:12px">${orders.length} ta do'kon buyurtmasi${runs.length ? ` · ${runs.length} ta reys` : ''}</div></div>${v ? `<span class="plate">${P.esc(v.plate_number)}</span>` : ''}</div>
-        ${o ? `<div style="margin-top:10px;font-size:12.5px">Keyingi: <b>${P.esc(o.shop.name)}</b> · ${P.esc(o.shop.address || '')}</div>` : ''}
+        <div class="muted" style="font-size:13px">${orders.length} ta do'kon buyurtmasi${runs.length ? ` · ${runs.length} ta reys` : ''}</div></div>${v ? `<span class="plate">${P.esc(v.plate_number)}</span>` : ''}</div>
+        ${o ? `<div style="margin-top:10px;font-size:14px">Keyingi: <b>${P.esc(o.shop.name)}</b> · ${P.esc(o.shop.address || '')}</div>` : ''}
         <button class="btn primary block" style="margin-top:12px" onclick="App.go('map')">Xaritani ochish</button></div></div>`;
     } else if (pickRuns.length) {
       card = `<div class="card"><div class="cb"><div class="row"><span class="ic">${P.icon('box')}</span><div class="grow"><div class="h2">Yuk olish kutilmoqda</div>
-        <div class="muted" style="font-size:12px">${P.esc(pickRuns[0].pickup.name)} · ${pickRuns[0].planned_qty} ${P.esc(pickRuns[0].unit)}</div></div></div>
+        <div class="muted" style="font-size:13px">${P.esc(pickRuns[0].pickup.name)} · ${pickRuns[0].planned_qty} ${P.esc(pickRuns[0].unit)}</div></div></div>
         <button class="btn primary block" style="margin-top:12px" onclick="App.go('pickup')">Yuk olishga o'tish</button></div></div>`;
     } else {
       card = `<div class="empty">Hozircha topshiriq yo'q. Dispetcher biriktirganda shu yerda ko'rinadi.</div>`;
@@ -206,7 +208,7 @@ const App = {
       insecure:"Joylashuv faqat HTTPS orqali (Telegram ichida) ishlaydi. Lokal tarmoqda (http://) brauzer ruxsat bermaydi.",
       off:''}[this.gps];
     const o = this.nextOrder();
-    el.innerHTML = `<div class="row"><span class="st ${this.gps==='on'?'ok':'warn'}">${this.gps==='on'?'GPS yoqiq':'GPS yo\'q'}</span><div class="grow" style="font-size:12px">${msg}</div></div>
+    el.innerHTML = `<div class="row"><span class="st ${this.gps==='on'?'ok':'warn'}">${this.gps==='on'?'GPS yoqiq':'GPS yo\'q'}</span><div class="grow" style="font-size:13px">${msg}</div></div>
       ${Api.cfg.demo && o ? `<button class="btn sm" style="margin-top:10px" onclick="App.demoMove()">DEMO: do'kon tomon 300 m yurish</button>
       <div class="hint">Faqat sinov uchun: GPS bo'lmasa ham do'kon xaritasida harakatni ko'rsatadi.</div>` : ''}`;
   },
@@ -234,9 +236,9 @@ const App = {
       return `<div class="card" style="margin-bottom:14px">
         <div class="ch"><span class="h2">${P.esc(r.run_no)} · ${P.esc(r.pickup.name)}</span><span class="st ${stc}">${stl}</span></div>
         <div class="cb">
-          <div class="muted" style="font-size:12px">${P.esc(r.pickup.address || '')} · ${P.esc(r.product)}, jami ${r.planned_qty} ${P.esc(r.unit)}</div>
-          <div class="row" style="margin-top:10px"><div class="grow"><div class="muted" style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px">Skanerlangan yorliqlar</div>
-            <div style="font:800 20px var(--ff-mono)">${done} / ${r.stops.length}</div></div></div>
+          <div class="muted" style="font-size:13px">${P.esc(r.pickup.address || '')} · ${P.esc(r.product)}, jami ${r.planned_qty} ${P.esc(r.unit)}</div>
+          <div class="row" style="margin-top:10px"><div class="grow"><div class="muted" style="font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.4px">Skanerlangan yorliqlar</div>
+            <div style="font:700 26px var(--ff-mono)">${done} / ${r.stops.length}</div></div></div>
           <div class="bar" style="margin-top:8px"><i style="width:${pct}%"></i></div>
         </div>
         ${r.stops.map(s => { const ok = r.scanned.includes(s.store_order_id); return `<div class="load ${ok?'ok':''}"><span class="chk">${ok?P.icon('check'):''}</span>
@@ -265,7 +267,7 @@ const App = {
     if (Api.scanQr('Yorliqdagi QR kodni ramkaga tuting', code => { handle(code); })) return;
     // Telegram tashqarisida: qo'lda kiritish
     P.sheet.open(`<div class="h2" style="margin-bottom:6px">Yorliq kodini kiriting</div>
-      <div class="muted" style="font-size:12px;margin-bottom:10px">Kamera bilan skanerlash Telegram ichida ishlaydi. Bu yerda yorliqdagi kodni (masalan KV-1A2B3C4D) qo'lda kiriting.</div>
+      <div class="muted" style="font-size:13px;margin-bottom:10px">Kamera bilan skanerlash Telegram ichida ishlaydi. Bu yerda yorliqdagi kodni (masalan KV-1A2B3C4D) qo'lda kiriting.</div>
       <div class="field"><input class="input mono" id="manualCode" placeholder="KV-XXXXXXXX" autocapitalize="characters"></div>
       <button class="btn primary block" id="mcBtn">Tekshirish</button>`);
     const inp = document.getElementById('manualCode');
@@ -307,10 +309,10 @@ const App = {
     const o = orders[0];
     document.getElementById('mapState').textContent = o ? (ORD_ST[o.status]||[o.status])[0] : (runs.length ? "Reys yo'lda" : 'Topshiriq yo\'q');
     document.getElementById('nextStop').innerHTML = o ? `<div class="card next-stop"><div class="cb">
-        <div class="muted" style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px">Keyingi do'kon · ${P.esc(o.order_no)}</div>
+        <div class="muted" style="font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.4px">Keyingi do'kon · ${P.esc(o.order_no)}</div>
         <div class="h2" style="margin-top:2px">${P.esc(o.shop.name)}</div>
-        <div class="muted" style="font-size:12px">${P.esc(o.shop.address || '')}${this.me && o.shop.lat != null ? ` · ${P.km(this.me, o.shop).toFixed(1)} km` : ''}</div>
-        <div style="font-size:12px;margin-top:6px">${o.lines.map(l => `${P.esc(l.name)} (${P.esc(l.pack)}) × ${l.qty}`).join(', ')}</div>
+        <div class="muted" style="font-size:13px">${P.esc(o.shop.address || '')}${this.me && o.shop.lat != null ? ` · ${P.km(this.me, o.shop).toFixed(1)} km` : ''}</div>
+        <div style="font-size:13px;margin-top:6px">${o.lines.map(l => `${P.esc(l.name)} (${P.esc(l.pack)}) × ${l.qty}`).join(', ')}</div>
         <div class="btns" style="margin-top:10px">
           ${o.shop.phone ? `<a class="btn" href="tel:${P.esc(o.shop.phone)}">${P.icon('phone')}Qo'ng'iroq</a>` : ''}
           ${o.status === 'out_for_delivery' ? `<button class="btn primary" onclick="App.arrive('${o.id}')">Yetib keldim</button>`
@@ -318,11 +320,11 @@ const App = {
         </div></div></div>` : '';
     document.getElementById('stopsMeta').textContent = `${orders.length + runs.reduce((a, r) => a + r.stops.filter(s => s.status === 'loaded').length, 0)} ta qoldi`;
     const items = orders.map((x, i) => `<li><span class="no ${i===0?'cur':''}">${i+1}</span><div class="grow"><div style="font-weight:700;font-size:13px">${P.esc(x.shop.name)}</div>
-        <div class="muted" style="font-size:11.5px">${P.esc(x.order_no)} · ${P.esc(x.supplier.name)}</div></div><span class="st ${(ORD_ST[x.status]||[])[1]||''}">${(ORD_ST[x.status]||[x.status])[0]}</span></li>`);
+        <div class="muted" style="font-size:13px">${P.esc(x.order_no)} · ${P.esc(x.supplier.name)}</div></div><span class="st ${(ORD_ST[x.status]||[])[1]||''}">${(ORD_ST[x.status]||[x.status])[0]}</span></li>`);
     for (const r of runs) for (const s of r.stops) items.push(`<li><span class="no ${s.status!=='loaded'?'done':''}">${s.seq}</span><div class="grow"><div style="font-weight:700;font-size:13px">${P.esc(s.shop_name)}</div>
-        <div class="muted" style="font-size:11.5px">${P.esc(r.run_no)} · ${s.qty} ${P.esc(r.unit)} · ${P.esc(s.address||'')}</div></div>
+        <div class="muted" style="font-size:13px">${P.esc(r.run_no)} · ${s.qty} ${P.esc(r.unit)} · ${P.esc(s.address||'')}</div></div>
         ${s.status === 'loaded' ? `<button class="btn sm" onclick="App.openRunDeliver('${r.run_id}','${s.store_order_id}')">Topshirish</button>` : `<span class="st ok">${P.esc(s.status)}</span>`}</li>`);
-    document.getElementById('stopList').innerHTML = items.join('') || `<li class="muted" style="font-size:12.5px">Yetkaziladigan do'kon yo'q</li>`;
+    document.getElementById('stopList').innerHTML = items.join('') || `<li class="muted" style="font-size:14px">Yetkaziladigan do'kon yo'q</li>`;
   },
   async arrive(id){
     try { await Api.post(`/api/v1/driver/shop-orders/${id}/arrive`); P.toast("Do'konga «haydovchi yetib keldi» ko'rindi"); await this.refresh(); }
@@ -332,8 +334,8 @@ const App = {
     const o = this.tasks.shop_orders.find(x => x.id === id);
     const waiting = ['out_for_delivery','arrived'].includes(o.status);
     P.sheet.open(`<div class="h2" style="margin-bottom:2px">Topshirish · ${P.esc(o.shop.name)}</div>
-      <div class="muted" style="font-size:12px;margin-bottom:10px">Har bir pozitsiyani do'konchi bilan sanab tushiring. Do'konchi o'z ilovasida qabulni tasdiqlaydi va sizga 4 xonali kodni aytadi.</div>
-      <div class="card"><ul class="list">${o.lines.map(l => `<li><div class="grow"><div style="font-weight:700;font-size:13px">${P.esc(l.name)}</div><div class="muted" style="font-size:11.5px">${P.esc(l.pack)}</div></div>
+      <div class="muted" style="font-size:13px;margin-bottom:10px">Har bir pozitsiyani do'konchi bilan sanab tushiring. Do'konchi o'z ilovasida qabulni tasdiqlaydi va sizga 4 xonali kodni aytadi.</div>
+      <div class="card"><ul class="list">${o.lines.map(l => `<li><div class="grow"><div style="font-weight:700;font-size:13px">${P.esc(l.name)}</div><div class="muted" style="font-size:13px">${P.esc(l.pack)}</div></div>
         <span class="mono">${l.received_qty != null ? `${l.received_qty}/${l.qty}` : `× ${l.qty}`}</span></li>`).join('')}</ul></div>
       <div style="margin:12px 0"><span class="st ${waiting?'warn':'ok'}">${waiting ? "Do'kon hali qabulni tasdiqlamagan" : `Do'kon tasdiqladi: ${(ORD_ST[o.status]||[o.status])[0]}`}</span></div>
       <div class="field"><label>Do'konchi aytgan tasdiq kodi</label><input class="input code-in" id="hoCode" maxlength="4" inputmode="numeric" placeholder="····"></div>
@@ -378,12 +380,12 @@ const App = {
         <div><div class="k">Kuzov</div><div class="v">${P.esc(v.body_type || '—')}</div></div>
         <div><div class="k">Yuk ko'tarish</div><div class="v">${v.capacity_tons ?? '—'} t</div></div>
         <div><div class="k">Hajm</div><div class="v">${v.volume_m3 ?? '—'} m³</div></div>
-        <div><div class="k">Kompaniya</div><div class="v" style="font-size:12px">${P.esc(this.prof.driver.company || '—')}</div></div>
+        <div><div class="k">Kompaniya</div><div class="v" style="font-size:13px">${P.esc(this.prof.driver.company || '—')}</div></div>
       </div></div></div>
       <div class="sec"><span class="h2">Hujjatlar</span></div>
       <div class="card"><ul class="list">${this.prof.documents.map(d => `<li><span class="ic">${P.icon('doc')}</span><div class="grow"><div style="font-weight:700;font-size:13px">${P.esc(d.doc_type)}</div>
-        <div class="muted" style="font-size:11.5px">${d.expiry_date ? `${P.esc(d.expiry_date)} gacha` : 'muddatsiz'}</div></div><span class="st ${d.status==='ok'?'ok':d.status==='expired'?'bad':'warn'}">${P.esc(d.status)}</span></li>`).join('')
-        || `<li class="muted" style="font-size:12.5px">Hujjatlar kiritilmagan</li>`}</ul></div>`;
+        <div class="muted" style="font-size:13px">${d.expiry_date ? `${P.esc(d.expiry_date)} gacha` : 'muddatsiz'}</div></div><span class="st ${d.status==='ok'?'ok':d.status==='expired'?'bad':'warn'}">${P.esc(d.status)}</span></li>`).join('')
+        || `<li class="muted" style="font-size:14px">Hujjatlar kiritilmagan</li>`}</ul></div>`;
   },
   pickPhoto(slot, input){
     const f = input.files && input.files[0]; if (!f) return;
