@@ -13,7 +13,7 @@ Hamma botlarni **bitta jarayon** (bot gateway) yuritadi: `npm start` ularni avto
 | --- | --- | --- | --- | --- |
 | Superadmin | `SUPERADMIN_BOT_TOKEN` | karvandor_admin_bot | `/superadmin/` | Alohida ilova tayyorlanmoqda; hozircha `/admin/` ochiladi |
 | Korxona rahbari | `DIRECTOR_BOT_TOKEN` | karvandor_rahbar_bot | `/rahbar/` | Hozircha `/admin/` ochiladi |
-| Dispetcher | `DISPATCHER_BOT_TOKEN` | karvandor_dispetcher_bot | `/dispetcher/` | Hozircha `/admin/` ochiladi |
+| Dispetcher | `DISPATCHER_BOT_TOKEN` | karvandor_dispetcher_bot | `/dispetcher/` | Tayyor: buyurtmalar, biriktirish, xarita |
 | Logistika kompaniyasi | `LOGCOMPANY_BOT_TOKEN` | karvandor_logistika_bot | `/logistika/` | Hozircha `/admin/` ochiladi |
 | Haydovchi | `DRIVER_BOT_TOKEN` | karvandor_haydovchi_bot | `/haydovchi/` | Tayyor |
 | Do'konchi | `SHOP_BOT_TOKEN` | karvandor_dokon_bot | `/dokon/` | Tayyor |

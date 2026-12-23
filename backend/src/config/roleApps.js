@@ -27,10 +27,10 @@ const ROLE_APPS = {
     welcome: "Karvandor Rahbar paneli: ko'rsatkichlar, xodimlar, mashinalar, marketplace sozlamalari.",
   },
   dispatcher: {
-    title: 'Dispetcher', env: 'DISPATCHER_BOT_TOKEN', path: '/dispetcher/', fallbackPath: '/admin/', ready: false,
+    title: 'Dispetcher', env: 'DISPATCHER_BOT_TOKEN', path: '/dispetcher/', fallbackPath: '/admin/', ready: true,
     roles: ['dispatcher'],
     button: 'Dispetcher panelini ochish',
-    welcome: "Karvandor Dispetcher paneli: buyurtmalar, reyslar, Smart Distribution, haydovchilar xaritasi.",
+    welcome: "Karvandor Dispetcher paneli: buyurtmalar, reyslar, haydovchiga biriktirish va xarita.",
   },
   logcompany: {
     title: 'Logistika kompaniyasi', env: 'LOGCOMPANY_BOT_TOKEN', path: '/logistika/', fallbackPath: '/admin/', ready: false,

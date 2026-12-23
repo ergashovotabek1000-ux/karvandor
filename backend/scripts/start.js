@@ -8,6 +8,7 @@
  *       /            — ishga tushirish sahifasi (qaysi ilovani ochish)
  *       /admin       — Admin panel (rahbar, dispetcher, superadmin)
  *       /haydovchi   — Haydovchi Mini App
+ *       /dispetcher  — Dispetcher paneli (buyurtma, haydovchi biriktirish, xarita)
  *       /dokon       — Do'kon (marketplace) Mini App
  *  4. Telefonda ochish uchun tarmoq manzili va QR kodni terminalga chiqaradi
  *
@@ -153,6 +154,7 @@ async function main() {
   outer.use('/shared', stat('shared'));
   outer.use('/admin', stat('admin-miniapp'));
   outer.use('/haydovchi', stat('driver-miniapp'));
+  outer.use('/dispetcher', stat('dispatcher-miniapp'));
   outer.use('/dokon', stat('shop-miniapp'));
   outer.get('/', (req, res) => res.sendFile(path.join(APPS, 'index.html')));
   outer.use(app);

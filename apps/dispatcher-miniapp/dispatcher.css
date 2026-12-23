@@ -1,0 +1,196 @@
+/* ═══════════════════════════════════════════════════════════
+   Karvandor dispetcher paneli — "A · Qora panel" uslubi.
+   Haydovchi ilovasining A uslubi (Onest + JetBrains Mono, ko'k va to'q sariq) bilan bir oila.
+   Faqat shu ilova yuklaydi; apps/shared/ui.css ishlatilmaydi.
+   Qoidalar: matn kontrasti kamida 4.5:1, tugmalar kamida 44 px, holat rang bilan birga so'z bilan ham yoziladi.
+   ═══════════════════════════════════════════════════════════ */
+:root{
+  --bg:#F2F3F5; --card:#FFFFFF; --side:#111214; --side2:#1E2025; --side-ink:#C9CDD4;
+  --ink:#0F172A; --ink2:#3F4652; --ink3:#5B6472; --line:#E5E7EB; --line2:#EEF0F3; --field:#D9DCE1;
+  --blue:#1D4ED8; --blue-bg:#E8EEFF; --orange:#EA580C; --orange-ink:#9A3412; --orange-bg:#FFF1E6;
+  --green:#166534; --green-bg:#E7F6EC; --red:#B91C1C; --red-bg:#FEE2E2; --gray-bg:#F1F5F9; --gray:#334155;
+  --ff:'Onest',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'JetBrains Mono','Courier New',monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:400 14px/1.45 var(--ff)}
+a{color:inherit;text-decoration:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.ico{width:18px;height:18px;flex:none}
+.mono{font-family:var(--mono)}
+.muted{color:var(--ink3)}
+.hide{display:none !important}
+
+/* ── Karkas ── */
+.shell{display:flex;min-height:100vh}
+.side{flex:0 0 232px;background:var(--side);display:flex;flex-direction:column;gap:4px;padding:20px 14px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 22px;color:#fff;font-weight:700;font-size:18px}
+.brand .lg{width:34px;height:34px;border-radius:9px;background:var(--blue);display:flex;align-items:center;justify-content:center}
+.nv{display:flex;align-items:center;gap:12px;min-height:44px;padding:10px 12px;border-radius:10px;color:var(--side-ink);font-size:14px;border:none;background:none;text-align:left;width:100%}
+.nv:hover{background:var(--side2);color:#fff}
+.nv.on{background:#fff;color:var(--side);font-weight:600}
+.nv .cnt{margin-left:auto;background:var(--orange);color:#111214;font-size:11px;font-weight:700;border-radius:99px;padding:1px 7px}
+.side .co{margin-top:auto;background:var(--side2);border-radius:12px;padding:12px;display:flex;gap:10px;align-items:center;color:#fff}
+.side .co b{display:block;font-size:13px}
+.side .co span{color:#A3A9B3;font-size:12px}
+main{flex:1;min-width:0;padding:20px 28px 40px;display:flex;flex-direction:column;gap:20px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.search{flex:1 1 320px;max-width:520px;display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:0 14px;height:44px;color:var(--ink3)}
+.search input{border:none;outline:none;background:transparent;font-size:14px;width:100%;color:var(--ink)}
+.top .right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.me{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;background:#fff;border:1px solid var(--line);border-radius:12px;min-height:44px}
+.me .av{width:34px;height:34px;border-radius:9px;background:var(--side);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 16px}
+.head h1{margin:0;font-size:28px;font-weight:700;letter-spacing:-.4px}
+.head p{margin:4px 0 0;color:var(--ink3)}
+.demo-tag{font:700 11px var(--mono);letter-spacing:.6px;color:var(--orange-ink);background:var(--orange-bg);border-radius:99px;padding:3px 10px}
+
+/* ── Tugmalar ── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--field);background:#fff;font-weight:500;font-size:14px}
+.btn:hover{border-color:#9AA1AC}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.btn.pri:hover{background:#1E40AF}
+.btn.dark{background:var(--side);border-color:var(--side);color:#fff;font-weight:600}
+.btn.danger{color:var(--red)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:13px;border-radius:9px}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.icon-btn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center}
+.link{color:var(--blue);font-weight:500;font-size:13px;background:none;border:none;padding:6px 0}
+
+/* ── Kartalar ── */
+.card{background:var(--card);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.card h2{margin:0;font-size:17px;font-weight:600}
+.card .ch{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.card .ch .link{margin-left:auto}
+.row{display:flex;flex-wrap:wrap;gap:16px;align-items:stretch}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.kpi{background:#fff;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px;border:none;text-align:left}
+.kpi.alert{box-shadow:inset 0 0 0 2px var(--orange)}
+.kpi .kl{display:flex;align-items:center;gap:10px;color:var(--ink3);font-size:13px}
+.kpi .kl i{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-style:normal}
+.kpi .kv{font-family:var(--mono);font-size:30px;font-weight:600}
+.kpi .ks{font-size:13px;color:var(--ink3)}
+
+/* ── Holat yorliqlari ── */
+.pill{display:inline-block;border-radius:99px;padding:4px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+.st-pending{background:var(--gray-bg);color:var(--gray)}
+.st-loading{background:var(--orange-bg);color:var(--orange-ink)}
+.st-on_road{background:var(--blue-bg);color:var(--blue)}
+.st-delivered{background:var(--green-bg);color:var(--green)}
+.st-cancelled{background:#F3F4F6;color:#4B5563}
+.st-late{background:var(--red-bg);color:var(--red)}
+.st-free{background:var(--green-bg);color:var(--green)}
+
+/* ── Jadval ── */
+.tbl-wrap{overflow-x:auto}
+.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
+.tbl th{text-align:left;font-weight:500;color:var(--ink3);font-size:12px;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:12px;border-bottom:1px solid var(--line2);vertical-align:middle}
+.tbl tbody tr{cursor:pointer}
+.tbl tbody tr:hover td{background:#FAFAFB}
+.tbl tbody tr:last-child td{border-bottom:none}
+.tbl .sub{color:var(--ink3);font-size:12px}
+.tbl .open{border:none;background:none;padding:0;font:500 13px var(--mono);color:var(--ink);text-align:left}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:36px;border:1px solid var(--line);border-radius:9px;padding:0 12px;background:#fff;font-size:13px}
+.chip.on{background:var(--side);border-color:var(--side);color:#fff}
+.empty{padding:22px;text-align:center;color:var(--ink3);font-size:13.5px}
+
+/* ── Ro'yxatlar ── */
+.li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line2)}
+.li:last-child{border-bottom:none}
+.li .t{font-weight:600;font-size:14px}
+.li .s{color:var(--ink3);font-size:12.5px}
+.feed{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;font-size:13px}
+.feed li{display:flex;gap:10px}
+.feed .tm{font-family:var(--mono);color:var(--ink3);flex:none;width:44px}
+.fleet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fl{border:1px solid var(--line2);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.bar{height:6px;border-radius:99px;background:var(--line2);overflow:hidden}
+.bar i{display:block;height:6px;background:var(--blue)}
+
+/* ── Xarita ── */
+.map{position:relative;flex:1 1 auto;min-height:340px;border-radius:12px;overflow:hidden;background:#EEF0F3}
+.map .fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:var(--ink3);font-size:13px}
+.legend{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink3)}
+.legend i{width:8px;height:8px;border-radius:99px;display:inline-block}
+.mk{width:18px;height:18px;border-radius:99px;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+
+/* ── Forma ── */
+.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink2);font-weight:500}
+.f input,.f select,.f textarea{font-size:14px;color:var(--ink);min-height:44px;border:1px solid var(--field);border-radius:10px;padding:0 12px;background:#fff;width:100%}
+.f textarea{padding:10px 12px;min-height:72px;resize:vertical}
+.f .req{color:var(--red)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.seg{display:flex;flex-wrap:wrap;gap:8px;border:none;margin:0;padding:0}
+.seg legend{font-size:13px;color:var(--ink2);font-weight:500;padding:0 0 8px}
+.seg label{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--field);font-size:14px;cursor:pointer}
+.seg label:has(input:checked){background:var(--side);border-color:var(--side);color:#fff}
+.seg input{accent-color:#fff}
+.drv{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:14px;padding:14px;cursor:pointer}
+.drv:has(input:checked){border-color:var(--blue);box-shadow:0 0 0 2px var(--blue) inset}
+.drv.off{background:#FAFAFB;cursor:not-allowed}
+.drv input{margin-top:4px;accent-color:var(--blue);width:18px;height:18px;flex:none}
+.drv .nm{font-weight:600;font-size:15px}
+.drv .grow{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
+.tags{display:flex;flex-wrap:wrap;gap:6px;font-size:12px}
+.tags span{background:var(--bg);border-radius:6px;padding:3px 8px}
+.best{font-size:12px;font-weight:700;color:var(--green);background:var(--green-bg);border-radius:99px;padding:2px 8px}
+.warn-t{font-size:12px;color:var(--red);font-weight:600}
+.err-box{background:var(--red-bg);color:var(--red);border-radius:10px;padding:10px 12px;font-size:13px}
+
+/* ── Buyurtma varag'i ── */
+.sheet-bg{position:fixed;inset:0;background:rgba(15,23,42,.35);z-index:40;display:none}
+.sheet-bg.on{display:block}
+.sheet{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:#fff;z-index:41;transform:translateX(100%);transition:transform .2s;display:flex;flex-direction:column;visibility:hidden}
+.sheet.on{transform:none;visibility:visible}
+.sheet .sh{display:flex;align-items:center;gap:8px;padding:16px 18px;border-bottom:1px solid var(--line2)}
+.sheet .sb{flex:1;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:14px}
+.sheet .sf{padding:14px 18px;border-top:1px solid var(--line2);display:flex;flex-direction:column;gap:8px}
+.sheet h2{margin:0;font-size:20px;font-weight:700}
+.sheet h3{margin:4px 0 0;font-size:15px;font-weight:600}
+.stops{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;font-size:13px}
+.stops li{display:flex;gap:10px}
+.stops .dot{width:12px;height:12px;border-radius:99px;margin-top:4px;flex:none}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;font-size:13px}
+.facts div{background:#F7F8FA;border-radius:10px;padding:10px;min-width:0;overflow-wrap:anywhere}
+.facts small{display:block;color:var(--ink3);font-size:12px}
+.facts b{font-weight:600}
+
+/* ── Kirish va xabar ── */
+.login{position:fixed;inset:0;background:var(--bg);z-index:60;padding:40px 18px;overflow-y:auto;display:none}
+.login.on{display:block}
+.login > *{max-width:440px;margin-left:auto;margin-right:auto}
+.login .h1{font-size:24px;font-weight:700}
+.login .who{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:14px;padding:12px 14px;margin-bottom:10px;min-height:56px}
+.login .who .ic{width:36px;height:36px;border-radius:10px;background:var(--blue-bg);color:var(--blue);display:flex;align-items:center;justify-content:center;flex:none}
+.login .who svg{width:18px;height:18px;flex:none}
+.login .who .grow{flex:1}
+.login .who b{display:block;font-size:14px}
+.login .who span{font-size:12.5px;color:var(--ink3)}
+.login .hint{font-size:12.5px;color:var(--ink3)}
+.login .err-box{margin-top:12px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,8px);background:var(--side);color:#fff;border-radius:12px;padding:12px 16px;font-size:13.5px;font-weight:500;opacity:0;transition:all .2s;pointer-events:none;z-index:70;max-width:90vw}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.loading{padding:60px;text-align:center;color:var(--ink3)}
+
+/* ── Telefon va planshet ── */
+@media (max-width:1100px){ .kpis{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:900px){
+  .shell{flex-direction:column}
+  .side{position:static;height:auto;flex:none;flex-direction:row;align-items:center;overflow-x:auto;padding:10px 12px;gap:4px}
+  .brand{padding:0 10px 0 0}
+  .brand span{display:none}
+  .nv{width:auto;white-space:nowrap}
+  .side .co{display:none}
+  main{padding:16px 14px 32px}
+  .grid3{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:560px){
+  .kpis,.grid2,.grid3,.fleet{grid-template-columns:minmax(0,1fr)}
+  .head h1{font-size:22px}
+}
+@media (prefers-reduced-motion:reduce){ .sheet,.toast{transition:none} }

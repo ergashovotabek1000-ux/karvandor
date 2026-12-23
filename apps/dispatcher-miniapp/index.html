@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Karvandor — Dispetcher paneli</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/dispetcher/dispatcher.css">
+</head>
+<body>
+<div class="shell">
+  <nav class="side" aria-label="Asosiy menyu">
+    <div class="brand"><div class="lg" data-i="truck"></div><span>Karvandor</span></div>
+    <a class="nv" href="#bosh" data-v="bosh"><span data-i="home"></span>Bosh sahifa</a>
+    <a class="nv" href="#buyurtmalar" data-v="buyurtmalar"><span data-i="list"></span>Buyurtmalar<span class="cnt hide" id="cntUnassigned"></span></a>
+    <a class="nv" href="#yangi" data-v="yangi"><span data-i="plus"></span>Yangi reys</a>
+    <a class="nv" href="#haydovchilar" data-v="haydovchilar"><span data-i="users"></span>Haydovchilar</a>
+    <a class="nv" href="#transport" data-v="transport"><span data-i="truck"></span>Transport</a>
+    <a class="nv" href="#xarita" data-v="xarita"><span data-i="map"></span>Xarita</a>
+    <div class="co"><div><b id="coName">—</b><span id="coSub"></span></div></div>
+  </nav>
+  <main id="main"><div class="loading">Yuklanmoqda…</div></main>
+</div>
+<div class="sheet-bg" id="sheetBg"></div>
+<aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></aside>
+<div class="login" id="login"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/config.js"></script>
+<script src="/shared/ui.js"></script>
+<script src="/shared/api.js"></script>
+<script>
+/* Karvandor dispetcher paneli (A · Qora panel).
+   Ma'lumot: /api/v1/core — buyurtmalar, xodimlar (haydovchilar), transport.
+   Dispetcher: buyurtma yaratadi, haydovchi va transport biriktiradi, yuklashni boshlaydi, holatni kuzatadi.
+   Haydovchi o'z ilovasida "yo'lda" va "yetkazildi" ni belgilaydi.
+   Cross-docking (Smart Distribution) bu panelga kirmaydi. */
+(function(){
+const esc = UI.esc, icon = UI.icon;
+const S = { me: null, orders: [], staff: [], vehicles: [], view: 'bosh', filter: 'active', q: '', newKey: null };
+
+// ── Matn va vaqt ──
+const ST = { pending: 'Kutilmoqda', loading: 'Yuklanmoqda', on_road: "Yo'lda", delivered: 'Yetkazildi', cancelled: 'Bekor qilindi' };
+const TYPES = [['fura', 'Fura'], ['tent', 'Tent'], ['bort', 'Bort'], ['ref', 'Refrijerator'], ['yuk', 'Yuk mashina'], ['van', 'Furgon (Isuzu)'], ['samosval', 'Samosval']];
+const typeName = (t) => { const f = TYPES.find(([k]) => k === String(t || '').toLowerCase()); return f ? f[1] : (t || '—'); };
+const pad = (n) => String(n).padStart(2, '0');
+const hm = (iso) => { if (!iso) return '—'; const d = new Date(iso); return isNaN(d) ? '—' : `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const dm = (iso) => { if (!iso) return '—'; const d = new Date(iso); return isNaN(d) ? '—' : `${pad(d.getDate())}.${pad(d.getMonth() + 1)} · ${hm(iso)}`; };
+const isToday = (iso) => { if (!iso) return false; return new Date(iso).toDateString() === new Date().toDateString(); };
+const ago = (iso) => {
+  if (!iso) return '';
+  const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
+  if (m < 60) return `${m} daqiqa oldin`;
+  const h = Math.floor(m / 60);
+  return h < 24 ? `${h} soat oldin` : `${Math.floor(h / 24)} kun oldin`;
+};
+const weight = (w) => (w === null || w === undefined || w === '' ? '' : `${Number(w)} t`);
+const initials = (n) => String(n || '?').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+const shortName = (n) => String(n || '').split(' (')[0];
+
+// ── Hisob-kitob ──
+const isLate = (o) => ['loading', 'on_road'].includes(o.status) && !!o.delivery_date && new Date(o.delivery_date) < new Date();
+const isActive = (o) => ['pending', 'loading', 'on_road'].includes(o.status);
+const unassigned = () => S.orders.filter((o) => o.status === 'pending' && !o.driver);
+const drivers = () => S.staff.filter((u) => u.role === 'driver' && u.driver && u.is_active);
+const vehicleOf = (driverId) => S.vehicles.find((v) => v.driver_id === driverId) || null;
+const activeOrderOf = (driverId) => S.orders.find((o) => ['loading', 'on_road'].includes(o.status) && o.driver && o.driver.id === driverId) || null;
+const pendingOf = (driverId) => S.orders.filter((o) => o.status === 'pending' && o.driver && o.driver.id === driverId).length;
+function statusPill(o) {
+  if (isLate(o)) return '<span class="pill st-late">Kechikmoqda</span>';
+  if (o.status === 'pending' && o.driver) return '<span class="pill st-pending">Biriktirildi</span>';
+  return `<span class="pill st-${esc(o.status)}">${esc(ST[o.status] || o.status)}</span>`;
+}
+function driverState(u) {
+  const a = activeOrderOf(u.driver.id);
+  if (a) return { key: 'busy', label: isLate(a) ? 'Kechikmoqda' : (a.status === 'loading' ? 'Yuklanmoqda' : "Yo'lda"), cls: isLate(a) ? 'st-late' : `st-${a.status}`, order: a };
+  if (u.driver.status === 'offline') return { key: 'off', label: 'Oflayn', cls: 'st-cancelled' };
+  return { key: 'free', label: "Bo'sh", cls: 'st-free' };
+}
+/** Buyurtma uchun haydovchilar: bo'sh, turi mos, sig'imi yetadigani tepada */
+function candidates(o) {
+  const need = String(o.car_type_needed || '').toLowerCase();
+  const w = Number(String(o.cargo_weight || '').replace(',', '.')) || 0;
+  const list = drivers().map((u) => {
+    const v = vehicleOf(u.driver.id);
+    const st = driverState(u);
+    let block = '';
+    if (!v) block = 'Transport biriktirilmagan';
+    else if (['maintenance', 'inactive'].includes(v.status)) block = v.status === 'maintenance' ? "Transport ta'mirda" : 'Transport faol emas';
+    else if (st.key === 'busy') block = `Hozir ${st.order.order_no} reysida`;
+    const typeOk = !need || (!!v && String(v.type || '').toLowerCase() === need);
+    const capOk = !w || (!!v && (!v.capacity_tons || Number(v.capacity_tons) >= w));
+    const score = (block ? -10 : 0) + (typeOk ? 2 : 0) + (capOk ? 1 : 0) - pendingOf(u.driver.id) * 0.5;
+    return { u, v, st, block, typeOk, capOk, score };
+  }).sort((a, b) => b.score - a.score);
+  if (list.length && !list[0].block) list[0].best = true;
+  return list;
+}
+function searchHit(o) {
+  if (!S.q) return true;
+  const q = S.q.toLowerCase();
+  return [o.order_no, o.from_city, o.to_city, o.cargo_name, o.customer_company, o.driver && o.driver.name, o.vehicle && o.vehicle.plate_number]
+    .some((x) => String(x || '').toLowerCase().includes(q));
+}
+
+// ── Yuklash ──
+async function load(silent) {
+  try {
+    const [me, orders, staff, vehicles] = await Promise.all([
+      Api.get('/api/v1/core/me'), Api.get('/api/v1/core/orders'), Api.get('/api/v1/core/staff'), Api.get('/api/v1/core/vehicles')]);
+    Object.assign(S, { me, orders, staff, vehicles });
+  } catch (e) {
+    if (!silent) {
+      document.getElementById('main').innerHTML = `<section class="card"><h2>Ma'lumot yuklanmadi</h2><div class="err-box">${esc(e.message)}</div><div><button class="btn" id="retry">Qayta urinish</button></div></section>`;
+      document.getElementById('retry').onclick = async () => { if (await load()) route(); };
+    }
+    return false;
+  }
+  chrome();
+  // Yangi reys formasi ochiq bo'lsa, yozilgan matn yo'qolmasin
+  if (silent && S.view !== 'yangi') render();
+  return true;
+}
+function chrome() {
+  const c = S.me && S.me.company;
+  document.getElementById('coName').textContent = c ? c.name : '—';
+  document.getElementById('coSub').textContent = `${drivers().length} haydovchi · ${S.vehicles.length} transport`;
+  const n = unassigned().length, el = document.getElementById('cntUnassigned');
+  el.textContent = n; el.classList.toggle('hide', !n);
+  document.querySelectorAll('.nv').forEach((a) => {
+    const on = a.dataset.v === S.view;
+    a.classList.toggle('on', on);
+    if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+}
+
+// ── Umumiy qismlar ──
+function topbar(title, sub) {
+  const name = (S.me && S.me.full_name) || 'Dispetcher';
+  return `<header class="top">
+    <label class="search">${icon('search', 'ico')}<input type="search" id="q" placeholder="Reys, shahar, haydovchi yoki davlat raqami" aria-label="Qidirish" value="${esc(S.q)}"></label>
+    <div class="right">
+      ${S.view !== 'yangi' ? `<a class="btn pri" href="#yangi">${icon('plus', 'ico')}Yangi reys</a>` : ''}
+      <button class="me" id="meBtn" aria-label="${esc(shortName(name))}: paneldan chiqish"><span class="av">${esc(initials(name))}</span><span>${esc(shortName(name))}</span></button>
+    </div>
+  </header>
+  <div class="head"><div><h1>${esc(title)}</h1><p>${esc(sub)}</p></div>
+    ${Api.cfg.demo ? '<span class="demo-tag" style="margin-left:auto">DEMO · soxta ma\'lumotlar</span>' : ''}</div>`;
+}
+function ordersTable(list, opts = {}) {
+  if (!list.length) return `<div class="empty">${esc(opts.empty || "Buyurtma yo'q")}</div>`;
+  return `<div class="tbl-wrap"><table class="tbl"><thead><tr>
+    <th scope="col">Reys</th><th scope="col">Yo'nalish</th><th scope="col">Yuk</th><th scope="col">Haydovchi · transport</th><th scope="col">Holat</th><th scope="col">Muddat</th>
+  </tr></thead><tbody>${list.map((o) => `<tr data-o="${esc(o.id)}">
+    <td><button class="open" data-o="${esc(o.id)}">${esc(o.order_no || '—')}</button></td>
+    <td>${esc(o.from_city)} → ${esc(o.to_city)}</td>
+    <td>${esc(o.cargo_name)}${o.cargo_weight ? ` · ${esc(weight(o.cargo_weight))}` : ''}</td>
+    <td>${o.driver ? `<div style="font-weight:500">${esc(o.driver.name)}</div><div class="sub">${esc(o.vehicle ? `${typeName(o.vehicle.type)} · ${o.vehicle.plate_number}` : '')}</div>` : '<span class="sub">Biriktirilmagan</span>'}</td>
+    <td>${statusPill(o)}</td>
+    <td class="mono" style="font-size:13px${isLate(o) ? ';color:var(--red)' : ''}">${o.delivery_date ? esc(dm(o.delivery_date)) : '—'}</td>
+  </tr>`).join('')}</tbody></table></div>`;
+}
+function kpis() {
+  const act = S.orders.filter(isActive);
+  const road = act.filter((o) => o.status === 'on_road').length, loading = act.filter((o) => o.status === 'loading').length;
+  const un = unassigned();
+  const oldest = un.length ? un.reduce((a, b) => (new Date(a.created_at) < new Date(b.created_at) ? a : b)) : null;
+  const done = S.orders.filter((o) => o.status === 'delivered' && isToday(o.updated_at)).length;
+  const late = S.orders.filter(isLate);
+  const free = drivers().filter((u) => driverState(u).key === 'free' && vehicleOf(u.driver.id)).length;
+  const k = (cls, bg, fg, ic, label, val, sub, href) =>
+    `<a class="kpi${cls}" href="${href}"><span class="kl"><i style="background:${bg};color:${fg}">${icon(ic, 'ico')}</i>${label}</span><span class="kv">${val}</span><span class="ks">${sub}</span></a>`;
+  return `<section class="kpis" aria-label="Ko'rsatkichlar">
+    ${k('', 'var(--blue-bg)', 'var(--blue)', 'route', 'Faol reyslar', act.length, `${road} yo'lda · ${loading} yuklanmoqda`, '#buyurtmalar?f=active')}
+    ${k(un.length ? ' alert' : '', 'var(--orange-bg)', '#C2410C', 'box', 'Biriktirilmagan', un.length, un.length ? `<span style="color:var(--orange-ink);font-weight:500">Haydovchi kerak · eng eskisi ${esc(ago(oldest.created_at))}</span>` : 'Hammasi biriktirilgan', '#buyurtmalar?f=unassigned')}
+    ${k('', 'var(--green-bg)', 'var(--green)', 'check', 'Bugun yetkazildi', done, `${free} ta haydovchi bo'sh`, '#buyurtmalar?f=delivered')}
+    ${k('', 'var(--red-bg)', 'var(--red)', 'clock', 'Kechikmoqda', late.length, late.length ? `<span style="color:var(--red);font-weight:500">${esc(late.map((o) => o.order_no).slice(0, 3).join(', '))}</span>` : "Kechikish yo'q", '#buyurtmalar?f=late')}
+  </section>`;
+}
+function mapCard(h) {
+  return `<section class="card" style="flex:2 1 360px" aria-labelledby="h-map">
+    <div class="ch"><h2 id="h-map">Jonli xarita</h2>
+      <span class="legend" style="margin-left:auto;flex-wrap:wrap"><i style="background:#16A34A"></i>Bo'sh <i style="background:var(--blue);margin-left:6px"></i>Yo'lda <i style="background:var(--red);margin-left:6px"></i>Kechikmoqda <i style="background:var(--orange);margin-left:6px"></i>Biriktirilmagan</span></div>
+    <div class="map" id="map" style="min-height:${h || 340}px"><div class="fallback" id="mapNote">Xarita yuklanmoqda…</div></div>
+  </section>`;
+}
+
+// ── Sahifalar ──
+const VIEWS = {
+  bosh() {
+    const act = S.orders.filter((o) => isActive(o) && searchHit(o))
+      .sort((a, b) => (isLate(b) - isLate(a)) || (new Date(a.delivery_date || 8e15) - new Date(b.delivery_date || 8e15)));
+    const un = unassigned().sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+    const types = {};
+    S.vehicles.forEach((v) => {
+      const t = typeName(v.type);
+      types[t] = types[t] || { all: 0, busy: 0, fix: 0 };
+      types[t].all++;
+      if (v.status === 'on_trip' || v.active_order) types[t].busy++;
+      else if (v.status === 'maintenance' || v.status === 'inactive') types[t].fix++;
+    });
+    const feed = [...S.orders].sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at)).slice(0, 6);
+    const feedText = (o) => (isLate(o) ? 'kechikmoqda' : (o.status === 'pending' && o.driver ? `${shortName(o.driver.name)}ga biriktirildi` : (ST[o.status] || o.status).toLowerCase()));
+    return `${topbar('Dispetcher paneli', `Bugun, ${new Date().toLocaleDateString('uz-UZ', { day: 'numeric', month: 'long' })} · reyslar, yuklar va haydovchilar bir joyda`)}
+    ${kpis()}
+    <div class="row">
+      <section class="card" style="flex:3 1 560px" aria-labelledby="h-act">
+        <div class="ch"><h2 id="h-act">Faol reyslar</h2><a class="link" href="#buyurtmalar?f=active">Barchasi →</a></div>
+        ${ordersTable(act.slice(0, 8), { empty: S.q ? "Qidiruv bo'yicha topilmadi" : "Hozir faol reys yo'q. Yangi reys oching." })}
+      </section>
+      ${mapCard()}
+    </div>
+    <div class="row">
+      <section class="card" style="flex:1 1 340px" aria-labelledby="h-un">
+        <div class="ch"><h2 id="h-un">Biriktirilmagan buyurtmalar</h2>${un.length ? `<span class="pill st-loading">${un.length}</span>` : ''}</div>
+        ${un.length ? un.slice(0, 4).map((o) => `<div class="li"><div style="flex:1;min-width:0"><div class="t">${esc(o.from_city)} → ${esc(o.to_city)}</div>
+          <div class="s">${esc(o.order_no)} · ${esc(o.cargo_name)}${o.cargo_weight ? ' ' + esc(weight(o.cargo_weight)) : ''}${o.car_type_needed ? ' · ' + esc(typeName(o.car_type_needed)) : ''} · ${esc(ago(o.created_at))}</div></div>
+          <button class="btn pri sm" data-assign="${esc(o.id)}">Biriktirish</button></div>`).join('') + (un.length > 4 ? `<a class="link" href="#buyurtmalar?f=unassigned">Yana ${un.length - 4} ta →</a>` : '')
+          : '<div class="empty">Hamma buyurtmaga haydovchi biriktirilgan</div>'}
+      </section>
+      <section class="card" style="flex:1 1 340px" aria-labelledby="h-fl">
+        <div class="ch"><h2 id="h-fl">Transport holati</h2><a class="link" href="#transport">Barchasi →</a></div>
+        ${Object.keys(types).length ? `<div class="fleet">${Object.entries(types).map(([t, x]) => `<div class="fl">
+          <div style="display:flex;align-items:baseline;gap:6px"><b style="font-weight:600">${esc(t)}</b><span class="mono" style="margin-left:auto;font-weight:600">${x.all}</span></div>
+          <div class="bar" role="img" aria-label="${x.busy} tasi band"><i style="width:${Math.round((x.busy / x.all) * 100)}%"></i></div>
+          <div class="muted" style="font-size:12px">${x.busy} band · ${x.all - x.busy - x.fix} bo'sh${x.fix ? ` · ${x.fix} ta'mirda` : ''}</div></div>`).join('')}</div>` : "<div class=\"empty\">Transport qo'shilmagan</div>"}
+      </section>
+      <section class="card" style="flex:1 1 300px" aria-labelledby="h-fd">
+        <h2 id="h-fd">So'nggi o'zgarishlar</h2>
+        ${feed.length ? `<ol class="feed">${feed.map((o) => `<li><span class="tm">${esc(hm(o.updated_at))}</span><span${isLate(o) ? ' style="color:var(--red)"' : ''}>${esc(o.order_no)} ${esc(o.from_city)} → ${esc(o.to_city)}: ${esc(feedText(o))}</span></li>`).join('')}</ol>` : "<div class=\"empty\">Hali o'zgarish yo'q</div>"}
+      </section>
+    </div>`;
+  },
+  buyurtmalar() {
+    const F = [['active', 'Faol'], ['unassigned', 'Biriktirilmagan'], ['late', 'Kechikmoqda'], ['pending', 'Kutilmoqda'], ['loading', 'Yuklanmoqda'], ['on_road', "Yo'lda"], ['delivered', 'Yetkazildi'], ['cancelled', 'Bekor qilingan'], ['all', 'Hammasi']];
+    const by = { active: isActive, unassigned: (o) => o.status === 'pending' && !o.driver, late: isLate, all: () => true };
+    const fnOf = (k) => by[k] || ((o) => o.status === k);
+    const list = S.orders.filter((o) => fnOf(S.filter)(o) && searchHit(o));
+    return `${topbar('Buyurtmalar', "Buyurtmani bosing: tafsilot, haydovchi biriktirish va holatni o'zgartirish")}
+    <section class="card">
+      <div class="chips" role="group" aria-label="Holat bo'yicha saralash">${F.map(([k, l]) => `<button class="chip${S.filter === k ? ' on' : ''}" data-f="${k}" aria-pressed="${S.filter === k}">${l} ${S.orders.filter(fnOf(k)).length}</button>`).join('')}</div>
+      ${ordersTable(list, { empty: "Bu bo'limda buyurtma yo'q" })}
+    </section>`;
+  },
+  yangi() {
+    if (!S.newKey) S.newKey = Api.uid();
+    return `${topbar('Yangi reys', "Yukni kiriting va mos haydovchini tanlang. Haydovchi vazifani o'z ilovasida ko'radi.")}
+    <form class="row" id="newForm" style="align-items:flex-start" novalidate>
+      <div style="flex:3 1 520px;min-width:0;display:flex;flex-direction:column;gap:16px">
+        <section class="card"><h2>1. Yo'nalish</h2>
+          <div class="grid2">
+            <label class="f"><span>Qayerdan (shahar) <span class="req">*</span></span><input name="from_city" required maxlength="100" placeholder="Masalan, Navoiy" list="cities" autocomplete="off"></label>
+            <label class="f"><span>Qayerga (shahar) <span class="req">*</span></span><input name="to_city" required maxlength="100" placeholder="Masalan, Samarqand" list="cities" autocomplete="off"></label>
+            <label class="f">Yuklash manzili<input name="from_address" maxlength="300" placeholder="Ko'cha, ombor"></label>
+            <label class="f">Tushirish manzili<input name="to_address" maxlength="300" placeholder="Ko'cha, bozor"></label>
+          </div>
+          <datalist id="cities">${Object.keys(CITY_NAMES).map((c) => `<option value="${esc(c)}"></option>`).join('')}</datalist>
+        </section>
+        <section class="card"><h2>2. Yuk</h2>
+          <div class="grid2">
+            <label class="f"><span>Yuk nomi <span class="req">*</span></span><input name="cargo_name" required maxlength="200" placeholder="Masalan, sement M400, qopda"></label>
+            <label class="f">Og'irligi, tonna<input name="cargo_weight" inputmode="decimal" placeholder="Masalan, 18"></label>
+          </div>
+          <fieldset class="seg"><legend>Transport turi</legend>
+            <label><input type="radio" name="car_type_needed" value="" checked>Farqi yo'q</label>
+            ${TYPES.map(([k, l]) => `<label><input type="radio" name="car_type_needed" value="${k}">${l}</label>`).join('')}
+          </fieldset>
+        </section>
+        <section class="card"><h2>3. Vaqt, mijoz va narx</h2>
+          <div class="grid3">
+            <label class="f">Yuklash vaqti<input type="datetime-local" name="pickup_date"></label>
+            <label class="f">Yetkazish muddati<input type="datetime-local" name="delivery_date"></label>
+            <label class="f">Narx, so'm<input name="price" inputmode="numeric" placeholder="Masalan, 2500000"></label>
+            <label class="f">Yuk beruvchi korxona<input name="customer_company" maxlength="120"></label>
+            <label class="f">Mas'ul shaxs<input name="customer_name" maxlength="120"></label>
+            <label class="f">Telefon<input type="tel" name="customer_phone" maxlength="30" placeholder="+998"></label>
+          </div>
+          <label class="f">Izoh<textarea name="notes" maxlength="1000"></textarea></label>
+        </section>
+      </div>
+      <aside class="card" style="flex:2 1 380px" aria-labelledby="h-pick">
+        <h2 id="h-pick">4. Haydovchiga biriktirish</h2>
+        <p class="muted" style="margin:0;font-size:13px">Bo'sh, transport turi va sig'imi mos haydovchilar tepada.</p>
+        <div id="pick" role="radiogroup" aria-labelledby="h-pick" style="display:flex;flex-direction:column;gap:10px"></div>
+        <div class="err-box hide" id="formErr" role="alert"></div>
+        <div style="border-top:1px solid var(--line2);padding-top:14px;display:flex;flex-direction:column;gap:10px">
+          <button type="submit" class="btn pri" id="saveAssign" style="min-height:48px;font-size:15px">Reys yaratish va biriktirish</button>
+          <button type="button" class="btn" id="saveOnly">Biriktirmasdan saqlash</button>
+          <p class="muted" style="margin:0;font-size:12px">Reys "Kutilmoqda" holatida ochiladi. Yuk ortila boshlaganda dispetcher "Yuklashni boshlash" ni bosadi, keyin haydovchi o'z ilovasida yo'lga chiqqanini belgilaydi.</p>
+        </div>
+      </aside>
+    </form>`;
+  },
+  haydovchilar() {
+    const q = S.q.toLowerCase();
+    const list = drivers().filter((u) => !q || [u.full_name, u.phone, (vehicleOf(u.driver.id) || {}).plate_number].some((x) => String(x || '').toLowerCase().includes(q)));
+    return `${topbar('Haydovchilar', "Kim bo'sh, kim yo'lda va qaysi transportda")}
+    <section class="card">${list.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr>
+      <th scope="col">Haydovchi</th><th scope="col">Telefon</th><th scope="col">Transport</th><th scope="col">Holat</th><th scope="col">Joriy reys</th><th scope="col">Navbatda</th>
+    </tr></thead><tbody>${list.map((u) => {
+      const v = vehicleOf(u.driver.id), st = driverState(u), pos = u.driver.position;
+      return `<tr ${st.order ? `data-o="${esc(st.order.id)}"` : 'style="cursor:default"'}>
+      <td><div style="font-weight:600">${esc(u.full_name)}</div><div class="sub">${pos ? `Joylashuv ${esc(ago(pos.recorded_at))}` : "Joylashuv yo'q"}</div></td>
+      <td>${u.phone ? `<a href="tel:${esc(u.phone)}" style="color:var(--blue)">${esc(u.phone)}</a>` : '—'}</td>
+      <td>${v ? `${esc(typeName(v.type))} · ${esc(v.plate_number)}${v.capacity_tons ? ` · ${esc(weight(v.capacity_tons))}` : ''}` : '<span class="warn-t">Biriktirilmagan</span>'}</td>
+      <td><span class="pill ${st.cls}">${esc(st.label)}</span></td>
+      <td>${st.order ? `<button class="open" data-o="${esc(st.order.id)}">${esc(st.order.order_no)}</button> <span class="sub">${esc(st.order.from_city)} → ${esc(st.order.to_city)}</span>` : '—'}</td>
+      <td class="mono">${pendingOf(u.driver.id) || '—'}</td></tr>`; }).join('')}</tbody></table></div>`
+      : `<div class="empty">${q ? "Qidiruv bo'yicha topilmadi" : "Haydovchi yo'q. Haydovchilarni korxona rahbari qo'shadi."}</div>`}</section>`;
+  },
+  transport() {
+    const VS = { available: ["Bo'sh", 'st-free'], on_trip: ['Reysda', 'st-on_road'], maintenance: ["Ta'mirda", 'st-loading'], inactive: ['Faol emas', 'st-cancelled'] };
+    const q = S.q.toLowerCase();
+    const list = S.vehicles.filter((v) => !q || [v.plate_number, v.model, v.driver_name, typeName(v.type)].some((x) => String(x || '').toLowerCase().includes(q)));
+    return `${topbar('Transport', 'Korxona transporti va kim haydayotgani')}
+    <section class="card">${list.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr>
+      <th scope="col">Davlat raqami</th><th scope="col">Turi · model</th><th scope="col">Sig'imi</th><th scope="col">Haydovchi</th><th scope="col">Holat</th><th scope="col">Joriy reys</th>
+    </tr></thead><tbody>${list.map((v) => {
+      const s = VS[v.status] || [v.status, 'st-pending'];
+      return `<tr ${v.active_order ? `data-o="${esc(v.active_order.id)}"` : 'style="cursor:default"'}>
+      <td class="mono" style="font-weight:600">${esc(v.plate_number)}</td>
+      <td>${esc(typeName(v.type))}<div class="sub">${esc(v.model || '')}${v.year ? ` · ${esc(v.year)}` : ''}</div></td>
+      <td>${v.capacity_tons ? esc(weight(v.capacity_tons)) : '—'}${v.volume_m3 ? ` · ${esc(v.volume_m3)} m³` : ''}</td>
+      <td>${esc(v.driver_name || '—')}</td>
+      <td><span class="pill ${s[1]}">${esc(s[0])}</span>${v.is_approved === false ? ' <span class="sub">tasdiqlanmagan</span>' : ''}</td>
+      <td>${v.active_order ? `<button class="open" data-o="${esc(v.active_order.id)}">${esc(v.active_order.order_no)}</button>` : '—'}</td></tr>`; }).join('')}</tbody></table></div>`
+      : `<div class="empty">${q ? "Qidiruv bo'yicha topilmadi" : "Transport yo'q. Transportni korxona rahbari qo'shadi."}</div>`}</section>`;
+  },
+  xarita() {
+    return `${topbar('Xarita', "Haydovchilarning oxirgi joylashuvi va faol reyslar yo'nalishi")}<div class="row">${mapCard(560)}</div>`;
+  },
+};
+
+function render() {
+  const main = document.getElementById('main');
+  main.innerHTML = VIEWS[S.view]();
+  chrome();
+  const q = document.getElementById('q');
+  if (q) q.addEventListener('input', () => {
+    S.q = q.value.trim();
+    const pos = q.selectionStart;
+    if (S.view === 'yangi') return; // formadagi matn saqlansin
+    render();
+    const n = document.getElementById('q'); n.focus(); n.setSelectionRange(pos, pos);
+  });
+  document.getElementById('meBtn').onclick = () => { if (confirm('Paneldan chiqasizmi?')) Api.logout(); };
+  main.querySelectorAll('[data-f]').forEach((b) => (b.onclick = () => { S.filter = b.dataset.f; render(); }));
+  main.querySelectorAll('tr[data-o]').forEach((tr) => (tr.onclick = (e) => { if (e.target.closest('a,button')) return; openOrder(tr.dataset.o); }));
+  main.querySelectorAll('button.open[data-o]').forEach((b) => (b.onclick = () => openOrder(b.dataset.o)));
+  main.querySelectorAll('[data-assign]').forEach((b) => (b.onclick = () => openOrder(b.dataset.assign, true)));
+  if (document.getElementById('map')) drawMap();
+  if (S.view === 'yangi') bindNew();
+}
+
+// ── Yangi reys ──
+function bindNew() {
+  const form = document.getElementById('newForm');
+  const pick = document.getElementById('pick');
+  let chosen = null;
+  const label = () => {
+    const c = drivers().find((u) => u.driver.id === chosen);
+    document.getElementById('saveAssign').textContent = c ? `Reys yaratish va ${shortName(c.full_name)}ga biriktirish` : 'Reys yaratish (haydovchi tanlanmagan)';
+  };
+  const draw = () => {
+    const fd = new FormData(form);
+    const list = candidates({ car_type_needed: fd.get('car_type_needed'), cargo_weight: fd.get('cargo_weight') });
+    if (chosen && !list.find((c) => c.u.driver.id === chosen && !c.block)) chosen = null;
+    if (!chosen && list[0] && !list[0].block) chosen = list[0].u.driver.id;
+    pick.innerHTML = list.length ? list.slice(0, 6).map((c) => {
+      const v = c.v, tags = [];
+      if (v) tags.push(`${typeName(v.type)}${v.capacity_tons ? ' ' + weight(v.capacity_tons) : ''} · ${v.plate_number}`);
+      if (!c.block) tags.push(c.st.label);
+      if (v && !c.typeOk) tags.push('Turi boshqa');
+      if (v && !c.capOk) tags.push("Sig'imi kam");
+      const n = pendingOf(c.u.driver.id); if (n) tags.push(`Navbatda ${n} reys`);
+      return `<label class="drv${c.block ? ' off' : ''}"><input type="radio" name="drv" value="${esc(c.u.driver.id)}" ${c.block ? 'disabled' : ''} ${chosen === c.u.driver.id ? 'checked' : ''}>
+        <span class="grow"><span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="nm">${esc(c.u.full_name)}</span>${c.best ? '<span class="best">Eng mos</span>' : ''}</span>
+        <span class="tags">${tags.map((t) => `<span>${esc(t)}</span>`).join('')}</span>
+        ${c.block ? `<span class="warn-t">${esc(c.block)}</span>` : ''}</span></label>`;
+    }).join('') : `<div class="empty">Korxonada haydovchi yo'q</div>`;
+    pick.querySelectorAll('input[name=drv]').forEach((r) => (r.onchange = () => { chosen = r.value; label(); }));
+    label();
+  };
+  form.addEventListener('change', (e) => { if (e.target.name !== 'drv') draw(); });
+  form.elements.cargo_weight.addEventListener('input', draw);
+  draw();
+  const submit = async (assign) => {
+    const err = document.getElementById('formErr');
+    err.classList.add('hide');
+    const fd = new FormData(form), body = {};
+    for (const [k, v] of fd.entries()) { if (k === 'drv') continue; const s = String(v).trim(); if (s) body[k] = s; }
+    const miss = [['from_city', 'Qayerdan'], ['to_city', 'Qayerga'], ['cargo_name', 'Yuk nomi']].filter(([k]) => !body[k]).map(([, l]) => l);
+    if (miss.length) {
+      err.textContent = `To'ldiring: ${miss.join(', ')}`; err.classList.remove('hide');
+      const first = ['from_city', 'to_city', 'cargo_name'].find((k) => !body[k]); if (first) form.elements[first].focus();
+      return;
+    }
+    if (body.cargo_weight) body.cargo_weight = body.cargo_weight.replace(',', '.');
+    if (body.price) body.price = body.price.replace(/[\s,]/g, '');
+    for (const k of ['pickup_date', 'delivery_date']) if (body[k]) body[k] = new Date(body[k]).toISOString();
+    const btns = form.querySelectorAll('button'); btns.forEach((b) => (b.disabled = true));
+    try {
+      const o = await Api.post('/api/v1/core/orders', body, { idem: S.newKey });
+      S.newKey = null;
+      let msg = `${o.order_no} yaratildi`;
+      if (assign && chosen) {
+        const v = vehicleOf(chosen);
+        try { await Api.post(`/api/v1/core/orders/${o.id}/assign`, { driver_id: chosen, vehicle_id: v.id }); msg += ' va haydovchiga biriktirildi'; }
+        catch (e) { msg += `, lekin biriktirilmadi: ${e.message}`; }
+      }
+      UI.toast(msg);
+      await load(true);
+      location.hash = '#bosh';
+      openOrder(o.id);
+    } catch (e) {
+      err.textContent = e.message; err.classList.remove('hide');
+    } finally { btns.forEach((b) => (b.disabled = false)); }
+  };
+  form.addEventListener('submit', (e) => { e.preventDefault(); submit(true); });
+  document.getElementById('saveOnly').onclick = () => submit(false);
+}
+
+// ── Buyurtma varag'i ──
+const sheet = document.getElementById('sheet'), sheetBg = document.getElementById('sheetBg');
+let lastFocus = null;
+function closeSheet() {
+  sheet.classList.remove('on'); sheetBg.classList.remove('on'); sheet.innerHTML = '';
+  if (lastFocus && document.body.contains(lastFocus)) lastFocus.focus();
+}
+sheetBg.onclick = closeSheet;
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet.classList.contains('on')) closeSheet(); });
+
+async function openOrder(id, assignMode) {
+  if (!sheet.classList.contains('on')) lastFocus = document.activeElement;
+  let o = S.orders.find((x) => x.id === id);
+  sheet.innerHTML = '<div class="loading">Yuklanmoqda…</div>';
+  sheet.classList.add('on'); sheetBg.classList.add('on');
+  try { o = await Api.get(`/api/v1/core/orders/${encodeURIComponent(id)}`); }
+  catch (e) {
+    if (!o) {
+      sheet.innerHTML = `<div class="sb"><div class="err-box">${esc(e.message)}</div><div><button class="btn" id="shClose">Yopish</button></div></div>`;
+      document.getElementById('shClose').onclick = closeSheet;
+      return;
+    }
+  }
+  drawSheet(o, assignMode ? 'assign' : null);
+}
+function drawSheet(o, mode) {
+  const can = {
+    assign: o.status === 'pending',
+    loading: o.status === 'pending' && !!o.driver && !!o.vehicle,
+    on_road: o.status === 'loading',
+    delivered: o.status === 'on_road',
+    cancel: isActive(o),
+  };
+  const showAssign = can.assign && (mode === 'assign' || !o.driver);
+  const hist = (o.history || []).slice().reverse();
+  const HA = { 'core.order.create': 'Yaratildi', 'core.order.assign': 'Haydovchi biriktirildi', 'core.order.status': "Holat o'zgardi" };
+  const RL = { driver: 'haydovchi', dispatcher: 'dispetcher', director: 'rahbar' };
+  sheet.innerHTML = `<div class="sh"><span class="mono" style="font-size:13px;color:var(--ink2)">${esc(o.order_no)}</span>${statusPill(o)}
+      <button class="icon-btn" id="shClose" aria-label="Yopish" style="margin-left:auto">${icon('x', 'ico')}</button></div>
+    <div class="sb">
+      <h2 id="sheetTitle">${esc(o.from_city)} → ${esc(o.to_city)}</h2>
+      <ol class="stops">
+        <li><span class="dot" style="background:var(--side)"></span><span><b>Yuklash${o.pickup_date ? ' · ' + esc(dm(o.pickup_date)) : ''}</b><br>${esc(o.from_address || o.from_city)}</span></li>
+        <li><span class="dot" style="background:var(--orange)"></span><span><b>Topshirish${o.delivery_date ? ' · ' + esc(dm(o.delivery_date)) + ' gacha' : ''}</b><br>${esc(o.to_address || o.to_city)}</span></li>
+      </ol>
+      <div class="facts">
+        <div><small>Yuk</small><b>${esc(o.cargo_name)}${o.cargo_weight ? ' · ' + esc(weight(o.cargo_weight)) : ''}</b></div>
+        <div><small>Transport turi</small><b>${esc(o.car_type_needed ? typeName(o.car_type_needed) : "Farqi yo'q")}</b></div>
+        <div><small>Yuk beruvchi</small><b>${esc(o.customer_company || o.customer_name || '—')}</b>${o.customer_phone ? `<br><a href="tel:${esc(o.customer_phone)}" style="color:var(--blue)">${esc(o.customer_phone)}</a>` : ''}</div>
+        <div><small>Narx</small><b>${o.price ? esc(UI.som(o.price)) : '—'}</b></div>
+        <div style="grid-column:1/-1"><small>Haydovchi · transport</small><b>${o.driver ? `${esc(o.driver.name)}${o.vehicle ? ' · ' + esc(typeName(o.vehicle.type)) + ' ' + esc(o.vehicle.plate_number) : ''}` : 'Biriktirilmagan'}</b>${o.driver && o.driver.phone ? `<br><a href="tel:${esc(o.driver.phone)}" style="color:var(--blue)">${esc(o.driver.phone)}</a>` : ''}</div>
+        ${o.notes ? `<div style="grid-column:1/-1"><small>Izoh</small>${esc(o.notes)}</div>` : ''}
+      </div>
+      ${o.cancel_reason ? `<div class="err-box">Bekor qilish sababi: ${esc(o.cancel_reason)}</div>` : ''}
+      ${showAssign ? `<h3>${o.driver ? 'Haydovchini almashtirish' : 'Mos haydovchilar'}</h3><div id="shPick"></div>` : ''}
+      <div class="err-box hide" id="shErr" role="alert"></div>
+      <div id="cancelBox" class="hide" style="flex-direction:column;gap:8px">
+        <label class="f"><span>Bekor qilish sababi <span class="req">*</span></span><textarea id="cancelWhy" maxlength="500"></textarea></label>
+        <button class="btn danger" id="cancelGo">Reysni bekor qilish</button>
+      </div>
+      ${hist.length ? `<h3>Tarix</h3><ol class="feed">${hist.map((h) => `<li><span class="tm">${esc(hm(h.at))}</span><span>${esc(HA[h.action] || h.action)}${h.data && h.data.to ? `: ${esc(ST[h.data.to] || h.data.to)}` : ''}${h.role ? ` <span class="muted">(${esc(RL[h.role] || h.role)})</span>` : ''}</span></li>`).join('')}</ol>` : ''}
+    </div>
+    <div class="sf">
+      ${can.loading ? '<button class="btn pri" data-st="loading">Yuklashni boshlash</button>' : ''}
+      ${can.on_road ? '<button class="btn pri" data-st="on_road">Yo\'lga chiqdi deb belgilash</button>' : ''}
+      ${can.delivered ? '<button class="btn pri" data-st="delivered">Yetkazildi deb belgilash</button>' : ''}
+      ${can.assign && o.driver && !showAssign ? '<button class="btn" id="reassign">Haydovchini almashtirish</button>' : ''}
+      ${can.cancel ? '<button class="btn danger" id="cancelOpen">Bekor qilish</button>' : '<button class="btn" id="shClose2">Yopish</button>'}
+    </div>`;
+  const err = (m) => { const e = document.getElementById('shErr'); e.textContent = m; e.classList.remove('hide'); };
+  const busy = (on) => sheet.querySelectorAll('.sf button, #shPick button, #cancelGo').forEach((b) => (b.disabled = on));
+  const after = async (msg) => { UI.toast(msg); await load(true); openOrder(o.id); };
+  document.getElementById('shClose').onclick = closeSheet;
+  const c2 = document.getElementById('shClose2'); if (c2) c2.onclick = closeSheet;
+  document.getElementById('shClose').focus();
+  sheet.querySelectorAll('[data-st]').forEach((b) => (b.onclick = async () => {
+    busy(true);
+    try { await Api.post(`/api/v1/core/orders/${o.id}/status`, { status: b.dataset.st }); await after(`${o.order_no}: ${ST[b.dataset.st].toLowerCase()}`); }
+    catch (e) { err(e.message); busy(false); }
+  }));
+  const ra = document.getElementById('reassign'); if (ra) ra.onclick = () => drawSheet(o, 'assign');
+  const co = document.getElementById('cancelOpen');
+  if (co) co.onclick = () => { const b = document.getElementById('cancelBox'); b.classList.remove('hide'); b.style.display = 'flex'; document.getElementById('cancelWhy').focus(); };
+  const cg = document.getElementById('cancelGo');
+  if (cg) cg.onclick = async () => {
+    const why = document.getElementById('cancelWhy').value.trim();
+    if (!why) return err('Bekor qilish sababini yozing');
+    busy(true);
+    try { await Api.post(`/api/v1/core/orders/${o.id}/status`, { status: 'cancelled', note: why }); await after(`${o.order_no} bekor qilindi`); }
+    catch (e) { err(e.message); busy(false); }
+  };
+  const pick = document.getElementById('shPick');
+  if (pick) {
+    const list = candidates(o);
+    pick.innerHTML = list.length ? list.slice(0, 6).map((c) => {
+      const v = c.v, sub = [];
+      if (v) sub.push(`${typeName(v.type)}${v.capacity_tons ? ' ' + weight(v.capacity_tons) : ''} · ${v.plate_number}`);
+      if (!c.block) sub.push(c.st.label);
+      if (v && !c.typeOk) sub.push('turi boshqa');
+      if (v && !c.capOk) sub.push("sig'imi kam");
+      const cur = !!o.driver && o.driver.id === c.u.driver.id;
+      return `<div class="li"><div style="flex:1;min-width:0"><div class="t">${esc(c.u.full_name)} ${c.best ? '<span class="best">Eng mos</span>' : ''}</div>
+        <div class="s">${esc(sub.join(' · '))}</div>${c.block ? `<div class="warn-t">${esc(c.block)}</div>` : ''}</div>
+        <button class="btn ${c.best && !cur ? 'pri' : ''} sm" data-d="${esc(c.u.driver.id)}" ${c.block || cur ? 'disabled' : ''}>${cur ? 'Biriktirilgan' : 'Biriktirish'}</button></div>`;
+    }).join('') : `<div class="empty">Korxonada haydovchi yo'q</div>`;
+    pick.querySelectorAll('[data-d]').forEach((b) => (b.onclick = async () => {
+      const v = vehicleOf(b.dataset.d);
+      busy(true);
+      try { await Api.post(`/api/v1/core/orders/${o.id}/assign`, { driver_id: b.dataset.d, vehicle_id: v.id }); await after(`${o.order_no} haydovchiga biriktirildi`); }
+      catch (e) { err(e.message); busy(false); }
+    }));
+  }
+}
+
+// ── Xarita (MapLibre + OpenFreeMap, ochiq manbali; Yandex/Google kerak emas) ──
+const CITY_NAMES = {
+  'Navoiy': [65.3792, 40.0844], 'Karmana': [65.3605, 40.1360], 'Zarafshon': [64.2009, 41.5747], 'Uchquduq': [63.5556, 42.1567],
+  'Nurota': [65.6886, 40.5614], 'Qiziltepa': [64.8500, 40.0333], 'Konimex': [65.1500, 40.2800], 'Buxoro': [64.4556, 39.7681],
+  'Kogon': [64.5517, 39.7228], 'Samarqand': [66.9597, 39.6542], 'Toshkent': [69.2401, 41.2995], 'Qarshi': [65.7891, 38.8606],
+  'Jizzax': [67.8422, 40.1158], 'Guliston': [68.7842, 40.4897], 'Termiz': [67.2783, 37.2242], 'Urganch': [60.6333, 41.5500],
+  'Nukus': [59.6100, 42.4600], 'Andijon': [72.3442, 40.7821], "Farg'ona": [71.7843, 40.3864], 'Namangan': [71.6726, 40.9983],
+};
+const norm = (s) => String(s || '').toLowerCase().replace(/[ʻʼ'‘’`]/g, '').replace(/\s+/g, ' ').trim();
+const CITY = Object.fromEntries(Object.entries(CITY_NAMES).map(([k, v]) => [norm(k), v]));
+const cityXY = (name) => { const n = norm(name); return CITY[n] || CITY[n.split(/[ ,]/)[0]] || null; };
+let ml = null, mlLoading = null;
+function loadMapLib() {
+  if (window.maplibregl) return Promise.resolve();
+  if (mlLoading) return mlLoading;
+  mlLoading = new Promise((res, rej) => {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css'; document.head.appendChild(css);
+    const s = document.createElement('script'); s.src = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js';
+    s.onload = res; s.onerror = () => { mlLoading = null; rej(new Error('lib')); }; document.head.appendChild(s);
+  });
+  return mlLoading;
+}
+function removeMap() { if (ml) { try { ml.remove(); } catch { /* eski xarita */ } ml = null; } }
+async function drawMap() {
+  const el = document.getElementById('map');
+  try { await loadMapLib(); } catch {
+    const note = document.getElementById('mapNote');
+    if (note) note.textContent = "Xarita yuklanmadi: internetni tekshiring. Qolgan bo'limlar ishlayveradi.";
+    return;
+  }
+  if (!el || !document.body.contains(el)) return;
+  removeMap();
+  const map = ml = new maplibregl.Map({ container: el, style: 'https://tiles.openfreemap.org/styles/liberty', center: [65.38, 40.08], zoom: 5.6, attributionControl: { compact: true } });
+  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+  const bounds = new maplibregl.LngLatBounds();
+  const lines = [];
+  S.orders.filter(isActive).forEach((o) => {
+    const a = cityXY(o.from_city), b = cityXY(o.to_city);
+    if (!a || !b) return;
+    const kind = isLate(o) ? 'late' : (o.status === 'pending' ? (o.driver ? 'wait' : 'free') : 'go');
+    lines.push({ type: 'Feature', properties: { kind }, geometry: { type: 'LineString', coordinates: [a, b] } });
+    bounds.extend(a); bounds.extend(b);
+  });
+  let dots = 0;
+  drivers().forEach((u) => {
+    const p = u.driver.position; if (!p || p.lat == null || p.lng == null) return;
+    const st = driverState(u);
+    const color = st.key === 'busy' ? (st.cls === 'st-late' ? '#B91C1C' : '#1D4ED8') : (st.key === 'free' ? '#16A34A' : '#6B7280');
+    const m = document.createElement('div'); m.className = 'mk'; m.style.background = color; m.title = u.full_name;
+    const pop = new maplibregl.Popup({ offset: 12 }).setHTML(`<b>${esc(u.full_name)}</b><br>${esc(st.label)}${st.order ? ` · ${esc(st.order.order_no)}` : ''}<br><span style="color:#5B6472">${esc(ago(p.recorded_at))}</span>`);
+    new maplibregl.Marker({ element: m }).setLngLat([p.lng, p.lat]).setPopup(pop).addTo(map);
+    bounds.extend([p.lng, p.lat]); dots++;
+  });
+  map.on('load', () => {
+    const note = document.getElementById('mapNote'); if (note) note.remove();
+    map.addSource('routes', { type: 'geojson', data: { type: 'FeatureCollection', features: lines } });
+    map.addLayer({ id: 'routes', type: 'line', source: 'routes', layout: { 'line-cap': 'round' }, paint: {
+      'line-width': 4,
+      'line-color': ['match', ['get', 'kind'], 'late', '#B91C1C', 'free', '#EA580C', 'wait', '#334155', '#1D4ED8'] } });
+    if (!bounds.isEmpty()) map.fitBounds(bounds, { padding: 50, maxZoom: 9, duration: 0 });
+    if (!lines.length && !dots) {
+      const n = document.createElement('div'); n.className = 'fallback';
+      n.style.cssText = 'inset:auto 12px 12px 12px;background:#fff;border-radius:10px;padding:10px';
+      n.textContent = "Hozircha xaritada ko'rsatadigan reys yoki haydovchi joylashuvi yo'q.";
+      el.appendChild(n);
+    }
+  });
+}
+
+// ── Marshrut (hash) ──
+function route() {
+  const [v, qs] = (location.hash.replace('#', '') || 'bosh').split('?');
+  S.view = VIEWS[v] ? v : 'bosh';
+  const f = new URLSearchParams(qs || '').get('f');
+  if (S.view === 'buyurtmalar' && f) S.filter = f;
+  removeMap();
+  render();
+  window.scrollTo(0, 0);
+}
+
+// ── Ishga tushirish ──
+async function start() {
+  UI.hydrateIcons();
+  document.querySelectorAll('.side [data-i] svg, .brand [data-i] svg').forEach((s) => s.classList.add('ico'));
+  const r = await Api.login({ app: 'dispatcher', botType: 'dispatcher', title: 'Dispetcher sifatida kirish', demoUsers: [
+    { tg: 900000002, name: 'Malika Karimova', sub: 'Dispetcher · Navoiy Un Zavodi (3 haydovchi)', icon: 'list' },
+    { tg: 900000003, name: 'Sardor Aliyev', sub: 'Dispetcher · Navoiy Trans', icon: 'list' },
+    { tg: 900000004, name: 'Bobur Toshev', sub: 'Dispetcher · Buxoro Logistik', icon: 'list' },
+  ] });
+  if (!r || !r.user) return;
+  if (!(await load())) return;
+  window.addEventListener('hashchange', route);
+  route();
+  // Har 30 soniyada yangilanadi (varaq yoki forma ochiq bo'lsa qayta chizilmaydi)
+  setInterval(() => { if (!document.hidden && !sheet.classList.contains('on')) load(true); }, 30000);
+}
+start();
+})();
+</script>
+</body>
+</html>
