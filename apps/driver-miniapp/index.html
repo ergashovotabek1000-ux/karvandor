@@ -38,7 +38,22 @@
     <div class="tg-head"><div class="t">Karvandor Haydovchi<small>mini ilova</small></div><button class="dots" onclick="Api.logout()" title="Chiqish">⎋</button></div>
     <div class="app-body" id="body">
 
-      <!-- Bugun -->
+      <!-- Reyslar (kompaniya buyurtmalari, SaaS) -->
+      <section class="screen" id="s-orders">
+        <div class="row" style="margin-bottom:12px">
+          <div class="grow"><div class="muted" style="font-size:14px" id="todayO"></div><div class="h1" id="helloO">Salom</div></div>
+          <span class="demo-tag hidden" id="demoTagO">DEMO</span>
+        </div>
+        <div id="curOrder"></div>
+        <div class="sec"><span class="h2">Keyingi reyslar</span></div>
+        <div id="nextOrders"></div>
+        <div class="sec"><span class="h2">Joylashuv</span></div>
+        <div class="card"><div class="cb" id="gpsBoxO"></div></div>
+        <div class="sec"><span class="h2">Yakunlangan</span></div>
+        <div id="doneOrders"></div>
+      </section>
+
+      <!-- Bugun (cross-docking / do'kon yetkazish; hozir yashirin) -->
       <section class="screen" id="s-home">
         <div class="row" style="margin-bottom:12px">
           <div class="grow"><div class="muted" style="font-size:13px" id="today"></div><div class="h1" id="hello">Salom</div></div>
@@ -79,9 +94,10 @@
     </div>
 
     <nav class="bnav" id="bnav">
-      <button data-go="home" class="on"><span data-i="home" style="display:contents"></span>Bugun</button>
-      <button data-go="pickup"><span data-i="box" style="display:contents"></span>Yuk olish<span class="badge hidden" id="pkBadge"></span></button>
-      <button data-go="map"><span data-i="map" style="display:contents"></span>Xarita<span class="badge hidden" id="mapBadge"></span></button>
+      <button data-go="orders" class="on"><span data-i="route" style="display:contents"></span>Reyslar<span class="badge hidden" id="ordBadge"></span></button>
+      <button data-go="home" data-cd><span data-i="home" style="display:contents"></span>Bugun</button>
+      <button data-go="pickup" data-cd><span data-i="box" style="display:contents"></span>Yuk olish<span class="badge hidden" id="pkBadge"></span></button>
+      <button data-go="map" data-cd><span data-i="map" style="display:contents"></span>Xarita<span class="badge hidden" id="mapBadge"></span></button>
       <button data-go="vehicle"><span data-i="truck" style="display:contents"></span>Transport</button>
     </nav>
 
@@ -110,10 +126,14 @@ const TRUCK_SVG = `<svg viewBox="0 0 320 130" fill="none">
 </svg>`;
 const SLOTS = [['front','Old'],['side','Yon'],['cargo','Kuzov'],['cabin','Kabina']];
 const RUN_ST = {planned:['Yuklanmoqda','warn'], loaded:['Yuklandi','ok'], out_for_delivery:["Yo'lda",'ok']};
+// Cross-docking / do'kon yetkazish bo'limlari hozir ishlatilmaydi (Otabek qarori, 2026-12-23).
+// Kod o'chirilmagan: /haydovchi?crossdock yoki KARVANDOR_CONFIG.crossdock = true bilan eski ko'rinish ochiladi.
+const CROSSDOCK = (window.KARVANDOR_CONFIG || {}).crossdock === true || new URLSearchParams(location.search).has('crossdock');
+const CORE_ST = {pending:['Biriktirildi','idle'], loading:['Yuklanmoqda','warn'], on_road:["Yo'lda",'warn'], delivered:['Yetkazildi','ok'], cancelled:['Bekor qilindi','bad']};
 const ORD_ST = {out_for_delivery:["Yo'lda",'warn'], arrived:['Yetib keldi','ok'], received:['Qabul qilindi','ok'], partial:['Qisman qabul','warn'], rejected:['Rad etildi','bad']};
 
 const App = {
-  cur:'home', prof:null, tasks:null, me:null, heroSlot:null, gps:'off', lastSent:0,
+  cur: CROSSDOCK ? 'home' : 'orders', prof:null, tasks:null, orders:null, me:null, heroSlot:null, gps:'off', lastSent:0,
 
   async start(){
     const r = await Api.login({ app:'driver', botType:'driver', title:'Haydovchi sifatida kirish', demoUsers:[
@@ -123,18 +143,22 @@ const App = {
     ]});
     if (Api.user.role !== 'driver') { P.toast('Bu ilova faqat haydovchilar uchun'); setTimeout(Api.logout, 1500); return; }
     document.getElementById('demoTag').classList.toggle('hidden', !Api.cfg.demo);
+    document.getElementById('demoTagO').classList.toggle('hidden', !Api.cfg.demo);
+    document.querySelectorAll('#bnav [data-cd]').forEach(b => b.classList.toggle('hidden', !CROSSDOCK));
+    document.querySelector('#bnav [data-go="orders"]').classList.toggle('hidden', CROSSDOCK);
     const now = new Date();
-    document.getElementById('today').textContent = `${['Yakshanba','Dushanba','Seshanba','Chorshanba','Payshanba','Juma','Shanba'][now.getDay()]}, ${now.getDate()} ${['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'][now.getMonth()]}`;
+    document.getElementById('today').textContent = document.getElementById('todayO').textContent = `${['Yakshanba','Dushanba','Seshanba','Chorshanba','Payshanba','Juma','Shanba'][now.getDay()]}, ${now.getDate()} ${['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'][now.getMonth()]}`;
     P.hydrateIcons();
     document.querySelectorAll('#bnav button').forEach(b => b.onclick = () => this.go(b.dataset.go));
     await this.refresh();
-    this.go('home');
+    this.go(CROSSDOCK ? 'home' : 'orders');
     this.startGps();
     setInterval(() => this.refresh(true), 30000);
   },
   async refresh(quiet){
     try {
-      [this.prof, this.tasks] = await Promise.all([Api.get('/api/v1/driver/me'), Api.get('/api/v1/driver/tasks')]);
+      if (CROSSDOCK) [this.prof, this.tasks] = await Promise.all([Api.get('/api/v1/driver/me'), Api.get('/api/v1/driver/tasks')]);
+      else [this.prof, this.orders] = await Promise.all([Api.get('/api/v1/driver/me'), Api.get('/api/v1/core/orders')]);
     } catch (e) { if (!quiet) P.toast(e.message); return; }
     this.render();
   },
@@ -145,6 +169,12 @@ const App = {
   },
   render(){
     if (!this.prof) return;
+    if (!CROSSDOCK) {
+      const act = (this.orders || []).filter(o => ['pending','loading','on_road'].includes(o.status)).length;
+      const b0 = document.getElementById('ordBadge'); b0.textContent = act; b0.classList.toggle('hidden', !act);
+      ({orders:()=>this.renderOrders(), vehicle:()=>this.renderVehicle()})[this.cur]?.();
+      return;
+    }
     const t = this.tasks || {local:[], shop_orders:[], linehaul:[]};
     const pk = t.local.filter(r => r.status !== 'out_for_delivery').length;
     const active = t.shop_orders.filter(o => !o.handed_over_at).length + t.local.filter(r => r.status === 'out_for_delivery').length;
@@ -199,15 +229,15 @@ const App = {
     if (!force && Date.now() - this.lastSent < 15000) return;
     this.lastSent = Date.now();
     try { await Api.post('/api/v1/driver/position', {lat, lng, accuracy: acc}); } catch (e) { /* tarmoq uzilsa keyingisida */ }
-    if (this.cur === 'home') this.renderGps();
+    if (this.cur === 'home' || this.cur === 'orders') this.renderGps();
   },
   renderGps(){
-    const el = document.getElementById('gpsBox'); if (!el) return;
-    const msg = {on:'Joylashuv yuborilmoqda — do\'konlar sizni xaritada ko\'radi', wait:'Joylashuv aniqlanmoqda…',
+    const el = document.getElementById(CROSSDOCK ? 'gpsBox' : 'gpsBoxO'); if (!el) return;
+    const msg = {on: CROSSDOCK ? 'Joylashuv yuborilmoqda — do\'konlar sizni xaritada ko\'radi' : 'Joylashuv yuborilmoqda — dispetcher sizni xaritada ko\'radi', wait:'Joylashuv aniqlanmoqda…',
       denied:'Joylashuvga ruxsat berilmagan. Telefon sozlamalaridan ruxsat bering.',
       insecure:"Joylashuv faqat HTTPS orqali (Telegram ichida) ishlaydi. Lokal tarmoqda (http://) brauzer ruxsat bermaydi.",
       off:''}[this.gps];
-    const o = this.nextOrder();
+    const o = CROSSDOCK ? this.nextOrder() : null;
     el.innerHTML = `<div class="row"><span class="st ${this.gps==='on'?'ok':'warn'}">${this.gps==='on'?'GPS yoqiq':'GPS yo\'q'}</span><div class="grow" style="font-size:13px">${msg}</div></div>
       ${Api.cfg.demo && o ? `<button class="btn sm" style="margin-top:10px" onclick="App.demoMove()">DEMO: do'kon tomon 300 m yurish</button>
       <div class="hint">Faqat sinov uchun: GPS bo'lmasa ham do'kon xaritasida harakatni ko'rsatadi.</div>` : ''}`;
@@ -359,6 +389,69 @@ const App = {
       await Api.post(`/api/v1/distribution/store-orders/${soId}/deliver`, {delivered_qty: Number(document.getElementById('rdQty').value),
         received_by: document.getElementById('rdBy').value, note: document.getElementById('rdNote').value || null}, {idem: Api.uid()});
       UI.sheet.close(); P.toast('Topshirildi ✓'); await this.refresh();
+    } catch (e) { P.toast(e.message); }
+  },
+
+  /* ── Reyslar (kompaniya buyurtmalari) ── */
+  orderCard(o, big){
+    const [stl, stc] = CORE_ST[o.status] || [o.status, ''];
+    const when = (d) => d ? new Date(d).toLocaleString('uz', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : '—';
+    const btn = o.status === 'loading' ? `<button class="btn primary block" style="margin-top:12px" onclick="event.stopPropagation();App.setStatus('${o.id}','on_road')">Yo'lga chiqdim</button>`
+      : o.status === 'on_road' ? `<button class="btn primary block" style="margin-top:12px" onclick="event.stopPropagation();App.confirmDelivered('${o.id}')">Yukni topshirdim</button>`
+      : o.status === 'pending' && big ? `<button class="btn block" style="margin-top:12px" disabled>Yuklash boshlanishini kuting</button><div class="hint">Dispetcher yuklashni boshlagach «Yo'lga chiqdim» ochiladi.</div>` : '';
+    return `<div class="card" style="margin-bottom:12px;cursor:pointer${big ? ';box-shadow:inset 0 0 0 2px var(--accent)' : ''}" onclick="App.openOrder('${o.id}')"><div class="cb">
+      <div class="row"><span class="mono muted" style="font-size:13px">${P.esc(o.order_no || '')}</span><span class="grow"></span><span class="st ${stc}">${stl}</span></div>
+      <div style="font-size:${big ? 24 : 18}px;font-weight:800;margin-top:8px;line-height:1.2">${P.esc(o.from_city || '—')} → ${P.esc(o.to_city || '—')}</div>
+      <div class="muted" style="font-size:14px;margin-top:4px">${P.esc(o.cargo_name || 'Yuk')}${o.cargo_weight ? ` · ${P.esc(String(o.cargo_weight))} t` : ''} · yuklash ${when(o.pickup_date)}</div>
+      ${btn}</div></div>`;
+  },
+  renderOrders(){
+    const d = this.prof.driver || {}, list = this.orders || [];
+    document.getElementById('helloO').textContent = `Salom, ${(d.name || '').split(' ')[0]}`;
+    const active = list.filter(o => o.status === 'loading' || o.status === 'on_road');
+    const pending = list.filter(o => o.status === 'pending');
+    const done = list.filter(o => o.status === 'delivered' || o.status === 'cancelled').slice(0, 5);
+    const cur = active[0] || pending[0];
+    document.getElementById('curOrder').innerHTML = cur ? this.orderCard(cur, true)
+      : `<div class="empty">Hozircha reys yo'q. Dispetcher biriktirganda shu yerda ko'rinadi.</div>`;
+    const next = [...active, ...pending].filter(o => o !== cur);
+    document.getElementById('nextOrders').innerHTML = next.length ? next.map(o => this.orderCard(o)).join('') : `<div class="empty">Keyingi reys yo'q</div>`;
+    document.getElementById('doneOrders').innerHTML = done.length ? `<div class="card"><ul class="list">${done.map(o => `<li style="cursor:pointer" onclick="App.openOrder('${o.id}')"><div class="grow"><div style="font-weight:700">${P.esc(o.from_city || '')} → ${P.esc(o.to_city || '')}</div>
+      <div class="muted" style="font-size:13px">${P.esc(o.order_no || '')}</div></div><span class="st ${(CORE_ST[o.status] || [])[1] || ''}">${(CORE_ST[o.status] || [o.status])[0]}</span></li>`).join('')}</ul></div>` : `<div class="empty">Hali yakunlangan reys yo'q</div>`;
+    this.renderGps();
+  },
+  async openOrder(id){
+    let o;
+    try { o = await Api.get(`/api/v1/core/orders/${id}`); } catch (e) { P.toast(e.message); return; }
+    const [stl, stc] = CORE_ST[o.status] || [o.status, ''];
+    const when = (d) => d ? new Date(d).toLocaleString('uz', {day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'}) : '—';
+    const row = (k, v) => v ? `<div><div class="k">${k}</div><div class="v">${P.esc(String(v))}</div></div>` : '';
+    P.sheet.open(`<div class="row" style="margin-bottom:6px"><span class="mono muted" style="font-size:13px">${P.esc(o.order_no || '')}</span><span class="grow"></span><span class="st ${stc}">${stl}</span></div>
+      <div class="h1" style="margin-bottom:12px">${P.esc(o.from_city || '—')} → ${P.esc(o.to_city || '—')}</div>
+      <div class="card"><ul class="list">
+        <li><span class="no cur">1</span><div class="grow"><div class="muted" style="font-size:13px">Yuklash · ${when(o.pickup_date)}</div><div style="font-weight:700">${P.esc(o.from_address || o.from_city || '—')}</div></div></li>
+        <li><span class="no">2</span><div class="grow"><div class="muted" style="font-size:13px">Tushirish · ${when(o.delivery_date)}</div><div style="font-weight:700">${P.esc(o.to_address || o.to_city || '—')}</div></div></li>
+      </ul></div>
+      <div class="card" style="margin-top:12px"><div class="cb"><div class="kv">
+        ${row('Yuk', o.cargo_name)}${row("Og'irlik", o.cargo_weight ? o.cargo_weight + ' t' : '')}${row('Transport', o.vehicle && o.vehicle.plate_number)}${row('Yuk beruvchi', o.customer_company || o.customer_name)}
+      </div>${o.notes ? `<div class="hint" style="margin-top:10px">${P.esc(o.notes)}</div>` : ''}</div></div>
+      ${o.customer_phone ? `<a class="btn block" style="margin-top:12px" href="tel:${P.esc(o.customer_phone)}">${P.icon('phone')}Yuk beruvchiga qo'ng'iroq</a>` : ''}
+      ${o.status === 'loading' ? `<button class="btn primary block" style="margin-top:10px" onclick="App.setStatus('${o.id}','on_road')">Yo'lga chiqdim</button>` : ''}
+      ${o.status === 'on_road' ? `<button class="btn primary block" style="margin-top:10px" onclick="App.confirmDelivered('${o.id}')">Yukni topshirdim</button>` : ''}`);
+  },
+  confirmDelivered(id){
+    P.sheet.open(`<div class="h2" style="margin-bottom:6px">Yukni topshirdingizmi?</div>
+      <div class="muted" style="font-size:14px;margin-bottom:12px">Reys «Yetkazildi» deb belgilanadi va dispetcher panelida ko'rinadi. Buni ortga qaytarib bo'lmaydi.</div>
+      <div class="field"><label>Izoh (ixtiyoriy)</label><textarea class="input" id="dlNote" placeholder="Masalan: qabul qilgan shaxs, kamomad"></textarea></div>
+      <div class="btns"><button class="btn" onclick="UI.sheet.close()">Bekor qilish</button><button class="btn primary" onclick="App.setStatus('${id}','delivered', document.getElementById('dlNote').value)">Ha, topshirdim</button></div>`);
+  },
+  async setStatus(id, status, note){
+    try {
+      await Api.post(`/api/v1/core/orders/${id}/status`, {status, note: note || null});
+      UI.sheet.close();
+      P.toast(status === 'on_road' ? "Yo'lga chiqdingiz. Holat dispetcher panelida yangilandi." : 'Reys yetkazildi ✓');
+      if (Api.tg && Api.tg.HapticFeedback) Api.tg.HapticFeedback.notificationOccurred('success');
+      await this.refresh();
     } catch (e) { P.toast(e.message); }
   },
 
