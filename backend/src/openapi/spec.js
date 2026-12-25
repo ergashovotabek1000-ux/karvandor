@@ -15,6 +15,7 @@ const R = {
   shop: ['shop_owner'],
   supplier: ['director', 'dispatcher'],
   admin: ['superadmin'],
+  cargo: ['cargo_owner'],
 };
 
 // [metod, yo'l, teg, qisqa tavsif, rollar]
@@ -37,6 +38,15 @@ const ROUTES = [
   ['post', '/api/v1/core/orders', 'Asosiy: buyurtmalar', 'Buyurtma yaratish (Idempotency-Key)', R.boss],
   ['post', '/api/v1/core/orders/{id}/assign', 'Asosiy: buyurtmalar', 'Haydovchi va transport biriktirish', R.boss],
   ['post', '/api/v1/core/orders/{id}/status', 'Asosiy: buyurtmalar', "Holat: loading → on_road → delivered yoki cancelled (sabab bilan)", [...R.boss, 'driver']],
+  ['get', '/api/v1/core/shipper/partners', 'Yuk beruvchi', 'Hamkor logistika kompaniyalari', R.cargo],
+  ['get', '/api/v1/core/shipper/requests', 'Yuk beruvchi', "Yuk so'rovlari, takliflar va buyurtma holati (?status=open|awarded|cancelled|expired)", R.cargo],
+  ['post', '/api/v1/core/shipper/requests', 'Yuk beruvchi', "Yuk so'rovini hamkorlarga yuborish (targets, Idempotency-Key)", R.cargo],
+  ['get', '/api/v1/core/shipper/requests/{id}', 'Yuk beruvchi', "Yuk so'rovi: takliflar, buyurtma, haydovchi joylashuvi", R.cargo],
+  ['post', '/api/v1/core/shipper/requests/{id}/cancel', 'Yuk beruvchi', "Ochiq so'rovni bekor qilish (sabab bilan)", R.cargo],
+  ['post', '/api/v1/core/shipper/offers/{id}/accept', 'Yuk beruvchi', 'Taklifni tanlash: logistika kompaniyasida buyurtma yaratiladi', R.cargo],
+  ['get', '/api/v1/core/cargo-requests', 'Yuk so\'rovlari (logistika)', "Korxonaga kelgan yuk so'rovlari va o'z taklifi", R.boss],
+  ['post', '/api/v1/core/cargo-requests/{id}/offer', 'Yuk so\'rovlari (logistika)', 'Narx taklifini berish yoki yangilash (muddat tugaguncha)', R.boss],
+  ['post', '/api/v1/core/cargo-requests/{id}/offer/withdraw', 'Yuk so\'rovlari (logistika)', 'Taklifni qaytarib olish', R.boss],
 
   ['get', '/api/v1/distribution/dashboard', 'Smart Distribution', "Bosh sahifa ko'rsatkichlari", R.sd],
   ['get', '/api/v1/distribution/settings', 'Smart Distribution', 'Korxona sozlamalari', R.sd],

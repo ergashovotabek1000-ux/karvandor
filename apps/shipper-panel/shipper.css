@@ -1,0 +1,43 @@
+/* ═══════════════════════════════════════════════════════════
+   Karvandor yuk beruvchi paneli — "B · Qora panel" uslubi.
+   Asosiy uslub dispetcher paneli bilan bitta: /dispetcher/dispatcher.css (yon menyu, kartalar, jadval, varaq).
+   Bu faylda faqat yuk beruvchiga xos qismlar: takliflarni solishtirish, narx oralig'i, muddat, hamkor tanlash.
+   ═══════════════════════════════════════════════════════════ */
+.cmp{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+.cmp th,.cmp td{padding:10px 12px;border-bottom:1px solid var(--line2);text-align:left;vertical-align:top}
+.cmp thead th{font-weight:600;color:var(--ink);font-size:13px;border-bottom:1px solid var(--line)}
+.cmp tbody th{font-weight:500;color:var(--ink3);white-space:nowrap}
+.cmp .tot td{font-family:var(--mono);font-weight:600}
+.cmp .best-p{color:var(--green)}
+.cmp tbody tr:last-child th,.cmp tbody tr:last-child td{border-bottom:none}
+.range{display:flex;flex-direction:column;gap:6px}
+.range .rl{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--ink3)}
+.range .rb{position:relative;height:8px;border-radius:99px;background:var(--line)}
+.range .rb i{position:absolute;top:-4px;width:4px;height:16px;border-radius:2px;background:var(--ink3)}
+.range .rb i.lo{background:var(--green)}
+.range .rb i.avg{background:var(--blue);width:3px;opacity:.8}
+.dl{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;border-radius:99px;padding:4px 10px;background:var(--orange-bg);color:var(--orange-ink);white-space:nowrap}
+.dl.over{background:#F3F4F6;color:#4B5563}
+.offer{border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.offer.lo{border-color:var(--green);box-shadow:0 0 0 1px var(--green) inset}
+.offer.acc{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue) inset}
+.offer .oh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.offer .op{font-family:var(--mono);font-size:22px;font-weight:600}
+.offer .ob{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;font-size:12px;color:var(--ink3)}
+.offer .ob b{display:block;font:600 13px var(--mono);color:var(--ink)}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;font-size:13.5px}
+.steps li{display:flex;gap:10px;align-items:center}
+.steps .sd{width:12px;height:12px;border-radius:99px;flex:none;border:2px solid #94A3B8}
+.steps li.done .sd{background:var(--green);border-color:var(--green)}
+.steps li.cur .sd{background:var(--blue);border-color:var(--blue);box-shadow:0 0 0 4px var(--blue-bg)}
+.steps li.todo{color:var(--ink3)}
+.steps .tm{margin-left:auto;font-family:var(--mono);color:var(--ink3);font-size:12.5px}
+.partner{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;min-height:56px}
+.partner:has(input:checked){border-color:var(--blue);box-shadow:0 0 0 2px var(--blue) inset}
+.partner input{width:18px;height:18px;accent-color:var(--blue);flex:none}
+.partner .grow{flex:1;min-width:0}
+.partner b{display:block;font-size:14px}
+.partner span{font-size:12.5px;color:var(--ink3)}
+.quick{display:flex;flex-wrap:wrap;gap:6px}
+.map.sm{min-height:220px;flex:none}
+@media (max-width:560px){ .offer .ob{grid-template-columns:minmax(0,1fr)} }

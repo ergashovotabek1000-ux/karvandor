@@ -90,4 +90,40 @@ router.post('/orders/:id/status', h(async (req, res) => {
     p_status: text(b.status, 'status', { optional: false, max: 20 }), p_note: text(b.note, 'Izoh', { max: 500 }) }));
 }));
 
+// ── Yuk beruvchi (cargo_owner): yuk so'rovlari, hamkorlar, takliflarni tanlash (migration 011) ──
+const CARGO = ['cargo_name', 'cargo_weight', 'car_type_needed', 'from_city', 'to_city', 'from_address', 'to_address',
+               'pickup_date', 'offer_deadline', 'contact_phone', 'notes'];
+router.get('/shipper/partners', h(async (req, res) => ok(res)(await call('core_cargo_partners', { p_ctx: ctx(req) }))));
+router.get('/shipper/requests', h(async (req, res) => {
+  ok(res)(await call('core_cargo_requests', { p_ctx: ctx(req), p_status: text(req.query.status, 'status', { max: 20 }) }));
+}));
+router.get('/shipper/requests/:id', h(async (req, res) => {
+  ok(res)(await call('core_cargo_request_get', { p_ctx: ctx(req), p_id: uuid(req.params.id, 'id') }));
+}));
+/** POST /shipper/requests { ...CARGO, targets: [company_id] } (Idempotency-Key tavsiya etiladi) */
+router.post('/shipper/requests', h(async (req, res) => {
+  const b = obj(req.body, 'body');
+  if (!Array.isArray(b.targets) || b.targets.length > 50) throw bad("targets: hamkor kompaniyalar ro'yxati kerak");
+  const targets = b.targets.map((t) => uuid(t, 'targets'));
+  ok(res, 201)(await call('core_cargo_request_create', { p_ctx: ctx(req), p_data: pick(b, CARGO), p_targets: targets, p_key: idemKey(req) }));
+}));
+router.post('/shipper/requests/:id/cancel', h(async (req, res) => {
+  const b = obj(req.body, 'body');
+  ok(res)(await call('core_cargo_request_cancel', { p_ctx: ctx(req), p_id: uuid(req.params.id, 'id'),
+    p_note: text(b.note, 'Sabab', { max: 500 }) }));
+}));
+router.post('/shipper/offers/:id/accept', h(async (req, res) => {
+  ok(res)(await call('core_cargo_offer_accept', { p_ctx: ctx(req), p_offer: uuid(req.params.id, 'id') }));
+}));
+
+// ── Logistika kompaniyasi (dispetcher, rahbar): kelgan yuk so'rovlari va narx taklifi ──
+const OFFER = ['price_base', 'price_loading', 'price_docs', 'ready_at', 'vehicle_note', 'note'];
+router.get('/cargo-requests', h(async (req, res) => ok(res)(await call('core_cargo_inbox', { p_ctx: ctx(req) }))));
+router.post('/cargo-requests/:id/offer', h(async (req, res) => {
+  ok(res)(await call('core_cargo_offer_save', { p_ctx: ctx(req), p_request: uuid(req.params.id, 'id'), p_data: pick(req.body, OFFER) }));
+}));
+router.post('/cargo-requests/:id/offer/withdraw', h(async (req, res) => {
+  ok(res)(await call('core_cargo_offer_withdraw', { p_ctx: ctx(req), p_request: uuid(req.params.id, 'id') }));
+}));
+
 module.exports = router;

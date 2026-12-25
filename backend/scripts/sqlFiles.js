@@ -4,7 +4,7 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '../../supabase');
 const MIGRATIONS = fs.readdirSync(path.join(ROOT, 'migrations')).filter((f) => f.endsWith('.sql')).sort().map((f) => `migrations/${f}`);
-const SEEDS = ['seed/smart_distribution_demo.sql', 'seed/marketplace_demo.sql'];
+const SEEDS = ['seed/smart_distribution_demo.sql', 'seed/marketplace_demo.sql', 'seed/shipper_demo.sql'];
 const SQL_FILES = ['tests/bootstrap.sql', ...MIGRATIONS, ...SEEDS];
 
 module.exports = { ROOT, MIGRATIONS, SEEDS, SQL_FILES };

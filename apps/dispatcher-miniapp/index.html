@@ -15,6 +15,7 @@
     <div class="brand"><div class="lg" data-i="truck"></div><span>Karvandor</span></div>
     <a class="nv" href="#bosh" data-v="bosh"><span data-i="home"></span>Bosh sahifa</a>
     <a class="nv" href="#buyurtmalar" data-v="buyurtmalar"><span data-i="list"></span>Buyurtmalar<span class="cnt hide" id="cntUnassigned"></span></a>
+    <a class="nv" href="#sorovlar" data-v="sorovlar"><span data-i="box"></span>Yuk so'rovlari<span class="cnt hide" id="cntReq"></span></a>
     <a class="nv" href="#yangi" data-v="yangi"><span data-i="plus"></span>Yangi reys</a>
     <a class="nv" href="#haydovchilar" data-v="haydovchilar"><span data-i="users"></span>Haydovchilar</a>
     <a class="nv" href="#transport" data-v="transport"><span data-i="truck"></span>Transport</a>
@@ -39,7 +40,7 @@
    Cross-docking (Smart Distribution) bu panelga kirmaydi. */
 (function(){
 const esc = UI.esc, icon = UI.icon;
-const S = { me: null, orders: [], staff: [], vehicles: [], view: 'bosh', filter: 'active', q: '', newKey: null };
+const S = { me: null, orders: [], staff: [], vehicles: [], inbox: [], view: 'bosh', filter: 'active', q: '', newKey: null };
 
 // ── Matn va vaqt ──
 const ST = { pending: 'Kutilmoqda', loading: 'Yuklanmoqda', on_road: "Yo'lda", delivered: 'Yetkazildi', cancelled: 'Bekor qilindi' };
@@ -107,12 +108,33 @@ function searchHit(o) {
     .some((x) => String(x || '').toLowerCase().includes(q));
 }
 
+// ── Yuk beruvchilardan kelgan so'rovlar (migration 011) ──
+const needOffer = () => S.inbox.filter((r) => r.status === 'open' && (!r.my_offer || r.my_offer.status !== 'active'));
+const left = (iso) => {
+  const m = Math.round((new Date(iso) - Date.now()) / 60000);
+  if (m <= 0) return null;
+  if (m < 60) return `${m} daqiqa`;
+  const h = Math.floor(m / 60);
+  return h < 24 ? `${h} soat` : `${Math.floor(h / 24)} kun ${h % 24} soat`;
+};
+const localInput = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+function reqPill(r) {
+  const f = r.my_offer;
+  if (r.status === 'awarded') return f && f.status === 'accepted' ? '<span class="pill st-free">Taklifingiz tanlandi</span>' : '<span class="pill st-cancelled">Boshqa taklif tanlandi</span>';
+  if (r.status === 'cancelled') return '<span class="pill st-cancelled">Yuk beruvchi bekor qildi</span>';
+  if (r.status === 'expired') return f && f.status === 'active' ? '<span class="pill st-pending">Tanlov kutilmoqda</span>' : '<span class="pill st-cancelled">Muddat tugadi</span>';
+  if (f && f.status === 'active') return '<span class="pill st-on_road">Taklif yuborilgan</span>';
+  return '<span class="pill st-loading">Taklif kutilmoqda</span>';
+}
+
 // ── Yuklash ──
 async function load(silent) {
   try {
-    const [me, orders, staff, vehicles] = await Promise.all([
-      Api.get('/api/v1/core/me'), Api.get('/api/v1/core/orders'), Api.get('/api/v1/core/staff'), Api.get('/api/v1/core/vehicles')]);
-    Object.assign(S, { me, orders, staff, vehicles });
+    const [me, orders, staff, vehicles, inbox] = await Promise.all([
+      Api.get('/api/v1/core/me'), Api.get('/api/v1/core/orders'), Api.get('/api/v1/core/staff'), Api.get('/api/v1/core/vehicles'),
+      // Yuk beruvchilardan kelgan so'rovlar: bo'lim ishlamasa ham panelning qolgani ochilsin
+      Api.get('/api/v1/core/cargo-requests').catch(() => [])]);
+    Object.assign(S, { me, orders, staff, vehicles, inbox });
   } catch (e) {
     if (!silent) {
       document.getElementById('main').innerHTML = `<section class="card"><h2>Ma'lumot yuklanmadi</h2><div class="err-box">${esc(e.message)}</div><div><button class="btn" id="retry">Qayta urinish</button></div></section>`;
@@ -131,6 +153,8 @@ function chrome() {
   document.getElementById('coSub').textContent = `${drivers().length} haydovchi · ${S.vehicles.length} transport`;
   const n = unassigned().length, el = document.getElementById('cntUnassigned');
   el.textContent = n; el.classList.toggle('hide', !n);
+  const nr = needOffer().length, er = document.getElementById('cntReq');
+  er.textContent = nr; er.classList.toggle('hide', !nr);
   document.querySelectorAll('.nv').forEach((a) => {
     const on = a.dataset.v === S.view;
     a.classList.toggle('on', on);
@@ -331,6 +355,24 @@ const VIEWS = {
       <td>${v.active_order ? `<button class="open" data-o="${esc(v.active_order.id)}">${esc(v.active_order.order_no)}</button>` : '—'}</td></tr>`; }).join('')}</tbody></table></div>`
       : `<div class="empty">${q ? "Qidiruv bo'yicha topilmadi" : "Transport yo'q. Transportni korxona rahbari qo'shadi."}</div>`}</section>`;
   },
+  sorovlar() {
+    const q = S.q.toLowerCase();
+    const list = S.inbox.filter((r) => !q || [r.request_no, r.from_city, r.to_city, r.cargo_name, r.shipper && r.shipper.name].some((x) => String(x || '').toLowerCase().includes(q)));
+    return `${topbar("Yuk so'rovlari", "Hamkor yuk beruvchilar sizga yuborgan yuklar. Narx taklif qiling: tanlansa, buyurtma Buyurtmalar bo'limida ochiladi.")}
+    <section class="card">${list.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr>
+      <th scope="col">So'rov</th><th scope="col">Yo'nalish</th><th scope="col">Yuk beruvchi</th><th scope="col">Yuklash</th><th scope="col">Qabul muddati</th><th scope="col">Holat</th><th scope="col">Sizning narxingiz</th>
+    </tr></thead><tbody>${list.map((r) => {
+      const l = r.status === 'open' ? left(r.offer_deadline) : null;
+      return `<tr data-q="${esc(r.id)}">
+      <td><button class="open" data-q="${esc(r.id)}">${esc(r.request_no)}</button></td>
+      <td><div style="font-weight:500">${esc(r.from_city)} → ${esc(r.to_city)}</div><div class="sub">${esc(r.cargo_name)}${r.cargo_weight ? ' · ' + esc(weight(r.cargo_weight)) : ''}${r.car_type_needed ? ' · ' + esc(typeName(r.car_type_needed)) : ''}</div></td>
+      <td>${esc(r.shipper ? r.shipper.name : '—')}</td>
+      <td class="mono" style="font-size:13px">${r.pickup_date ? esc(dm(r.pickup_date)) : '—'}</td>
+      <td class="mono" style="font-size:13px">${l ? esc(l) + ' qoldi' : esc(dm(r.offer_deadline))}</td>
+      <td>${reqPill(r)}</td>
+      <td class="mono" style="font-size:13px">${r.my_offer && r.my_offer.status !== 'withdrawn' ? esc(UI.fmt(r.my_offer.price_total)) : '—'}</td></tr>`; }).join('')}</tbody></table></div>`
+      : `<div class="empty">${q ? "Qidiruv bo'yicha topilmadi" : "Hozircha yuk so'rovi yo'q. Yuk beruvchi korxonalar sizni hamkor qilib qo'shganda, ularning so'rovlari shu yerda ko'rinadi."}</div>`}</section>`;
+  },
   xarita() {
     return `${topbar('Xarita', "Haydovchilarning oxirgi joylashuvi va faol reyslar yo'nalishi")}<div class="row">${mapCard(560)}</div>`;
   },
@@ -353,6 +395,8 @@ function render() {
   main.querySelectorAll('tr[data-o]').forEach((tr) => (tr.onclick = (e) => { if (e.target.closest('a,button')) return; openOrder(tr.dataset.o); }));
   main.querySelectorAll('button.open[data-o]').forEach((b) => (b.onclick = () => openOrder(b.dataset.o)));
   main.querySelectorAll('[data-assign]').forEach((b) => (b.onclick = () => openOrder(b.dataset.assign, true)));
+  main.querySelectorAll('tr[data-q]').forEach((tr) => (tr.onclick = (e) => { if (e.target.closest('a,button')) return; openRequest(tr.dataset.q); }));
+  main.querySelectorAll('button.open[data-q]').forEach((b) => (b.onclick = () => openRequest(b.dataset.q)));
   if (document.getElementById('map')) drawMap();
   if (S.view === 'yangi') bindNew();
 }
@@ -461,7 +505,7 @@ function drawSheet(o, mode) {
   const showAssign = can.assign && (mode === 'assign' || !o.driver);
   const hist = (o.history || []).slice().reverse();
   const HA = { 'core.order.create': 'Yaratildi', 'core.order.assign': 'Haydovchi biriktirildi', 'core.order.status': "Holat o'zgardi" };
-  const RL = { driver: 'haydovchi', dispatcher: 'dispetcher', director: 'rahbar' };
+  const RL = { driver: 'haydovchi', dispatcher: 'dispetcher', director: 'rahbar', cargo_owner: "yuk beruvchi taklifni tanladi" };
   sheet.innerHTML = `<div class="sh"><span class="mono" style="font-size:13px;color:var(--ink2)">${esc(o.order_no)}</span>${statusPill(o)}
       <button class="icon-btn" id="shClose" aria-label="Yopish" style="margin-left:auto">${icon('x', 'ico')}</button></div>
     <div class="sb">
@@ -537,6 +581,88 @@ function drawSheet(o, mode) {
       catch (e) { err(e.message); busy(false); }
     }));
   }
+}
+
+// ── Yuk so'rovi varag'i: narx taklifi ──
+function openRequest(id) {
+  const r = S.inbox.find((x) => x.id === id);
+  if (!r) return;
+  if (!sheet.classList.contains('on')) lastFocus = document.activeElement;
+  sheet.classList.add('on'); sheetBg.classList.add('on');
+  drawRequest(r);
+}
+function drawRequest(r) {
+  const f = r.my_offer && r.my_offer.status !== 'withdrawn' ? r.my_offer : null;
+  const canOffer = r.status === 'open';
+  const l = canOffer ? left(r.offer_deadline) : null;
+  const ready = f && f.ready_at ? localInput(new Date(f.ready_at)) : (r.pickup_date ? localInput(new Date(new Date(r.pickup_date).getTime() - 30 * 60000)) : '');
+  const v = (x) => (x === null || x === undefined ? '' : esc(String(Math.round(Number(x)))));
+  sheet.innerHTML = `<div class="sh"><span class="mono" style="font-size:13px;color:var(--ink2)">${esc(r.request_no)}</span>${reqPill(r)}
+      <button class="icon-btn" id="shClose" aria-label="Yopish" style="margin-left:auto">${icon('x', 'ico')}</button></div>
+    <div class="sb">
+      <h2 id="sheetTitle">${esc(r.from_city)} → ${esc(r.to_city)}</h2>
+      <ol class="stops">
+        <li><span class="dot" style="background:var(--side)"></span><span><b>Yuklash${r.pickup_date ? ' · ' + esc(dm(r.pickup_date)) : ''}</b><br>${esc(r.from_address || r.from_city)}</span></li>
+        <li><span class="dot" style="background:var(--orange)"></span><span><b>Tushirish</b><br>${esc(r.to_address || r.to_city)}</span></li>
+      </ol>
+      <div class="facts">
+        <div><small>Yuk</small><b>${esc(r.cargo_name)}${r.cargo_weight ? ' · ' + esc(weight(r.cargo_weight)) : ''}</b></div>
+        <div><small>Transport turi</small><b>${esc(r.car_type_needed ? typeName(r.car_type_needed) : "Farqi yo'q")}</b></div>
+        <div><small>Yuk beruvchi</small><b>${esc(r.shipper ? r.shipper.name : '—')}</b>${r.contact_phone ? `<br><a href="tel:${esc(r.contact_phone)}" style="color:var(--blue)">${esc(r.contact_phone)}</a>` : ''}</div>
+        <div><small>Takliflar qabuli</small><b class="mono">${esc(dm(r.offer_deadline))}</b>${l ? `<br><span style="color:var(--orange-ink)">${esc(l)} qoldi</span>` : ''}</div>
+        ${r.notes ? `<div style="grid-column:1/-1"><small>Izoh</small>${esc(r.notes)}</div>` : ''}
+      </div>
+      ${r.order ? `<div class="facts"><div style="grid-column:1/-1"><small>Taklifingiz tanlandi</small><b>Buyurtma ${esc(r.order.order_no)} ochildi</b><br><button class="link" id="goOrder">Buyurtmani ochish va haydovchi biriktirish →</button></div></div>` : ''}
+      ${canOffer ? `<h3>${f ? 'Taklifingizni yangilash' : 'Narx taklif qilish'}</h3>
+      <p class="muted" style="margin:0;font-size:12.5px">Yuk beruvchi boshqa kompaniyalarning narxini sizga ko'rsatmaydi, sizning narxingizni ham ularga ko'rsatmaydi.</p>
+      <form id="offerForm" style="display:flex;flex-direction:column;gap:12px" novalidate>
+        <div class="grid3">
+          <label class="f"><span>Asosiy narx <span class="req">*</span></span><input name="price_base" inputmode="numeric" required value="${f ? v(f.price_base) : ''}" placeholder="so'm"></label>
+          <label class="f">Yuklash, kutish<input name="price_loading" inputmode="numeric" value="${f ? v(f.price_loading) : '0'}"></label>
+          <label class="f">Hujjatlar<input name="price_docs" inputmode="numeric" value="${f ? v(f.price_docs) : '0'}"></label>
+        </div>
+        <div class="muted" style="font-size:13px">Jami: <b class="mono" id="offTotal" style="color:var(--ink)">—</b> so'm</div>
+        <div class="grid2">
+          <label class="f">Mashina tayyor bo'ladi<input type="datetime-local" name="ready_at" value="${esc(ready)}"></label>
+          <label class="f">Mashina<input name="vehicle_note" maxlength="200" value="${f ? esc(f.vehicle_note || '') : ''}" placeholder="Masalan, fura, tent, 20 t"></label>
+        </div>
+        <label class="f">Izoh<input name="note" maxlength="500" value="${f ? esc(f.note || '') : ''}"></label>
+      </form>` : (f ? `<div class="facts"><div><small>Sizning narxingiz</small><b class="mono">${esc(UI.som(f.price_total))}</b></div><div><small>Holat</small><b>${f.status === 'accepted' ? 'Tanlandi' : (f.status === 'rejected' ? 'Rad etildi' : 'Yuborilgan')}</b></div></div>` : '')}
+      <div class="err-box hide" id="shErr" role="alert"></div>
+    </div>
+    <div class="sf">
+      ${canOffer ? `<button class="btn pri" id="offerSend">${f ? 'Taklifni yangilash' : 'Taklif yuborish'}</button>` : ''}
+      ${canOffer && f && f.status === 'active' ? '<button class="btn danger" id="offerWithdraw">Taklifni qaytarib olish</button>' : ''}
+      <button class="btn" id="shClose2">Yopish</button>
+    </div>`;
+  const err = (m) => { const e = document.getElementById('shErr'); e.textContent = m; e.classList.remove('hide'); };
+  document.getElementById('shClose').onclick = closeSheet;
+  document.getElementById('shClose2').onclick = closeSheet;
+  document.getElementById('shClose').focus();
+  const go = document.getElementById('goOrder'); if (go) go.onclick = () => openOrder(r.order.id, true);
+  const form = document.getElementById('offerForm');
+  const num = (x) => Number(String(x || '0').replace(/[\s,]/g, '')) || 0;
+  const total = () => { if (!form) return; const t = num(form.elements.price_base.value) + num(form.elements.price_loading.value) + num(form.elements.price_docs.value); document.getElementById('offTotal').textContent = t ? UI.fmt(t) : '—'; };
+  if (form) { form.addEventListener('input', total); total(); }
+  const after = async (msg, id) => { UI.toast(msg); await load(true); const n = S.inbox.find((x) => x.id === id); if (n) drawRequest(n); else closeSheet(); };
+  const send = document.getElementById('offerSend');
+  if (send) send.onclick = async () => {
+    const fd = new FormData(form), body = {};
+    for (const [k, val] of fd.entries()) { const s = String(val).trim(); if (s) body[k] = s; }
+    for (const k of ['price_base', 'price_loading', 'price_docs']) if (body[k]) body[k] = body[k].replace(/[\s,]/g, '');
+    if (!body.price_base || !(Number(body.price_base) > 0)) { err('Asosiy narxni kiriting'); form.elements.price_base.focus(); return; }
+    if (body.ready_at) body.ready_at = new Date(body.ready_at).toISOString();
+    send.disabled = true;
+    try { await Api.post(`/api/v1/core/cargo-requests/${r.id}/offer`, body); await after(`${r.request_no}: taklif yuborildi`, r.id); }
+    catch (e) { err(e.message); send.disabled = false; }
+  };
+  const wd = document.getElementById('offerWithdraw');
+  if (wd) wd.onclick = async () => {
+    if (!confirm('Taklifni qaytarib olasizmi?')) return;
+    wd.disabled = true;
+    try { await Api.post(`/api/v1/core/cargo-requests/${r.id}/offer/withdraw`, {}); await after(`${r.request_no}: taklif qaytarib olindi`, r.id); }
+    catch (e) { err(e.message); wd.disabled = false; }
+  };
 }
 
 // ── Xarita (MapLibre + OpenFreeMap, ochiq manbali; Yandex/Google kerak emas) ──

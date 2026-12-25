@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Karvandor — Yuk beruvchi paneli</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/dispetcher/dispatcher.css">
+<link rel="stylesheet" href="/yuk/shipper.css">
+</head>
+<body>
+<div class="shell">
+  <nav class="side" aria-label="Asosiy menyu">
+    <div class="brand"><div class="lg" data-i="truck"></div><span>Karvandor</span></div>
+    <a class="nv" href="#bosh" data-v="bosh"><span data-i="home"></span>Bosh sahifa</a>
+    <a class="nv" href="#yuklar" data-v="yuklar"><span data-i="box"></span>Yuk so'rovlari<span class="cnt hide" id="cntOffers"></span></a>
+    <a class="nv" href="#yangi" data-v="yangi"><span data-i="plus"></span>Yangi yuk</a>
+    <a class="nv" href="#kuzatish" data-v="kuzatish"><span data-i="map"></span>Kuzatish</a>
+    <a class="nv" href="#hamkorlar" data-v="hamkorlar"><span data-i="users"></span>Hamkor kompaniyalar</a>
+    <div class="co"><div><b id="coName">—</b><span id="coSub"></span></div></div>
+  </nav>
+  <main id="main"><div class="loading">Yuklanmoqda…</div></main>
+</div>
+<div class="sheet-bg" id="sheetBg"></div>
+<aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></aside>
+<div class="login" id="login"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/config.js"></script>
+<script src="/shared/ui.js"></script>
+<script src="/shared/api.js"></script>
+<script>
+/* Karvandor yuk beruvchi paneli (B · Qora panel).
+   Ma'lumot: /api/v1/core/shipper — yuk so'rovlari, hamkor logistika kompaniyalari, takliflar.
+   Yuk beruvchi so'rovni hamkorlarga yuboradi, takliflarni solishtirib bittasini tanlaydi.
+   Tanlangan taklifdan logistika kompaniyasida buyurtma ochiladi; dispetcher haydovchi biriktiradi,
+   haydovchi holatni o'z ilovasida yangilaydi, yuk beruvchi shu yerda kuzatadi.
+   Ommaviy birja emas (D-002): so'rov faqat tanlangan hamkorlarga boradi. */
+(function(){
+const esc = UI.esc, icon = UI.icon;
+const S = { me: null, reqs: [], partners: [], view: 'bosh', filter: 'all', q: '', sel: null, newKey: null };
+
+// ── Matn va vaqt ──
+const OST = { pending: 'Kutilmoqda', loading: 'Yuklanmoqda', on_road: "Yo'lda", delivered: 'Yetkazildi', cancelled: 'Bekor qilindi' };
+const TYPES = [['fura', 'Fura'], ['tent', 'Tent'], ['bort', 'Bort'], ['ref', 'Refrijerator'], ['yuk', 'Yuk mashina'], ['van', 'Furgon (Isuzu)'], ['samosval', 'Samosval']];
+const typeName = (t) => { const f = TYPES.find(([k]) => k === String(t || '').toLowerCase()); return f ? f[1] : (t || '—'); };
+const pad = (n) => String(n).padStart(2, '0');
+const hm = (iso) => { if (!iso) return '—'; const d = new Date(iso); return isNaN(d) ? '—' : `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const dm = (iso) => { if (!iso) return '—'; const d = new Date(iso); return isNaN(d) ? '—' : `${pad(d.getDate())}.${pad(d.getMonth() + 1)} · ${hm(iso)}`; };
+const ago = (iso) => {
+  if (!iso) return '';
+  const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
+  if (m < 1) return 'hozirgina';
+  if (m < 60) return `${m} daqiqa oldin`;
+  const h = Math.floor(m / 60);
+  return h < 24 ? `${h} soat oldin` : `${Math.floor(h / 24)} kun oldin`;
+};
+const left = (iso) => {
+  const m = Math.round((new Date(iso) - Date.now()) / 60000);
+  if (m <= 0) return null;
+  if (m < 60) return `${m} daqiqa`;
+  const h = Math.floor(m / 60);
+  return h < 24 ? `${h} soat ${m % 60 ? (m % 60) + ' daq' : ''}`.trim() : `${Math.floor(h / 24)} kun ${h % 24} soat`;
+};
+const weight = (w) => (w === null || w === undefined || w === '' ? '' : `${Number(w)} t`);
+const som = (n) => (n === null || n === undefined || n === '' ? '—' : UI.fmt(Math.round(Number(n))));
+const mln = (n) => { const v = Number(n) || 0; return v >= 1e6 ? `${(v / 1e6).toFixed(1).replace('.', ',').replace(',0', '')} mln` : UI.fmt(v); };
+const initials = (n) => String(n || '?').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+const shortName = (n) => String(n || '').split(' (')[0];
+const monthStart = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); };
+const localInput = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+// ── So'rov holati ──
+const isOpen = (r) => r.status === 'open' || r.status === 'expired';
+const activeOffers = (r) => (r.offers || []).filter((f) => f.status === 'active');
+const isMoving = (r) => r.status === 'awarded' && r.order && ['loading', 'on_road'].includes(r.order.status);
+const isTracked = (r) => r.status === 'awarded' && r.order && ['pending', 'loading', 'on_road'].includes(r.order.status);
+function reqState(r) {
+  if (r.status === 'cancelled') return ['Bekor qilindi', 'st-cancelled'];
+  if (isOpen(r)) {
+    const n = activeOffers(r).length;
+    if (r.status === 'expired') return n ? [`Muddat tugadi · ${n} taklif`, 'st-loading'] : ["Muddat tugadi, taklif yo'q", 'st-cancelled'];
+    return n ? [`${n} ta taklif`, 'st-loading'] : ['Taklif kutilmoqda', 'st-pending'];
+  }
+  const o = r.order;
+  if (!o) return ['Tanlandi', 'st-pending'];
+  if (o.status === 'pending') return o.driver ? ['Mashina biriktirildi', 'st-pending'] : ['Mashina tayinlanmoqda', 'st-pending'];
+  if (o.status === 'cancelled') return ['Logistika bekor qildi', 'st-cancelled'];
+  return [OST[o.status] || o.status, `st-${o.status}`];
+}
+const pill = (r) => { const [l, c] = reqState(r); return `<span class="pill ${c}">${esc(l)}</span>`; };
+function deadlineTag(r) {
+  if (!isOpen(r)) return '';
+  const l = left(r.offer_deadline);
+  return l ? `<span class="dl">${icon('clock', 'ico')}${esc(l)} qoldi</span>` : `<span class="dl over">${icon('clock', 'ico')}Takliflar qabuli tugagan</span>`;
+}
+function searchHit(r) {
+  if (!S.q) return true;
+  const q = S.q.toLowerCase();
+  return [r.request_no, r.from_city, r.to_city, r.cargo_name, r.accepted_offer && r.accepted_offer.carrier.name, r.order && r.order.order_no,
+    r.order && r.order.vehicle && r.order.vehicle.plate_number].some((x) => String(x || '').toLowerCase().includes(q));
+}
+const withOffers = () => S.reqs.filter((r) => isOpen(r) && activeOffers(r).length);
+
+// ── Yuklash ──
+async function load(silent) {
+  try {
+    const [me, reqs, partners] = await Promise.all([
+      Api.get('/api/v1/core/me'), Api.get('/api/v1/core/shipper/requests'), Api.get('/api/v1/core/shipper/partners')]);
+    Object.assign(S, { me, reqs, partners });
+  } catch (e) {
+    if (!silent) {
+      document.getElementById('main').innerHTML = `<section class="card"><h2>Ma'lumot yuklanmadi</h2><div class="err-box">${esc(e.message)}</div><div><button class="btn" id="retry">Qayta urinish</button></div></section>`;
+      document.getElementById('retry').onclick = async () => { if (await load()) route(); };
+    }
+    return false;
+  }
+  chrome();
+  if (silent && S.view !== 'yangi') render();
+  return true;
+}
+function chrome() {
+  const c = S.me && S.me.company;
+  document.getElementById('coName').textContent = c ? c.name : '—';
+  document.getElementById('coSub').textContent = `Logistika bo'limi · ${S.partners.length} hamkor`;
+  const n = withOffers().length, el = document.getElementById('cntOffers');
+  el.textContent = n; el.classList.toggle('hide', !n);
+  document.querySelectorAll('.nv').forEach((a) => {
+    const on = a.dataset.v === S.view;
+    a.classList.toggle('on', on);
+    if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+}
+
+// ── Umumiy qismlar ──
+function topbar(title, sub) {
+  const name = (S.me && S.me.full_name) || 'Yuk beruvchi';
+  return `<header class="top">
+    <label class="search">${icon('search', 'ico')}<input type="search" id="q" placeholder="Yuk raqami, shahar yoki kompaniya" aria-label="Qidirish" value="${esc(S.q)}"></label>
+    <div class="right">
+      ${S.view !== 'yangi' ? `<a class="btn pri" href="#yangi">${icon('plus', 'ico')}Yangi yuk</a>` : ''}
+      <button class="me" id="meBtn" aria-label="${esc(shortName(name))}: paneldan chiqish"><span class="av">${esc(initials(name))}</span><span>${esc(shortName(name))}</span></button>
+    </div>
+  </header>
+  <div class="head"><div><h1>${esc(title)}</h1><p>${esc(sub)}</p></div>
+    ${Api.cfg.demo ? '<span class="demo-tag" style="margin-left:auto">DEMO · soxta ma\'lumotlar</span>' : ''}</div>`;
+}
+function reqTable(list, opts = {}) {
+  if (!list.length) return `<div class="empty">${esc(opts.empty || "Yuk so'rovi yo'q")}</div>`;
+  return `<div class="tbl-wrap"><table class="tbl"><thead><tr>
+    <th scope="col">Yuk</th><th scope="col">Yo'nalish</th><th scope="col">Yuklash</th><th scope="col">Holat</th><th scope="col">Narx</th>
+  </tr></thead><tbody>${list.map((r) => `<tr data-r="${esc(r.id)}">
+    <td><button class="open" data-r="${esc(r.id)}">${esc(r.request_no)}</button></td>
+    <td><div style="font-weight:600">${esc(r.from_city)} → ${esc(r.to_city)}</div>
+      <div class="sub">${esc(r.cargo_name)}${r.cargo_weight ? ' · ' + esc(weight(r.cargo_weight)) : ''}${r.accepted_offer ? ' · ' + esc(r.accepted_offer.carrier.name) : ''}</div></td>
+    <td class="mono" style="font-size:13px">${r.pickup_date ? esc(dm(r.pickup_date)) : '—'}</td>
+    <td>${pill(r)}</td>
+    <td class="mono" style="font-size:13px">${r.accepted_offer ? esc(som(r.accepted_offer.price_total)) : (isOpen(r) && activeOffers(r).length ? `<span class="sub">dan ${esc(som(Math.min(...activeOffers(r).map((f) => +f.price_total))))}</span>` : '<span class="sub">—</span>')}</td>
+  </tr>`).join('')}</tbody></table></div>`;
+}
+function kpis() {
+  const moving = S.reqs.filter(isMoving);
+  const loading = moving.filter((r) => r.order.status === 'loading').length;
+  const wait = withOffers();
+  const offersN = wait.reduce((s, r) => s + activeOffers(r).length, 0);
+  const nearest = wait.filter((r) => r.status === 'open').sort((a, b) => new Date(a.offer_deadline) - new Date(b.offer_deadline))[0];
+  const ms = monthStart();
+  const done = S.reqs.filter((r) => r.order && r.order.status === 'delivered' && new Date(r.order.updated_at) >= ms).length;
+  const spent = S.reqs.filter((r) => r.accepted_offer && r.order && r.order.status !== 'cancelled' && new Date(r.created_at) >= ms)
+    .reduce((s, r) => s + Number(r.accepted_offer.price_total || 0), 0);
+  const k = (cls, bg, fg, ic, label, val, sub, href) =>
+    `<a class="kpi${cls}" href="${href}"><span class="kl"><i style="background:${bg};color:${fg}">${icon(ic, 'ico')}</i>${label}</span><span class="kv">${val}</span><span class="ks">${sub}</span></a>`;
+  return `<section class="kpis" aria-label="Ko'rsatkichlar">
+    ${k('', 'var(--blue-bg)', 'var(--blue)', 'route', "Yo'lda", moving.length, moving.length ? `${moving.length - loading} yo'lda · ${loading} yuklanmoqda` : "Hozir yo'lda yuk yo'q", '#kuzatish')}
+    ${k(wait.length ? ' alert' : '', 'var(--orange-bg)', '#C2410C', 'list', 'Tanlov kutmoqda', wait.length, wait.length ? `<span style="color:var(--orange-ink);font-weight:500">${offersN} ta taklif${nearest ? ` · qabul ${esc(left(nearest.offer_deadline) || '')} qoldi` : ''}</span>` : "Tanlanadigan taklif yo'q", '#yuklar?f=offers')}
+    ${k('', 'var(--green-bg)', 'var(--green)', 'check', 'Bu oy yetkazildi', done, `${S.reqs.filter((r) => r.status === 'awarded').length} ta so'rov tanlangan`, '#yuklar?f=delivered')}
+    ${k('', 'var(--gray-bg)', 'var(--gray)', 'chart', 'Bu oy xarajat', esc(mln(spent)), "tanlangan takliflar jami, so'm", '#yuklar?f=awarded')}
+  </section>`;
+}
+/** Takliflarni yonma-yon solishtirish (Freightos uslubida narx tarkibi bilan) */
+function compareBlock(r, max) {
+  const offers = activeOffers(r).slice().sort((a, b) => a.price_total - b.price_total).slice(0, max || 3);
+  if (!offers.length) return `<div class="empty">Hali taklif yo'q. So'rov ${r.targets.length} ta hamkorga yuborilgan.</div>`;
+  const lo = Math.min(...offers.map((f) => +f.price_total));
+  const hi = Math.max(...offers.map((f) => +f.price_total));
+  const h = r.route_history && r.route_history.count ? r.route_history : null;
+  const min = Math.min(lo, h ? +h.min : lo), maxv = Math.max(hi, h ? +h.max : hi);
+  const pos = (v) => (maxv === min ? 50 : Math.round(((v - min) / (maxv - min)) * 96));
+  const row = (label, fn, cls) => `<tr${cls ? ` class="${cls}"` : ''}><th scope="row">${label}</th>${offers.map((f) => `<td${cls === 'tot' && +f.price_total === lo ? ' class="best-p"' : ''}>${fn(f)}</td>`).join('')}</tr>`;
+  return `<div class="range" aria-label="Narxlar oralig'i">
+      <div class="rl"><span>Takliflar: ${esc(som(lo))} – ${esc(som(hi))} so'm</span>${h ? `<span>Oldingi ${h.count} reysingiz o'rtachasi: <b class="mono">${esc(som(h.avg))}</b></span>` : "<span>Bu yo'nalishda oldingi reysingiz yo'q</span>"}</div>
+      <div class="rb">${offers.map((f) => `<i class="${+f.price_total === lo ? 'lo' : ''}" style="left:${pos(+f.price_total)}%" title="${esc(f.carrier.name)}"></i>`).join('')}${h ? `<i class="avg" style="left:${pos(+h.avg)}%" title="O'rtacha narxingiz"></i>` : ''}</div>
+    </div>
+    <div class="tbl-wrap"><table class="cmp"><thead><tr><th scope="col"><span class="hide">Ko'rsatkich</span></th>${offers.map((f) => `<th scope="col">${esc(f.carrier.name)}</th>`).join('')}</tr></thead><tbody>
+      ${row('Asosiy narx', (f) => `<span class="mono">${esc(som(f.price_base))}</span>`)}
+      ${row('Yuklash, kutish', (f) => `<span class="mono">${esc(som(f.price_loading))}</span>`)}
+      ${row('Hujjatlar', (f) => `<span class="mono">${esc(som(f.price_docs))}</span>`)}
+      ${row("Jami, so'm", (f) => esc(som(f.price_total)), 'tot')}
+      ${row('Mashina tayyor', (f) => `<span class="mono">${f.ready_at ? esc(dm(f.ready_at)) : '—'}</span>`)}
+      ${row('Mashina', (f) => esc(f.vehicle_note || '—'))}
+      ${row('Yetkazgan reyslari', (f) => esc(f.delivered_orders))}
+    </tbody></table></div>
+    <div class="grid3" style="grid-template-columns:repeat(${offers.length},minmax(0,1fr))">${offers.map((f) =>
+      `<button class="btn ${+f.price_total === lo ? 'pri' : ''}" data-accept="${esc(f.id)}" data-req="${esc(r.id)}">Tanlash</button>`).join('')}</div>`;
+}
+
+// ── Sahifalar ──
+const VIEWS = {
+  bosh() {
+    const list = S.reqs.filter((r) => (isOpen(r) || isTracked(r) || (r.order && new Date(r.updated_at) > Date.now() - 3 * 864e5)) && searchHit(r)).slice(0, 8);
+    const cand = withOffers();
+    if (!cand.find((r) => r.id === S.sel)) S.sel = cand.length ? cand.slice().sort((a, b) => new Date(a.offer_deadline) - new Date(b.offer_deadline))[0].id : null;
+    const sel = cand.find((r) => r.id === S.sel);
+    return `${topbar('Yuklarim', `Bugun, ${new Date().toLocaleDateString('uz-UZ', { day: 'numeric', month: 'long' })} · so'rovlar, takliflar va yo'ldagi yuklar`)}
+    ${kpis()}
+    <div class="row">
+      <section class="card" style="flex:5 1 520px" aria-labelledby="h-act">
+        <div class="ch"><h2 id="h-act">Faol va yaqindagi yuklar</h2><a class="link" href="#yuklar">Barchasi →</a></div>
+        ${reqTable(list, { empty: S.q ? "Qidiruv bo'yicha topilmadi" : "Hozir faol yuk yo'q. Yangi yuk so'rovini yuboring." })}
+      </section>
+      <section class="card" style="flex:4 1 420px" aria-labelledby="h-cmp">
+        <div class="ch"><h2 id="h-cmp">Takliflarni solishtirish</h2>
+          ${cand.length > 1 ? `<label class="f" style="margin-left:auto;flex-direction:row;align-items:center;gap:8px"><span class="hide">So'rovni tanlang</span><select id="selReq" style="min-height:36px">${cand.map((r) => `<option value="${esc(r.id)}" ${r.id === S.sel ? 'selected' : ''}>${esc(r.request_no)} · ${esc(r.from_city)} → ${esc(r.to_city)}</option>`).join('')}</select></label>` : ''}</div>
+        ${sel ? `<div style="display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:0"><span class="mono muted" style="font-size:12px">${esc(sel.request_no)}</span>
+            <div style="font-size:18px;font-weight:700">${esc(sel.from_city)} → ${esc(sel.to_city)}${sel.cargo_weight ? ', ' + esc(weight(sel.cargo_weight)) : ''}</div>
+            <div class="muted" style="font-size:13px">${esc(sel.cargo_name)}${sel.pickup_date ? ' · yuklash ' + esc(dm(sel.pickup_date)) : ''}</div></div>${deadlineTag(sel)}</div>
+          ${compareBlock(sel)}`
+          : `<div class="empty">Hozir tanlanadigan taklif yo'q.<br>Yuk so'rovini yuboring: hamkor logistika kompaniyalari narx taklif qiladi.</div><div><a class="btn" href="#yangi">${icon('plus', 'ico')}Yangi yuk so'rovi</a></div>`}
+      </section>
+    </div>`;
+  },
+  yuklar() {
+    const F = [['all', 'Hammasi'], ['offers', 'Tanlov kutmoqda'], ['open', 'Taklif kutilmoqda'], ['moving', "Yo'lda"], ['awarded', 'Tanlangan'], ['delivered', 'Yetkazildi'], ['cancelled', 'Bekor qilingan']];
+    const by = {
+      all: () => true, offers: (r) => isOpen(r) && activeOffers(r).length > 0, open: (r) => r.status === 'open' && !activeOffers(r).length,
+      moving: isMoving, awarded: (r) => r.status === 'awarded', delivered: (r) => !!r.order && r.order.status === 'delivered',
+      cancelled: (r) => r.status === 'cancelled' || (!!r.order && r.order.status === 'cancelled'),
+    };
+    const fn = by[S.filter] || by.all;
+    const list = S.reqs.filter((r) => fn(r) && searchHit(r));
+    return `${topbar("Yuk so'rovlari", "So'rovni bosing: takliflar, tanlash, buyurtma holati va haydovchi")}
+    <section class="card">
+      <div class="chips" role="group" aria-label="Holat bo'yicha saralash">${F.map(([k, l]) => `<button class="chip${S.filter === k ? ' on' : ''}" data-f="${k}" aria-pressed="${S.filter === k}">${l} ${S.reqs.filter(by[k]).length}</button>`).join('')}</div>
+      ${reqTable(list, { empty: "Bu bo'limda so'rov yo'q" })}
+    </section>`;
+  },
+  yangi() {
+    if (!S.newKey) S.newKey = Api.uid();
+    const dl = new Date(Date.now() + 4 * 3600e3); dl.setMinutes(0, 0, 0);
+    const pk = new Date(); pk.setDate(pk.getDate() + 1); pk.setHours(8, 0, 0, 0);
+    return `${topbar('Yangi yuk', "Yukni kiriting va hamkorlarni tanlang. Ular muddat tugaguncha narx taklif qiladi, siz bittasini tanlaysiz.")}
+    <form class="row" id="newForm" style="align-items:flex-start" novalidate>
+      <div style="flex:3 1 520px;min-width:0;display:flex;flex-direction:column;gap:16px">
+        <section class="card"><h2>1. Yo'nalish</h2>
+          <div class="grid2">
+            <label class="f"><span>Qayerdan (shahar) <span class="req">*</span></span><input name="from_city" required maxlength="100" placeholder="Masalan, Navoiy" list="cities" autocomplete="off"></label>
+            <label class="f"><span>Qayerga (shahar) <span class="req">*</span></span><input name="to_city" required maxlength="100" placeholder="Masalan, Samarqand" list="cities" autocomplete="off"></label>
+            <label class="f">Yuklash manzili<input name="from_address" maxlength="300" placeholder="Masalan, zavod ombori"></label>
+            <label class="f">Tushirish manzili<input name="to_address" maxlength="300" placeholder="Ko'cha, ombor, bozor"></label>
+          </div>
+          <datalist id="cities">${Object.keys(CITY_NAMES).map((c) => `<option value="${esc(c)}"></option>`).join('')}</datalist>
+        </section>
+        <section class="card"><h2>2. Yuk</h2>
+          <div class="grid2">
+            <label class="f"><span>Yuk nomi <span class="req">*</span></span><input name="cargo_name" required maxlength="200" placeholder="Masalan, un, qopda (50 kg)"></label>
+            <label class="f">Og'irligi, tonna<input name="cargo_weight" inputmode="decimal" placeholder="Masalan, 20"></label>
+          </div>
+          <fieldset class="seg"><legend>Transport turi</legend>
+            <label><input type="radio" name="car_type_needed" value="" checked>Farqi yo'q</label>
+            ${TYPES.map(([k, l]) => `<label><input type="radio" name="car_type_needed" value="${k}">${l}</label>`).join('')}
+          </fieldset>
+        </section>
+        <section class="card"><h2>3. Vaqt va aloqa</h2>
+          <div class="grid2">
+            <label class="f">Yuklash vaqti<input type="datetime-local" name="pickup_date" value="${esc(localInput(pk))}"></label>
+            <label class="f"><span>Takliflar qabuli tugaydi <span class="req">*</span></span><input type="datetime-local" name="offer_deadline" required value="${esc(localInput(dl))}"></label>
+          </div>
+          <div class="quick" role="group" aria-label="Takliflar muddatini tez tanlash">
+            <button type="button" class="chip" data-dl="2">2 soatdan keyin</button><button type="button" class="chip" data-dl="4">4 soatdan keyin</button>
+            <button type="button" class="chip" data-dl="18">Bugun 18:00</button><button type="button" class="chip" data-dl="t10">Ertaga 10:00</button>
+          </div>
+          <div class="grid2">
+            <label class="f">Aloqa telefoni<input type="tel" name="contact_phone" maxlength="30" value="${esc((S.me && S.me.phone) || '')}" placeholder="+998"></label>
+            <label class="f">Izoh logistika kompaniyalariga<input name="notes" maxlength="1000" placeholder="Masalan, qoplar palletda, yuklash 1 soat"></label>
+          </div>
+        </section>
+      </div>
+      <aside class="card" style="flex:2 1 360px" aria-labelledby="h-tg">
+        <h2 id="h-tg">4. Kimga yuboramiz</h2>
+        <p class="muted" style="margin:0;font-size:13px">So'rovni faqat siz tanlagan hamkor logistika kompaniyalari ko'radi. Ular bir-birining narxini ko'rmaydi.</p>
+        ${S.partners.length ? `<div style="display:flex;flex-direction:column;gap:8px" role="group" aria-labelledby="h-tg">${S.partners.map((p) => `<label class="partner"><input type="checkbox" name="target" value="${esc(p.id)}" checked>
+          <span class="grow"><b>${esc(p.name)}</b><span>${esc(p.vehicles)} ta transport · ${esc(p.delivered_orders)} ta yetkazilgan reys${+p.my_orders ? ` · siz bilan ${esc(p.my_orders)} reys` : ''}</span></span></label>`).join('')}</div>`
+          : "<div class=\"err-box\">Hamkor logistika kompaniyasi yo'q. Hamkorlarni Karvandor administratori qo'shadi.</div>"}
+        <div class="err-box hide" id="formErr" role="alert"></div>
+        <div style="border-top:1px solid var(--line2);padding-top:14px;display:flex;flex-direction:column;gap:10px">
+          <button type="submit" class="btn pri" id="sendReq" style="min-height:48px;font-size:15px" ${S.partners.length ? '' : 'disabled'}>So'rovni yuborish</button>
+          <p class="muted" style="margin:0;font-size:12px">Takliflar shu yerda va "Yuk so'rovlari" bo'limida ko'rinadi. Taklifni tanlaganingizda logistika kompaniyasida buyurtma ochiladi.</p>
+        </div>
+      </aside>
+    </form>`;
+  },
+  kuzatish() {
+    const list = S.reqs.filter((r) => isTracked(r) && searchHit(r));
+    return `${topbar('Kuzatish', 'Tanlangan yuklar: holat, haydovchi va oxirgi joylashuv')}
+    <div class="row">
+      <section class="card" style="flex:3 1 520px" aria-labelledby="h-map">
+        <div class="ch"><h2 id="h-map">Xarita</h2><span class="legend" style="margin-left:auto;flex-wrap:wrap"><i style="background:var(--blue)"></i>Yo'lda <i style="background:var(--orange);margin-left:6px"></i>Yuklanmoqda <i style="background:#334155;margin-left:6px"></i>Mashina kutilmoqda</span></div>
+        <div class="map" id="map" style="min-height:460px"><div class="fallback" id="mapNote">Xarita yuklanmoqda…</div></div>
+      </section>
+      <section class="card" style="flex:2 1 340px" aria-labelledby="h-trk">
+        <h2 id="h-trk">Yuklar</h2>
+        ${list.length ? list.map((r) => {
+          const o = r.order, p = o.position;
+          return `<div class="li"><div style="flex:1;min-width:0"><div class="t">${esc(r.from_city)} → ${esc(r.to_city)} ${pill(r)}</div>
+            <div class="s">${esc(r.request_no)} · ${esc(r.accepted_offer ? r.accepted_offer.carrier.name : '')}${o.driver ? ' · ' + esc(o.driver.name) : ''}${o.vehicle ? ' · ' + esc(o.vehicle.plate_number) : ''}</div>
+            <div class="s">${p ? `Joylashuv ${esc(ago(p.recorded_at))}` : (o.status === 'pending' ? 'Logistika kompaniyasi mashina tayinlamoqda' : 'Joylashuv hali kelmagan')}</div></div>
+            <button class="btn sm" data-r="${esc(r.id)}">Batafsil</button></div>`; }).join('')
+          : "<div class=\"empty\">Hozir kuzatiladigan yuk yo'q. Taklif tanlangandan keyin yuk shu yerda ko'rinadi.</div>"}
+      </section>
+    </div>`;
+  },
+  hamkorlar() {
+    return `${topbar('Hamkor kompaniyalar', "Yuk so'rovlaringizni ko'radigan logistika kompaniyalari")}
+    <section class="card">${S.partners.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr>
+      <th scope="col">Kompaniya</th><th scope="col">Transport</th><th scope="col">Karvandor'da yetkazgan</th><th scope="col">Siz bilan reyslar</th><th scope="col">Holat</th>
+    </tr></thead><tbody>${S.partners.map((p) => `<tr style="cursor:default">
+      <td style="font-weight:600">${esc(p.name)}</td><td class="mono">${esc(p.vehicles)}</td><td class="mono">${esc(p.delivered_orders)}</td><td class="mono">${esc(p.my_orders)}</td>
+      <td><span class="pill ${p.status === 'approved' ? 'st-free' : 'st-cancelled'}">${p.status === 'approved' ? 'Faol hamkor' : "To'xtatilgan"}</span></td></tr>`).join('')}</tbody></table></div>
+      <p class="muted" style="margin:0;font-size:12.5px">Yangi hamkor qo'shish uchun Karvandor administratoriga murojaat qiling: logistika kompaniyasi tizimda ro'yxatdan o'tgan bo'lishi kerak.</p>`
+      : "<div class=\"empty\">Hamkor logistika kompaniyasi yo'q. Hamkorlarni Karvandor administratori qo'shadi.</div>"}</section>`;
+  },
+};
+
+function render() {
+  const main = document.getElementById('main');
+  main.innerHTML = VIEWS[S.view]();
+  chrome();
+  const q = document.getElementById('q');
+  if (q) q.addEventListener('input', () => {
+    S.q = q.value.trim();
+    const pos = q.selectionStart;
+    if (S.view === 'yangi') return;
+    render();
+    const n = document.getElementById('q'); n.focus(); n.setSelectionRange(pos, pos);
+  });
+  document.getElementById('meBtn').onclick = () => { if (confirm('Paneldan chiqasizmi?')) Api.logout(); };
+  main.querySelectorAll('[data-f]').forEach((b) => (b.onclick = () => { S.filter = b.dataset.f; render(); }));
+  main.querySelectorAll('tr[data-r]').forEach((tr) => (tr.onclick = (e) => { if (e.target.closest('a,button')) return; openReq(tr.dataset.r); }));
+  main.querySelectorAll('button[data-r]').forEach((b) => (b.onclick = () => openReq(b.dataset.r)));
+  main.querySelectorAll('[data-accept]').forEach((b) => (b.onclick = () => accept(b.dataset.req, b.dataset.accept, b)));
+  const sr = document.getElementById('selReq'); if (sr) sr.onchange = () => { S.sel = sr.value; render(); };
+  if (document.getElementById('map')) drawMap(document.getElementById('map'), S.reqs.filter(isTracked));
+  if (S.view === 'yangi') bindNew();
+}
+
+// ── Taklifni tanlash ──
+async function accept(reqId, offerId, btn) {
+  const r = S.reqs.find((x) => x.id === reqId);
+  const f = r && (r.offers || []).find((x) => x.id === offerId);
+  if (!f) return;
+  if (!confirm(`${f.carrier.name} taklifini tanlaysizmi?\n\nJami: ${som(f.price_total)} so'm\n${r.from_city} → ${r.to_city}, ${r.cargo_name}\n\nKompaniyada buyurtma ochiladi, qolgan takliflar rad etiladi.`)) return;
+  if (btn) btn.disabled = true;
+  try {
+    const res = await Api.post(`/api/v1/core/shipper/offers/${encodeURIComponent(offerId)}/accept`, {});
+    UI.toast(`${f.carrier.name} tanlandi: ${res.order ? res.order.order_no : 'buyurtma ochildi'}`);
+    await load(true);
+    openReq(reqId);
+  } catch (e) {
+    UI.toast(e.message);
+    if (btn) btn.disabled = false;
+  }
+}
+
+// ── Yangi yuk ──
+function bindNew() {
+  const form = document.getElementById('newForm');
+  form.querySelectorAll('[data-dl]').forEach((b) => (b.onclick = () => {
+    const d = new Date(), v = b.dataset.dl;
+    if (v === '18') d.setHours(18, 0, 0, 0);
+    else if (v === 't10') { d.setDate(d.getDate() + 1); d.setHours(10, 0, 0, 0); }
+    else { d.setTime(Date.now() + Number(v) * 3600e3); d.setSeconds(0, 0); }
+    form.elements.offer_deadline.value = localInput(d);
+  }));
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const err = document.getElementById('formErr');
+    const fail = (m, field) => { err.textContent = m; err.classList.remove('hide'); if (field && form.elements[field]) form.elements[field].focus(); };
+    err.classList.add('hide');
+    const fd = new FormData(form), body = {}, targets = fd.getAll('target');
+    for (const [k, v] of fd.entries()) { if (k === 'target') continue; const s = String(v).trim(); if (s) body[k] = s; }
+    const miss = [['from_city', 'Qayerdan'], ['to_city', 'Qayerga'], ['cargo_name', 'Yuk nomi'], ['offer_deadline', 'Takliflar muddati']].filter(([k]) => !body[k]);
+    if (miss.length) return fail(`To'ldiring: ${miss.map(([, l]) => l).join(', ')}`, miss[0][0]);
+    if (!targets.length) return fail('Kamida bitta hamkor kompaniyani belgilang');
+    if (body.cargo_weight) body.cargo_weight = body.cargo_weight.replace(',', '.');
+    for (const k of ['pickup_date', 'offer_deadline']) if (body[k]) body[k] = new Date(body[k]).toISOString();
+    if (new Date(body.offer_deadline) <= new Date()) return fail("Takliflar muddati kelajakda bo'lsin", 'offer_deadline');
+    if (body.pickup_date && new Date(body.offer_deadline) > new Date(body.pickup_date)) return fail('Takliflar qabuli yuklash vaqtidan oldin tugashi kerak', 'offer_deadline');
+    const btn = document.getElementById('sendReq'); btn.disabled = true;
+    try {
+      const r = await Api.post('/api/v1/core/shipper/requests', { ...body, targets }, { idem: S.newKey });
+      S.newKey = null;
+      UI.toast(`${r.request_no} ${targets.length} ta hamkorga yuborildi`);
+      await load(true);
+      location.hash = '#bosh';
+      openReq(r.id);
+    } catch (ex) {
+      fail(ex.message);
+    } finally { btn.disabled = false; }
+  });
+}
+
+// ── So'rov varag'i ──
+const sheet = document.getElementById('sheet'), sheetBg = document.getElementById('sheetBg');
+let lastFocus = null, sheetMap = null;
+function closeSheet() {
+  if (sheetMap) { try { sheetMap.remove(); } catch { /* eski xarita */ } sheetMap = null; }
+  sheet.classList.remove('on'); sheetBg.classList.remove('on'); sheet.innerHTML = '';
+  if (lastFocus && document.body.contains(lastFocus)) lastFocus.focus();
+}
+sheetBg.onclick = closeSheet;
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet.classList.contains('on')) closeSheet(); });
+
+async function openReq(id) {
+  if (!sheet.classList.contains('on')) lastFocus = document.activeElement;
+  let r = S.reqs.find((x) => x.id === id);
+  sheet.innerHTML = '<div class="loading">Yuklanmoqda…</div>';
+  sheet.classList.add('on'); sheetBg.classList.add('on');
+  try { r = await Api.get(`/api/v1/core/shipper/requests/${encodeURIComponent(id)}`); }
+  catch (e) {
+    if (!r) {
+      sheet.innerHTML = `<div class="sb"><div class="err-box">${esc(e.message)}</div><div><button class="btn" id="shClose">Yopish</button></div></div>`;
+      document.getElementById('shClose').onclick = closeSheet;
+      return;
+    }
+  }
+  const i = S.reqs.findIndex((x) => x.id === r.id); if (i >= 0) S.reqs[i] = r;
+  drawSheet(r);
+}
+function orderSteps(r) {
+  const o = r.order, hist = o.history || [];
+  if (o.status === 'cancelled') return `<div class="err-box">Logistika kompaniyasi buyurtmani bekor qildi${o.cancel_reason ? `: ${esc(o.cancel_reason)}` : ''}. Yangi so'rov yuborishingiz mumkin.</div>`;
+  const at = (to) => { const h = hist.find((x) => x.action === 'core.order.status' && x.data && x.data.to === to); return h ? h.at : null; };
+  const assigned = hist.filter((x) => x.action === 'core.order.assign').pop();
+  // Erishilgan oxirgi bosqich: yuklanmoqda va yo'lda — hozir davom etayotgan bosqich
+  const reached = { pending: o.driver ? 1 : 0, loading: 2, on_road: 3, delivered: 4 }[o.status];
+  const live = ['loading', 'on_road'].includes(o.status);
+  const steps = [
+    ['Taklif tanlandi, buyurtma ochildi', (hist.find((x) => x.action === 'core.order.create') || {}).at || o.created_at],
+    ['Mashina va haydovchi biriktirildi', assigned && assigned.at],
+    ['Yuklanmoqda', at('loading')],
+    ["Yo'lda", at('on_road')],
+    ['Yetkazildi', at('delivered')],
+  ];
+  return `<ol class="steps">${steps.map(([l, t], idx) => {
+    const cls = idx === reached && live ? 'cur' : (idx <= reached ? 'done' : 'todo');
+    return `<li class="${cls}"><span class="sd"></span><span>${esc(l)}</span><span class="tm">${t ? esc(dm(t)) : ''}</span></li>`; }).join('')}</ol>`;
+}
+function offerCard(f, lo, r) {
+  return `<div class="offer${+f.price_total === lo ? ' lo' : ''}">
+    <div class="oh"><b style="font-size:15px">${esc(f.carrier.name)}</b>${+f.price_total === lo ? '<span class="best">Eng arzon</span>' : ''}<span class="muted" style="margin-left:auto;font-size:12px">${esc(ago(f.updated_at))}</span></div>
+    <div class="op">${esc(som(f.price_total))} <span style="font-size:13px;font-family:var(--ff);color:var(--ink3)">so'm</span></div>
+    <div class="ob"><span>Asosiy<b>${esc(som(f.price_base))}</b></span><span>Yuklash, kutish<b>${esc(som(f.price_loading))}</b></span><span>Hujjatlar<b>${esc(som(f.price_docs))}</b></span></div>
+    <div class="muted" style="font-size:13px">${f.ready_at ? `Mashina tayyor <b class="mono" style="color:var(--ink)">${esc(dm(f.ready_at))}</b> · ` : ''}${f.vehicle_note ? esc(f.vehicle_note) + ' · ' : ''}${esc(f.delivered_orders)} ta yetkazilgan reys</div>
+    ${f.note ? `<div style="font-size:13px">${esc(f.note)}</div>` : ''}
+    <button class="btn ${+f.price_total === lo ? 'pri' : ''}" data-accept="${esc(f.id)}" data-req="${esc(r.id)}">Shu taklifni tanlash</button>
+  </div>`;
+}
+function drawSheet(r) {
+  const act = activeOffers(r).slice().sort((a, b) => a.price_total - b.price_total);
+  const lo = act.length ? Math.min(...act.map((f) => +f.price_total)) : null;
+  const rejected = (r.offers || []).filter((f) => f.status === 'rejected').length;
+  const o = r.order, a = r.accepted_offer;
+  sheet.innerHTML = `<div class="sh"><span class="mono" style="font-size:13px;color:var(--ink2)">${esc(r.request_no)}</span>${pill(r)}
+      <button class="icon-btn" id="shClose" aria-label="Yopish" style="margin-left:auto">${icon('x', 'ico')}</button></div>
+    <div class="sb">
+      <h2 id="sheetTitle">${esc(r.from_city)} → ${esc(r.to_city)}</h2>
+      <ol class="stops">
+        <li><span class="dot" style="background:var(--side)"></span><span><b>Yuklash${r.pickup_date ? ' · ' + esc(dm(r.pickup_date)) : ''}</b><br>${esc(r.from_address || r.from_city)}</span></li>
+        <li><span class="dot" style="background:var(--orange)"></span><span><b>Tushirish</b><br>${esc(r.to_address || r.to_city)}</span></li>
+      </ol>
+      <div class="facts">
+        <div><small>Yuk</small><b>${esc(r.cargo_name)}${r.cargo_weight ? ' · ' + esc(weight(r.cargo_weight)) : ''}</b></div>
+        <div><small>Transport turi</small><b>${esc(r.car_type_needed ? typeName(r.car_type_needed) : "Farqi yo'q")}</b></div>
+        <div><small>Takliflar qabuli</small><b class="mono">${esc(dm(r.offer_deadline))}</b></div>
+        <div><small>Yuborilgan</small><b>${esc(r.targets.map((t) => t.name).join(', ') || '—')}</b></div>
+        ${r.notes ? `<div style="grid-column:1/-1"><small>Izoh</small>${esc(r.notes)}</div>` : ''}
+      </div>
+      ${r.status === 'cancelled' ? `<div class="err-box">So'rov bekor qilingan${r.cancel_reason ? `: ${esc(r.cancel_reason)}` : ''}</div>` : ''}
+      ${isOpen(r) ? `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0">Takliflar</h3>${deadlineTag(r)}</div>
+        ${act.length ? act.map((f) => offerCard(f, lo, r)).join('') : `<div class="empty">Hali taklif yo'q. ${r.status === 'expired' ? "Takliflar qabuli tugadi: so'rovni bekor qilib, yangisini yuborishingiz mumkin." : "Hamkorlar narx yuborishi bilan shu yerda ko'rinadi."}</div>`}` : ''}
+      ${a ? `<h3>Tanlangan taklif</h3><div class="offer acc">
+          <div class="oh"><b style="font-size:15px">${esc(a.carrier.name)}</b><span class="mono" style="margin-left:auto;font-weight:600">${esc(som(a.price_total))} so'm</span></div>
+          <div class="ob"><span>Asosiy<b>${esc(som(a.price_base))}</b></span><span>Yuklash, kutish<b>${esc(som(a.price_loading))}</b></span><span>Hujjatlar<b>${esc(som(a.price_docs))}</b></span></div>
+        </div>` : ''}
+      ${o ? `<h3>Buyurtma ${esc(o.order_no)}</h3>${orderSteps(r)}
+        <div class="facts">
+          <div style="grid-column:1/-1"><small>Haydovchi · transport</small><b>${o.driver ? `${esc(o.driver.name)}${o.vehicle ? ' · ' + esc(typeName(o.vehicle.type)) + ' ' + esc(o.vehicle.plate_number) : ''}` : 'Hali biriktirilmagan'}</b>${o.driver && o.driver.phone ? `<br><a href="tel:${esc(o.driver.phone)}" style="color:var(--blue)">${esc(o.driver.phone)}</a>` : ''}</div>
+          ${o.position ? `<div style="grid-column:1/-1"><small>Oxirgi joylashuv</small><b>${esc(ago(o.position.recorded_at))}</b></div>` : ''}
+        </div>
+        ${isTracked(r) ? '<div class="map sm" id="sheetMap"><div class="fallback" id="sheetMapNote">Xarita yuklanmoqda…</div></div>' : ''}` : ''}
+      <div class="err-box hide" id="shErr" role="alert"></div>
+      <div id="cancelBox" class="hide" style="flex-direction:column;gap:8px">
+        <label class="f"><span>Bekor qilish sababi <span class="req">*</span></span><textarea id="cancelWhy" maxlength="500"></textarea></label>
+        <button class="btn danger" id="cancelGo">So'rovni bekor qilish</button>
+      </div>
+      ${rejected ? `<p class="muted" style="margin:0;font-size:12.5px">${rejected} ta taklif rad etilgan.</p>` : ''}
+    </div>
+    <div class="sf">
+      ${isOpen(r) ? `<button class="btn danger" id="cancelOpen">So'rovni bekor qilish</button>` : ''}
+      <button class="btn" id="shClose2">Yopish</button>
+    </div>`;
+  const err = (m) => { const e = document.getElementById('shErr'); e.textContent = m; e.classList.remove('hide'); };
+  document.getElementById('shClose').onclick = closeSheet;
+  document.getElementById('shClose2').onclick = closeSheet;
+  document.getElementById('shClose').focus();
+  sheet.querySelectorAll('[data-accept]').forEach((b) => (b.onclick = () => accept(b.dataset.req, b.dataset.accept, b)));
+  const co = document.getElementById('cancelOpen');
+  if (co) co.onclick = () => { const b = document.getElementById('cancelBox'); b.classList.remove('hide'); b.style.display = 'flex'; document.getElementById('cancelWhy').focus(); };
+  const cg = document.getElementById('cancelGo');
+  if (cg) cg.onclick = async () => {
+    const why = document.getElementById('cancelWhy').value.trim();
+    if (!why) return err('Bekor qilish sababini yozing');
+    cg.disabled = true;
+    try {
+      await Api.post(`/api/v1/core/shipper/requests/${r.id}/cancel`, { note: why });
+      UI.toast(`${r.request_no} bekor qilindi`);
+      await load(true); openReq(r.id);
+    } catch (e) { err(e.message); cg.disabled = false; }
+  };
+  const sm = document.getElementById('sheetMap');
+  if (sm) drawMap(sm, [r], true);
+}
+
+// ── Xarita (MapLibre + OpenFreeMap, dispetcher paneli bilan bir xil) ──
+const CITY_NAMES = {
+  'Navoiy': [65.3792, 40.0844], 'Karmana': [65.3605, 40.1360], 'Zarafshon': [64.2009, 41.5747], 'Uchquduq': [63.5556, 42.1567],
+  'Nurota': [65.6886, 40.5614], 'Qiziltepa': [64.8500, 40.0333], 'Konimex': [65.1500, 40.2800], 'Buxoro': [64.4556, 39.7681],
+  'Kogon': [64.5517, 39.7228], 'Samarqand': [66.9597, 39.6542], 'Toshkent': [69.2401, 41.2995], 'Qarshi': [65.7891, 38.8606],
+  'Jizzax': [67.8422, 40.1158], 'Guliston': [68.7842, 40.4897], 'Termiz': [67.2783, 37.2242], 'Urganch': [60.6333, 41.5500],
+  'Nukus': [59.6100, 42.4600], 'Andijon': [72.3442, 40.7821], "Farg'ona": [71.7843, 40.3864], 'Namangan': [71.6726, 40.9983],
+};
+const norm = (s) => String(s || '').toLowerCase().replace(/[ʻʼ'‘’`]/g, '').replace(/\s+/g, ' ').trim();
+const CITY = Object.fromEntries(Object.entries(CITY_NAMES).map(([k, v]) => [norm(k), v]));
+const cityXY = (name) => { const n = norm(name); return CITY[n] || CITY[n.split(/[ ,]/)[0]] || null; };
+let ml = null, mlLoading = null;
+function loadMapLib() {
+  if (window.maplibregl) return Promise.resolve();
+  if (mlLoading) return mlLoading;
+  mlLoading = new Promise((res, rej) => {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css'; document.head.appendChild(css);
+    const s = document.createElement('script'); s.src = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js';
+    s.onload = () => { if (window.maplibregl) res(); else { mlLoading = null; rej(new Error('lib')); } };
+    s.onerror = () => { mlLoading = null; rej(new Error('lib')); };
+    document.head.appendChild(s);
+  });
+  return mlLoading;
+}
+function removeMap() { if (ml) { try { ml.remove(); } catch { /* eski xarita */ } ml = null; } }
+async function drawMap(el, list, inSheet) {
+  const noteId = inSheet ? 'sheetMapNote' : 'mapNote';
+  const fail = (why) => { const note = document.getElementById(noteId); if (note) note.textContent = why; };
+  try { await loadMapLib(); } catch {
+    fail("Xarita yuklanmadi: internetni tekshiring. Qolgan bo'limlar ishlayveradi.");
+    return;
+  }
+  if (!el || !document.body.contains(el)) return;
+  let map;
+  try {
+    map = new maplibregl.Map({ container: el, style: 'https://tiles.openfreemap.org/styles/liberty', center: [65.38, 40.08], zoom: 5.6, attributionControl: { compact: true } });
+  } catch {
+    fail("Bu qurilmada xarita ochilmadi (WebGL yo'q). Qolgan bo'limlar ishlayveradi.");
+    return;
+  }
+  if (inSheet) { if (sheetMap) { try { sheetMap.remove(); } catch { /* eski xarita */ } } sheetMap = map; } else { removeMap(); ml = map; }
+  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+  const bounds = new maplibregl.LngLatBounds();
+  const lines = [];
+  list.forEach((r) => {
+    const a = cityXY(r.from_city), b = cityXY(r.to_city);
+    const o = r.order || {};
+    const kind = o.status === 'on_road' ? 'go' : (o.status === 'loading' ? 'load' : 'wait');
+    if (a && b) { lines.push({ type: 'Feature', properties: { kind }, geometry: { type: 'LineString', coordinates: [a, b] } }); bounds.extend(a); bounds.extend(b); }
+    const p = o.position;
+    if (p && p.lat != null && p.lng != null) {
+      const m = document.createElement('div'); m.className = 'mk'; m.style.background = kind === 'go' ? '#1D4ED8' : '#EA580C'; m.title = o.driver ? o.driver.name : r.request_no;
+      const pop = new maplibregl.Popup({ offset: 12 }).setHTML(`<b>${esc(r.request_no)} · ${esc(r.from_city)} → ${esc(r.to_city)}</b><br>${esc(o.driver ? o.driver.name : '')}${o.vehicle ? ' · ' + esc(o.vehicle.plate_number) : ''}<br><span style="color:#5B6472">${esc(ago(p.recorded_at))}</span>`);
+      new maplibregl.Marker({ element: m }).setLngLat([p.lng, p.lat]).setPopup(pop).addTo(map);
+      bounds.extend([p.lng, p.lat]);
+    }
+  });
+  map.on('load', () => {
+    const note = document.getElementById(noteId); if (note) note.remove();
+    map.addSource('routes', { type: 'geojson', data: { type: 'FeatureCollection', features: lines } });
+    map.addLayer({ id: 'routes', type: 'line', source: 'routes', layout: { 'line-cap': 'round' }, paint: {
+      'line-width': 4, 'line-color': ['match', ['get', 'kind'], 'go', '#1D4ED8', 'load', '#EA580C', '#334155'] } });
+    if (!bounds.isEmpty()) map.fitBounds(bounds, { padding: 50, maxZoom: 9, duration: 0 });
+    if (!lines.length) {
+      const n = document.createElement('div'); n.className = 'fallback';
+      n.style.cssText = 'inset:auto 12px 12px 12px;background:#fff;border-radius:10px;padding:10px';
+      n.textContent = "Hozircha xaritada ko'rsatadigan yuk yo'q.";
+      el.appendChild(n);
+    }
+  });
+}
+
+// ── Marshrut (hash) ──
+function route() {
+  const [v, qs] = (location.hash.replace('#', '') || 'bosh').split('?');
+  S.view = VIEWS[v] ? v : 'bosh';
+  const f = new URLSearchParams(qs || '').get('f');
+  if (S.view === 'yuklar' && f) S.filter = f;
+  removeMap();
+  render();
+  window.scrollTo(0, 0);
+  if (S.view !== 'yangi') load(true);
+}
+
+// ── Ishga tushirish ──
+async function start() {
+  UI.hydrateIcons();
+  document.querySelectorAll('.side [data-i] svg, .brand [data-i] svg').forEach((s) => s.classList.add('ico'));
+  const r = await Api.login({ app: 'shipper', botType: 'cargo', title: 'Yuk beruvchi sifatida kirish', demoUsers: [
+    { tg: 900000031, name: 'Dilnoza Rahimova', sub: "Yuk beruvchi · Navoiy Un Zavodi logistika bo'limi", icon: 'box' },
+  ] });
+  if (!r || !r.user) return;
+  if (!(await load())) return;
+  window.addEventListener('hashchange', route);
+  route();
+  // Har 30 soniyada yangilanadi (varaq yoki forma ochiq bo'lsa qayta chizilmaydi)
+  setInterval(() => { if (!document.hidden && !sheet.classList.contains('on')) load(true); }, 30000);
+}
+start();
+})();
+</script>
+</body>
+</html>
