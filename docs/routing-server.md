@@ -13,6 +13,12 @@ tizim avvalgidek to'g'ri chiziq (×1.3) bilan hisoblaydi va mashina
 sig'imidan oshgan tumanni oddiy usulda bir nechta reysga bo'ladi.
 Valhalla yoki VROOM javob bermasa (4 soniya), xuddi shunday zaxira ishlaydi.
 
+## Panellardagi xaritalar
+
+Dispetcher, yuk beruvchi va haydovchi panellari reys chizig'ini `POST /api/v1/core/route` orqali oladi
+(kirgan foydalanuvchi uchun, ochiq proksi emas). `VALHALLA_URL` berilgan bo'lsa chiziq yo'l bo'ylab
+chiziladi va natija 6 soat serverda saqlanadi; bo'lmasa yoki Valhalla javob bermasa — avvalgidek to'g'ri chiziq.
+
 ## Qanday ishlaydi
 
 1. Zavod "Jo'natma yaratish"ni bosadi.

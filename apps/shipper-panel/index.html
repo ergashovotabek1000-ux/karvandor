@@ -598,6 +598,8 @@ async function drawMap(el, list, inSheet) {
   map.on('load', () => {
     const note = document.getElementById(noteId); if (note) note.remove();
     map.addSource('routes', { type: 'geojson', data: { type: 'FeatureCollection', features: lines } });
+    // Yo'l bo'ylab (Valhalla) — server bo'lsa chiziqlar yo'l shakliga almashadi
+    UI.roadLines(lines).then((f) => { const src = map.getSource('routes'); if (src) src.setData({ type: 'FeatureCollection', features: f }); });
     map.addLayer({ id: 'routes', type: 'line', source: 'routes', layout: { 'line-cap': 'round' }, paint: {
       'line-width': 4, 'line-color': ['match', ['get', 'kind'], 'go', '#2980b9', 'load', '#e8a300', '#1e3a4a'] } });
     if (!bounds.isEmpty()) map.fitBounds(bounds, { padding: 50, maxZoom: 9, duration: 0 });

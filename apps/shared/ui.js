@@ -172,6 +172,30 @@ P.loadMapLib = () => {
   if (!mlPromise) mlPromise = tryOne(0).then((ml) => { if (!ml) mlPromise = null; return ml; });
   return mlPromise;
 };
+/* Yo'l bo'ylab chiziq (Valhalla, /api/v1/core/route). Server bo'lmasa yoki javob bermasa — null (to'g'ri chiziq qoladi).
+   coords: [[lng,lat], …] -> Promise<[[lng,lat], …] | null> */
+const roadCache = new Map();
+P.roadShape = async (coords) => {
+  if (!window.Api || !Array.isArray(coords) || coords.length < 2 || coords.length > 25) return null;
+  const key = JSON.stringify(coords.map(c => [Math.round(c[0] * 1e4), Math.round(c[1] * 1e4)]));
+  if (roadCache.has(key)) return roadCache.get(key);
+  let shape = null;
+  try {
+    const r = await window.Api.post('/api/v1/core/route', {points: coords.map(c => ({lat: c[1], lng: c[0]}))});
+    if (r && r.source === 'valhalla' && Array.isArray(r.shape) && r.shape.length > 1) shape = r.shape.map(p => [p.lng, p.lat]);
+  } catch { /* marshrut serveri yo'q: to'g'ri chiziq */ }
+  roadCache.set(key, shape);
+  return shape;
+};
+/* GeoJSON chiziqlarini yo'l bo'ylab almashtiradi (birma-bir, server yuklanmasin) */
+P.roadLines = async (features) => {
+  const out = [];
+  for (const f of features) {
+    const shape = f.geometry && f.geometry.type === 'LineString' ? await P.roadShape(f.geometry.coordinates) : null;
+    out.push(shape ? {...f, geometry: {type: 'LineString', coordinates: shape}} : f);
+  }
+  return out;
+};
 const MAP_COLORS = {me: '#2a7d5f', shop: '#c0392b', done: '#2a7d5f', cur: '#e8a300', stop: '#1e3a4a'};
 const liveMaps = new Map();
 /** Xaritani chizish: el — konteyner, points — [{lat,lng,kind:'me'|'shop'|'stop'|'done'|'cur',label,title}].
@@ -213,6 +237,10 @@ P.renderMap = async (el, points, opts = {}) => {
       map.addLayer({id: 'route', type: 'line', source: 'route', layout: {'line-cap': 'round'},
         paint: {'line-color': '#1e3a4a', 'line-width': 4, ...(opts.dashed ? {'line-dasharray': [1.5, 1.5]} : {})}});
       route.forEach(c => bounds.extend(c));
+      P.roadShape(route).then((shape) => {
+        const src = shape && map.getSource('route');
+        if (src) src.setData({type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: shape}});
+      });
     }
     if (!bounds.isEmpty() && (pts.length > 1 || route.length > 1)) map.fitBounds(bounds, {padding: 36, maxZoom: 13, duration: 0});
   });

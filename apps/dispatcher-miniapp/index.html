@@ -734,6 +734,8 @@ async function drawMap() {
   map.on('load', () => {
     const note = document.getElementById('mapNote'); if (note) note.remove();
     map.addSource('routes', { type: 'geojson', data: { type: 'FeatureCollection', features: lines } });
+    // Yo'l bo'ylab (Valhalla) — server bo'lsa chiziqlar yo'l shakliga almashadi
+    UI.roadLines(lines).then((f) => { const src = map.getSource('routes'); if (src) src.setData({ type: 'FeatureCollection', features: f }); });
     map.addLayer({ id: 'routes', type: 'line', source: 'routes', layout: { 'line-cap': 'round' }, paint: {
       'line-width': 4,
       'line-color': ['match', ['get', 'kind'], 'late', '#c0392b', 'free', '#e8a300', 'wait', '#1e3a4a', '#2980b9'] } });

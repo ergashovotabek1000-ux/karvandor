@@ -126,4 +126,33 @@ router.post('/cargo-requests/:id/offer/withdraw', h(async (req, res) => {
   ok(res)(await call('core_cargo_offer_withdraw', { p_ctx: ctx(req), p_request: uuid(req.params.id, 'id') }));
 }));
 
+// ── Yo'l marshruti (Valhalla, OpenStreetMap): xaritalar shahar orasida yo'l bo'ylab chizadi ──
+// VALHALLA_URL bo'lmasa yoki javob bermasa: to'g'ri chiziq (source: 'straight'). Ochiq proksi emas: JWT kerak.
+const { createRouting } = require('../../dealerless/routing');
+let routing = null;
+const routeCache = new Map(); // kalit: nuqtalar; 500 tagacha, 6 soat
+function getRouting() {
+  if (!routing) routing = createRouting({ valhallaUrl: process.env.VALHALLA_URL });
+  return routing;
+}
+/** POST /route { points: [{lat,lng}, …2–25] } -> { km, min, shape: [{lat,lng}], source: 'valhalla' | 'straight' } */
+router.post('/route', h(async (req, res) => {
+  const b = obj(req.body, 'body');
+  const pts = b.points;
+  const okPts = Array.isArray(pts) && pts.length >= 2 && pts.length <= 25
+    && pts.every((p) => p && Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lng))
+      && Math.abs(Number(p.lat)) <= 90 && Math.abs(Number(p.lng)) <= 180);
+  if (!okPts) throw bad("points: 2–25 ta nuqta kerak: [{lat, lng}]");
+  const points = pts.map((p) => ({ lat: Math.round(Number(p.lat) * 1e5) / 1e5, lng: Math.round(Number(p.lng) * 1e5) / 1e5 }));
+  const key = JSON.stringify(points);
+  const hit = routeCache.get(key);
+  if (hit && Date.now() - hit.at < 6 * 3600e3) return ok(res)(hit.data);
+  const data = await getRouting().route(points);
+  if (data.source === 'valhalla') {
+    if (routeCache.size >= 500) routeCache.delete(routeCache.keys().next().value);
+    routeCache.set(key, { at: Date.now(), data });
+  }
+  ok(res)(data);
+}));
+
 module.exports = router;
