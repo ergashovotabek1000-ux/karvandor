@@ -103,7 +103,7 @@ P.esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','
 P.now = () => new Date().toTimeString().slice(0,5);
 
 /* ── Haqiqiy koordinatalar bilan sxematik xarita ──
-   Yandex Maps kaliti bo'lmasa ishlatiladi: nuqtalar lat/lng bo'yicha SVG'ga joylanadi. */
+   Internet yoki xarita kutubxonasi bo'lmasa ishlatiladi: nuqtalar lat/lng bo'yicha SVG'ga joylanadi. */
 P.geoMap = (points, opts = {}) => {
   // points: [{lat,lng,kind:'me'|'shop'|'stop'|'done'|'cur', label}]
   const pts = points.filter(p => p && p.lat != null && p.lng != null).map(p => ({...p, lat:+p.lat, lng:+p.lng}));
@@ -126,7 +126,7 @@ P.geoMap = (points, opts = {}) => {
   return P.mapSVG({h:H, seed:opts.seed, stops, route, dashed: opts.dashed, ...extra});
 };
 
-/* Yandex Maps (bepul tarif) — kalit sozlangan bo'lsa. Aks holda sxematik SVG. */
+/* Yandex Maps (eski, faqat do'kon ilovasidagi joy tanlash uchun; kalit bo'lmasa ishlatilmaydi). Xaritalar P.renderMap orqali OpenStreetMap'da. */
 let ymapsPromise = null;
 P.loadYmaps = () => {
   const key = (window.KARVANDOR_CONFIG || {}).yandexMapsKey;
@@ -140,29 +140,79 @@ P.loadYmaps = () => {
   });
   return ymapsPromise;
 };
-/** Xaritani chizish: el — konteyner, points — P.geoMap bilan bir xil. onPick(lat,lng) — bosib nuqta tanlash. */
+/* ── OpenStreetMap xaritasi: MapLibre GL + OpenFreeMap (bepul, kalitsiz; Yandex/Google kerak emas) ──
+   Kutubxona yoki internet bo'lmasa — yuqoridagi sxematik SVG xarita. */
+P.CITY = {
+  'navoiy': [65.3792, 40.0844], 'karmana': [65.3605, 40.1360], 'zarafshon': [64.2009, 41.5747], 'uchquduq': [63.5556, 42.1567],
+  'nurota': [65.6886, 40.5614], 'qiziltepa': [64.8500, 40.0333], 'konimex': [65.1500, 40.2800], 'buxoro': [64.4556, 39.7681],
+  'kogon': [64.5517, 39.7228], 'samarqand': [66.9597, 39.6542], 'toshkent': [69.2401, 41.2995], 'qarshi': [65.7891, 38.8606],
+  'jizzax': [67.8422, 40.1158], 'guliston': [68.7842, 40.4897], 'termiz': [67.2783, 37.2242], 'urganch': [60.6333, 41.5500],
+  'nukus': [59.6100, 42.4600], 'andijon': [72.3442, 40.7821], 'fargona': [71.7843, 40.3864], 'namangan': [71.6726, 40.9983],
+};
+/** Shahar nomi bo'yicha taxminiy markaz: {lat,lng} yoki null */
+P.cityXY = (name) => {
+  const n = String(name || '').toLowerCase().replace(/[ʻʼ'‘’`]/g, '').replace(/\s+/g, ' ').trim();
+  const c = P.CITY[n] || P.CITY[n.split(/[ ,]/)[0]];
+  return c ? {lat: c[1], lng: c[0]} : null;
+};
+let mlPromise = null;
+P.loadMapLib = () => {
+  if (window.maplibregl) return Promise.resolve(window.maplibregl);
+  if (!mlPromise) mlPromise = new Promise((res) => {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css';
+    document.head.appendChild(css);
+    const s = document.createElement('script'); s.src = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js';
+    s.onload = () => res(window.maplibregl || null);
+    s.onerror = () => { mlPromise = null; res(null); };
+    document.head.appendChild(s);
+  });
+  return mlPromise;
+};
+const MAP_COLORS = {me: '#2a7d5f', shop: '#c0392b', done: '#2a7d5f', cur: '#e8a300', stop: '#1e3a4a'};
+const liveMaps = new Map();
+/** Xaritani chizish: el — konteyner, points — [{lat,lng,kind:'me'|'shop'|'stop'|'done'|'cur',label,title}].
+    opts: {h, route:[{lat,lng}], dashed, onPick(lat,lng)} */
 P.renderMap = async (el, points, opts = {}) => {
   if (!el) return;
-  const ym = await P.loadYmaps();
-  if (!ym) {
+  const key = el.id || el;
+  if (liveMaps.has(key)) { try { liveMaps.get(key).remove(); } catch { /* eski xarita */ } liveMaps.delete(key); }
+  const fallback = (why) => {
     el.innerHTML = P.geoMap(points, {h: opts.h || el.clientHeight || 220, route: opts.route, dashed: opts.dashed}) +
-      `<span class="map-label">SXEMA · Yandex Maps kaliti sozlanmagan</span>`;
-    return;
-  }
-  const pts = points.filter(p => p && p.lat != null);
-  el.innerHTML = '<div class="ymap"></div>';
-  const center = pts.length ? [+pts[0].lat, +pts[0].lng] : [40.1, 65.37];
-  const map = new ym.Map(el.firstChild, {center, zoom: 13, controls: ['zoomControl']});
+      `<span class="map-label">SXEMA · ${why}</span>`;
+  };
+  const ml = await P.loadMapLib();
+  if (!ml) return fallback('xarita yuklanmadi, internetni tekshiring');
+  if (!document.body.contains(el)) return;
+  const pts = points.filter(p => p && p.lat != null && p.lng != null).map(p => ({...p, lat: +p.lat, lng: +p.lng}));
+  el.innerHTML = '';
+  if (!el.style.height && opts.h) el.style.height = opts.h + 'px';
+  let map;
+  try {
+    map = new ml.Map({container: el, style: 'https://tiles.openfreemap.org/styles/liberty',
+      center: pts.length ? [pts[0].lng, pts[0].lat] : [65.38, 40.08], zoom: pts.length ? 11 : 6, attributionControl: {compact: true}});
+  } catch { return fallback("bu qurilmada xarita ochilmadi"); }
+  liveMaps.set(key, map);
+  map.addControl(new ml.NavigationControl({showCompass: false}), 'top-right');
+  const bounds = new ml.LngLatBounds();
   for (const p of pts) {
-    const preset = p.kind === 'me' ? 'islands#darkGreenCircleDotIcon' : p.kind === 'shop' ? 'islands#redShoppingIcon'
-                 : p.kind === 'done' ? 'islands#greenCircleIcon' : 'islands#darkBlueCircleIcon';
-    map.geoObjects.add(new ym.Placemark([+p.lat, +p.lng], {iconContent: p.label ?? '', hintContent: p.title || ''}, {preset}));
+    const m = document.createElement('div');
+    m.style.cssText = `width:22px;height:22px;border-radius:99px;border:3px solid #fff;box-shadow:0 1px 4px rgba(30,58,74,.35);background:${MAP_COLORS[p.kind] || MAP_COLORS.stop};color:#fff;font:700 11px/16px var(--ff,sans-serif);text-align:center`;
+    m.textContent = p.label ?? '';
+    const mk = new ml.Marker({element: m}).setLngLat([p.lng, p.lat]);
+    if (p.title) mk.setPopup(new ml.Popup({offset: 12}).setText(p.title));
+    mk.addTo(map); bounds.extend([p.lng, p.lat]);
   }
-  if (opts.route && opts.route.length > 1) {
-    map.geoObjects.add(new ym.Polyline(opts.route.map(p => [+p.lat, +p.lng]), {}, {strokeColor: '#1e3a4a', strokeWidth: 4}));
-  }
-  if (pts.length > 1) map.setBounds(map.geoObjects.getBounds(), {checkZoomRange: true, zoomMargin: 30});
-  if (opts.onPick) map.events.add('click', e => { const [la, lo] = e.get('coords'); opts.onPick(la, lo); });
+  map.on('load', () => {
+    const route = (opts.route || []).filter(p => p && p.lat != null).map(p => [+p.lng, +p.lat]);
+    if (route.length > 1) {
+      map.addSource('route', {type: 'geojson', data: {type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: route}}});
+      map.addLayer({id: 'route', type: 'line', source: 'route', layout: {'line-cap': 'round'},
+        paint: {'line-color': '#1e3a4a', 'line-width': 4, ...(opts.dashed ? {'line-dasharray': [1.5, 1.5]} : {})}});
+      route.forEach(c => bounds.extend(c));
+    }
+    if (!bounds.isEmpty() && (pts.length > 1 || route.length > 1)) map.fitBounds(bounds, {padding: 36, maxZoom: 13, duration: 0});
+  });
+  if (opts.onPick) map.on('click', (e) => opts.onPick(e.lngLat.lat, e.lngLat.lng));
 };
 
 /* Qancha oldin */

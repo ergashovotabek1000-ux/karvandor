@@ -54,7 +54,7 @@ Standart rejim — **production**: `.env` faylida quyidagilar bo'lmasa, server i
 KARVANDOR_MODE=production
 JWT_SECRET=<kamida 32 belgili tasodifiy satr>
 ADMIN_BOT_TOKEN=...   DRIVER_BOT_TOKEN=...   SHOP_BOT_TOKEN=...
-YANDEX_MAPS_API_KEY=...   # ixtiyoriy, bo'lmasa sxematik xarita
+YANDEX_MAPS_API_KEY=...   # ixtiyoriy, faqat do'kon joyini tanlash uchun
 ```
 
 production rejimida demo kirish o'chadi va Telegram imzosi majburiy tekshiriladi.
@@ -102,8 +102,10 @@ Telegram ichida GPS va QR skaner (Telegram'ning o'z skaneri) ishlaydi.
 
 ## Xarita
 
-`YANDEX_MAPS_API_KEY` berilsa — Yandex Maps JS API (bepul tarif, kalit: developer.tech.yandex.ru).
-Berilmasa — haqiqiy koordinatalar asosidagi sxematik xarita ("SXEMA" yozuvi bilan).
+Dispetcher, yuk beruvchi va haydovchi xaritalari OpenStreetMap asosida: MapLibre GL (unpkg.com) va OpenFreeMap
+plitkalari (tiles.openfreemap.org). Kalit kerak emas. Internet yoki kutubxona bo'lmasa — haqiqiy koordinatalar
+asosidagi sxematik xarita ("SXEMA" yozuvi bilan). `YANDEX_MAPS_API_KEY` endi faqat do'kon ilovasidagi joy tanlashda
+ishlatiladi (ixtiyoriy).
 
 ## Muammolar
 

@@ -45,6 +45,7 @@
           <span class="demo-tag hidden" id="demoTagO">DEMO</span>
         </div>
         <div id="curOrder"></div>
+        <div class="map inset hidden" id="ordMap" style="height:170px;border-radius:16px;margin-bottom:12px"></div>
         <div class="sec"><span class="h2">Keyingi reyslar</span></div>
         <div id="nextOrders"></div>
         <div class="sec"><span class="h2">Joylashuv</span></div>
@@ -414,11 +415,31 @@ const App = {
     const cur = active[0] || pending[0];
     document.getElementById('curOrder').innerHTML = cur ? this.orderCard(cur, true)
       : `<div class="empty">Hozircha reys yo'q. Dispetcher biriktirganda shu yerda ko'rinadi.</div>`;
+    this.drawOrderMap(cur);
     const next = [...active, ...pending].filter(o => o !== cur);
     document.getElementById('nextOrders').innerHTML = next.length ? next.map(o => this.orderCard(o)).join('') : `<div class="empty">Keyingi reys yo'q</div>`;
     document.getElementById('doneOrders').innerHTML = done.length ? `<div class="card"><ul class="list">${done.map(o => `<li style="cursor:pointer" onclick="App.openOrder('${o.id}')"><div class="grow"><div style="font-weight:700">${P.esc(o.from_city || '')} → ${P.esc(o.to_city || '')}</div>
       <div class="muted" style="font-size:13px">${P.esc(o.order_no || '')}</div></div><span class="st ${(CORE_ST[o.status] || [])[1] || ''}">${(CORE_ST[o.status] || [o.status])[0]}</span></li>`).join('')}</ul></div>` : `<div class="empty">Hali yakunlangan reys yo'q</div>`;
     this.renderGps();
+  },
+  /* Reys xaritasi (OpenStreetMap): yuklash 1, tushirish 2, haydovchining o'zi (GPS bo'lsa) */
+  orderPoints(o){
+    const a = P.cityXY(o.from_city), b = P.cityXY(o.to_city), pts = [];
+    if (a) pts.push({...a, kind: o.status === 'on_road' ? 'done' : 'cur', label: '1', title: `Yuklash: ${o.from_address || o.from_city}`});
+    if (b) pts.push({...b, kind: o.status === 'on_road' ? 'cur' : 'stop', label: '2', title: `Tushirish: ${o.to_address || o.to_city}`});
+    if (this.me) pts.push({...this.me, kind: 'me', label: '', title: 'Siz shu yerdasiz'});
+    return {pts, route: a && b ? [a, b] : []};
+  },
+  drawOrderMap(o){
+    const el = document.getElementById('ordMap'); if (!el) return;
+    const show = !!(o && (P.cityXY(o.from_city) || P.cityXY(o.to_city)));
+    el.classList.toggle('hidden', !show);
+    if (!show) { this.ordMapKey = null; return; }
+    const key = [o.id, o.status, this.me ? this.me.lat.toFixed(3) + ',' + this.me.lng.toFixed(3) : ''].join('|');
+    if (key === this.ordMapKey) return;
+    this.ordMapKey = key;
+    const {pts, route} = this.orderPoints(o);
+    P.renderMap(el, pts, {h: 170, route, dashed: o.status !== 'on_road'});
   },
   async openOrder(id){
     let o;
@@ -428,6 +449,7 @@ const App = {
     const row = (k, v) => v ? `<div><div class="k">${k}</div><div class="v">${P.esc(String(v))}</div></div>` : '';
     P.sheet.open(`<div class="row" style="margin-bottom:6px"><span class="mono muted" style="font-size:13px">${P.esc(o.order_no || '')}</span><span class="grow"></span><span class="st ${stc}">${stl}</span></div>
       <div class="h1" style="margin-bottom:12px">${P.esc(o.from_city || '—')} → ${P.esc(o.to_city || '—')}</div>
+      ${P.cityXY(o.from_city) || P.cityXY(o.to_city) ? '<div class="map inset" id="sheetMap" style="height:200px;border-radius:14px;margin-bottom:12px"></div>' : ''}
       <div class="card"><ul class="list">
         <li><span class="no cur">1</span><div class="grow"><div class="muted" style="font-size:13px">Yuklash · ${when(o.pickup_date)}</div><div style="font-weight:700">${P.esc(o.from_address || o.from_city || '—')}</div></div></li>
         <li><span class="no">2</span><div class="grow"><div class="muted" style="font-size:13px">Tushirish · ${when(o.delivery_date)}</div><div style="font-weight:700">${P.esc(o.to_address || o.to_city || '—')}</div></div></li>
@@ -438,6 +460,8 @@ const App = {
       ${o.customer_phone ? `<a class="btn block" style="margin-top:12px" href="tel:${P.esc(o.customer_phone)}">${P.icon('phone')}Yuk beruvchiga qo'ng'iroq</a>` : ''}
       ${o.status === 'loading' ? `<button class="btn primary block" style="margin-top:10px" onclick="App.setStatus('${o.id}','on_road')">Yo'lga chiqdim</button>` : ''}
       ${o.status === 'on_road' ? `<button class="btn primary block" style="margin-top:10px" onclick="App.confirmDelivered('${o.id}')">Yukni topshirdim</button>` : ''}`);
+    const sm = document.getElementById('sheetMap');
+    if (sm) { const {pts, route} = this.orderPoints(o); P.renderMap(sm, pts, {h: 200, route, dashed: o.status !== 'on_road'}); }
   },
   confirmDelivered(id){
     P.sheet.open(`<div class="h2" style="margin-bottom:6px">Yukni topshirdingizmi?</div>
