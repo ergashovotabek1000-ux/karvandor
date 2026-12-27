@@ -6,7 +6,7 @@
 <title>Karvandor — Yuk beruvchi paneli</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/dispetcher/dispatcher.css">
 <link rel="stylesheet" href="/yuk/shipper.css">
 </head>
@@ -32,7 +32,7 @@
 <script src="/shared/ui.js"></script>
 <script src="/shared/api.js"></script>
 <script>
-/* Karvandor yuk beruvchi paneli (B · Qora panel).
+/* Karvandor yuk beruvchi paneli (neumorfizm uslubi, dispatcher.css + shipper.css).
    Ma'lumot: /api/v1/core/shipper — yuk so'rovlari, hamkor logistika kompaniyalari, takliflar.
    Yuk beruvchi so'rovni hamkorlarga yuboradi, takliflarni solishtirib bittasini tanlaydi.
    Tanlangan taklifdan logistika kompaniyasida buyurtma ochiladi; dispetcher haydovchi biriktiradi,
@@ -174,7 +174,7 @@ function kpis() {
     `<a class="kpi${cls}" href="${href}"><span class="kl"><i style="background:${bg};color:${fg}">${icon(ic, 'ico')}</i>${label}</span><span class="kv">${val}</span><span class="ks">${sub}</span></a>`;
   return `<section class="kpis" aria-label="Ko'rsatkichlar">
     ${k('', 'var(--blue-bg)', 'var(--blue)', 'route', "Yo'lda", moving.length, moving.length ? `${moving.length - loading} yo'lda · ${loading} yuklanmoqda` : "Hozir yo'lda yuk yo'q", '#kuzatish')}
-    ${k(wait.length ? ' alert' : '', 'var(--orange-bg)', '#C2410C', 'list', 'Tanlov kutmoqda', wait.length, wait.length ? `<span style="color:var(--orange-ink);font-weight:500">${offersN} ta taklif${nearest ? ` · qabul ${esc(left(nearest.offer_deadline) || '')} qoldi` : ''}</span>` : "Tanlanadigan taklif yo'q", '#yuklar?f=offers')}
+    ${k(wait.length ? ' alert' : '', 'var(--orange-bg)', '#8a5a00', 'list', 'Tanlov kutmoqda', wait.length, wait.length ? `<span style="color:var(--orange-ink);font-weight:500">${offersN} ta taklif${nearest ? ` · qabul ${esc(left(nearest.offer_deadline) || '')} qoldi` : ''}</span>` : "Tanlanadigan taklif yo'q", '#yuklar?f=offers')}
     ${k('', 'var(--green-bg)', 'var(--green)', 'check', 'Bu oy yetkazildi', done, `${S.reqs.filter((r) => r.status === 'awarded').length} ta so'rov tanlangan`, '#yuklar?f=delivered')}
     ${k('', 'var(--gray-bg)', 'var(--gray)', 'chart', 'Bu oy xarajat', esc(mln(spent)), "tanlangan takliflar jami, so'm", '#yuklar?f=awarded')}
   </section>`;
@@ -306,7 +306,7 @@ const VIEWS = {
     return `${topbar('Kuzatish', 'Tanlangan yuklar: holat, haydovchi va oxirgi joylashuv')}
     <div class="row">
       <section class="card" style="flex:3 1 520px" aria-labelledby="h-map">
-        <div class="ch"><h2 id="h-map">Xarita</h2><span class="legend" style="margin-left:auto;flex-wrap:wrap"><i style="background:var(--blue)"></i>Yo'lda <i style="background:var(--orange);margin-left:6px"></i>Yuklanmoqda <i style="background:#334155;margin-left:6px"></i>Mashina kutilmoqda</span></div>
+        <div class="ch"><h2 id="h-map">Xarita</h2><span class="legend" style="margin-left:auto;flex-wrap:wrap"><i style="background:var(--blue)"></i>Yo'lda <i style="background:var(--orange);margin-left:6px"></i>Yuklanmoqda <i style="background:#1e3a4a;margin-left:6px"></i>Mashina kutilmoqda</span></div>
         <div class="map" id="map" style="min-height:460px"><div class="fallback" id="mapNote">Xarita yuklanmoqda…</div></div>
       </section>
       <section class="card" style="flex:2 1 340px" aria-labelledby="h-trk">
@@ -584,7 +584,7 @@ async function drawMap(el, list, inSheet) {
     if (a && b) { lines.push({ type: 'Feature', properties: { kind }, geometry: { type: 'LineString', coordinates: [a, b] } }); bounds.extend(a); bounds.extend(b); }
     const p = o.position;
     if (p && p.lat != null && p.lng != null) {
-      const m = document.createElement('div'); m.className = 'mk'; m.style.background = kind === 'go' ? '#1D4ED8' : '#EA580C'; m.title = o.driver ? o.driver.name : r.request_no;
+      const m = document.createElement('div'); m.className = 'mk'; m.style.background = kind === 'go' ? '#2980b9' : '#e8a300'; m.title = o.driver ? o.driver.name : r.request_no;
       const pop = new maplibregl.Popup({ offset: 12 }).setHTML(`<b>${esc(r.request_no)} · ${esc(r.from_city)} → ${esc(r.to_city)}</b><br>${esc(o.driver ? o.driver.name : '')}${o.vehicle ? ' · ' + esc(o.vehicle.plate_number) : ''}<br><span style="color:#5B6472">${esc(ago(p.recorded_at))}</span>`);
       new maplibregl.Marker({ element: m }).setLngLat([p.lng, p.lat]).setPopup(pop).addTo(map);
       bounds.extend([p.lng, p.lat]);
@@ -594,7 +594,7 @@ async function drawMap(el, list, inSheet) {
     const note = document.getElementById(noteId); if (note) note.remove();
     map.addSource('routes', { type: 'geojson', data: { type: 'FeatureCollection', features: lines } });
     map.addLayer({ id: 'routes', type: 'line', source: 'routes', layout: { 'line-cap': 'round' }, paint: {
-      'line-width': 4, 'line-color': ['match', ['get', 'kind'], 'go', '#1D4ED8', 'load', '#EA580C', '#334155'] } });
+      'line-width': 4, 'line-color': ['match', ['get', 'kind'], 'go', '#2980b9', 'load', '#e8a300', '#1e3a4a'] } });
     if (!bounds.isEmpty()) map.fitBounds(bounds, { padding: 50, maxZoom: 9, duration: 0 });
     if (!lines.length) {
       const n = document.createElement('div'); n.className = 'fallback';

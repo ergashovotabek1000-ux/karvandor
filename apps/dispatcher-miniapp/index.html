@@ -6,7 +6,7 @@
 <title>Karvandor — Dispetcher paneli</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/dispetcher/dispatcher.css">
 </head>
 <body>
@@ -33,7 +33,7 @@
 <script src="/shared/ui.js"></script>
 <script src="/shared/api.js"></script>
 <script>
-/* Karvandor dispetcher paneli (A · Qora panel).
+/* Karvandor dispetcher paneli (neumorfizm uslubi, dispatcher.css).
    Ma'lumot: /api/v1/core — buyurtmalar, xodimlar (haydovchilar), transport.
    Dispetcher: buyurtma yaratadi, haydovchi va transport biriktiradi, yuklashni boshlaydi, holatni kuzatadi.
    Haydovchi o'z ilovasida "yo'lda" va "yetkazildi" ni belgilaydi.
@@ -201,7 +201,7 @@ function kpis() {
     `<a class="kpi${cls}" href="${href}"><span class="kl"><i style="background:${bg};color:${fg}">${icon(ic, 'ico')}</i>${label}</span><span class="kv">${val}</span><span class="ks">${sub}</span></a>`;
   return `<section class="kpis" aria-label="Ko'rsatkichlar">
     ${k('', 'var(--blue-bg)', 'var(--blue)', 'route', 'Faol reyslar', act.length, `${road} yo'lda · ${loading} yuklanmoqda · ${waiting} kutilmoqda`, '#buyurtmalar?f=active')}
-    ${k(un.length ? ' alert' : '', 'var(--orange-bg)', '#C2410C', 'box', 'Biriktirilmagan', un.length, un.length ? `<span style="color:var(--orange-ink);font-weight:500">Haydovchi kerak · eng eskisi ${esc(ago(oldest.created_at))}</span>` : 'Hammasi biriktirilgan', '#buyurtmalar?f=unassigned')}
+    ${k(un.length ? ' alert' : '', 'var(--orange-bg)', '#8a5a00', 'box', 'Biriktirilmagan', un.length, un.length ? `<span style="color:var(--orange-ink);font-weight:500">Haydovchi kerak · eng eskisi ${esc(ago(oldest.created_at))}</span>` : 'Hammasi biriktirilgan', '#buyurtmalar?f=unassigned')}
     ${k('', 'var(--green-bg)', 'var(--green)', 'check', 'Bugun yetkazildi', done, `${free} ta haydovchi bo'sh`, '#buyurtmalar?f=delivered')}
     ${k('', 'var(--red-bg)', 'var(--red)', 'clock', 'Kechikmoqda', late.length, late.length ? `<span style="color:var(--red);font-weight:500">${esc(late.map((o) => o.order_no).slice(0, 3).join(', '))}</span>` : "Kechikish yo'q", '#buyurtmalar?f=late')}
   </section>`;
@@ -209,7 +209,7 @@ function kpis() {
 function mapCard(h) {
   return `<section class="card" style="flex:2 1 360px" aria-labelledby="h-map">
     <div class="ch"><h2 id="h-map">Jonli xarita</h2>
-      <span class="legend" style="margin-left:auto;flex-wrap:wrap"><i style="background:#16A34A"></i>Bo'sh <i style="background:var(--blue);margin-left:6px"></i>Yo'lda <i style="background:var(--red);margin-left:6px"></i>Kechikmoqda <i style="background:var(--orange);margin-left:6px"></i>Biriktirilmagan</span></div>
+      <span class="legend" style="margin-left:auto;flex-wrap:wrap"><i style="background:#2a7d5f"></i>Bo'sh <i style="background:var(--blue);margin-left:6px"></i>Yo'lda <i style="background:var(--red);margin-left:6px"></i>Kechikmoqda <i style="background:var(--orange);margin-left:6px"></i>Biriktirilmagan</span></div>
     <div class="map" id="map" style="min-height:${h || 340}px"><div class="fallback" id="mapNote">Xarita yuklanmoqda…</div></div>
   </section>`;
 }
@@ -720,7 +720,7 @@ async function drawMap() {
   drivers().forEach((u) => {
     const p = u.driver.position; if (!p || p.lat == null || p.lng == null) return;
     const st = driverState(u);
-    const color = st.key === 'busy' ? (st.cls === 'st-late' ? '#B91C1C' : '#1D4ED8') : (st.key === 'free' ? '#16A34A' : '#6B7280');
+    const color = st.key === 'busy' ? (st.cls === 'st-late' ? '#c0392b' : '#2980b9') : (st.key === 'free' ? '#2a7d5f' : '#627080');
     const m = document.createElement('div'); m.className = 'mk'; m.style.background = color; m.title = u.full_name;
     const pop = new maplibregl.Popup({ offset: 12 }).setHTML(`<b>${esc(u.full_name)}</b><br>${esc(st.label)}${st.order ? ` · ${esc(st.order.order_no)}` : ''}<br><span style="color:#5B6472">${esc(ago(p.recorded_at))}</span>`);
     new maplibregl.Marker({ element: m }).setLngLat([p.lng, p.lat]).setPopup(pop).addTo(map);
@@ -731,7 +731,7 @@ async function drawMap() {
     map.addSource('routes', { type: 'geojson', data: { type: 'FeatureCollection', features: lines } });
     map.addLayer({ id: 'routes', type: 'line', source: 'routes', layout: { 'line-cap': 'round' }, paint: {
       'line-width': 4,
-      'line-color': ['match', ['get', 'kind'], 'late', '#B91C1C', 'free', '#EA580C', 'wait', '#334155', '#1D4ED8'] } });
+      'line-color': ['match', ['get', 'kind'], 'late', '#c0392b', 'free', '#e8a300', 'wait', '#1e3a4a', '#2980b9'] } });
     if (!bounds.isEmpty()) map.fitBounds(bounds, { padding: 50, maxZoom: 9, duration: 0 });
     if (!lines.length && !dots) {
       const n = document.createElement('div'); n.className = 'fallback';
