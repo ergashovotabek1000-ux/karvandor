@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<title>Karvandor — brend</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kv.css">
+<style>
+.lg{width:1440px;height:auto;background:#fff;padding:56px 72px 64px}
+.lg h1{font-size:28px;font-weight:700;letter-spacing:-.02em}
+.lg>p{font-size:14px;color:var(--text-2);margin:6px 0 28px}
+.orig{border:1px solid var(--border);border-radius:20px;overflow:hidden}
+.orig img{display:block;width:100%}
+.use{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-top:20px}
+.use>div{border:1px solid var(--border);border-radius:16px;padding:20px;background:var(--surface-2)}
+.use small{display:block;font-family:var(--mono);font-size:11px;color:var(--text-3);margin-bottom:14px}
+.sb{background:#fff;border-radius:12px;padding:14px;border:1px solid var(--border)}
+.sb .brand{padding:0}
+.icons{display:flex;gap:16px;align-items:flex-end}
+.icons .logo{border-radius:22%}
+.dark{background:#0F172A !important;color:#fff}
+.dark .logo-w{display:flex;align-items:center;gap:10px;font-size:13px;letter-spacing:.3em;font-weight:500}
+</style>
+</head>
+<body>
+<!--SPRITE-->
+<div class="kv-board">
+<div class="kv-screen lg" data-name="Brend / Logotip">
+  <h1>Karvandor — logotip</h1>
+  <p>Rasmiy logotip (o‘zgarmas). Pastda: ekranlarda qo‘llanishi.</p>
+  <div class="orig"><img src="assets/brand/karvandor-logo-original.png" alt="Karvandor logotipi"></div>
+  <div class="use">
+    <div><small>Sidebar · veb panellar</small><div class="sb"><div class="brand"><div class="logo"><svg><use href="#k"/></svg></div><b>Karvandor</b></div></div></div>
+    <div><small>Ilova ikonkasi · 64 / 48 / 32</small><div class="icons">
+      <div class="logo" style="width:64px;height:64px"><svg style="width:48px;height:48px"><use href="#k"/></svg></div>
+      <div class="logo" style="width:48px;height:48px"><svg style="width:36px;height:36px"><use href="#k"/></svg></div>
+      <div class="logo"><svg><use href="#k"/></svg></div></div></div>
+    <div class="dark"><small style="color:#94A3B8">Qorong‘i fon · mobil onboarding</small><div class="logo-w"><div class="logo"><svg><use href="#k"/></svg></div>KARVANDOR</div></div>
+  </div>
+</div>
+</div>
+</body>
+</html>

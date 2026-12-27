@@ -7,3 +7,5 @@ dist/
 data/
 # Qo'shimcha o'rnatilgan baza papkalari (masalan demo uchun ./data-demo): PGlite ma'lumoti va .jwt-secret
 data-*/
+.superpowers/
+demo/out/

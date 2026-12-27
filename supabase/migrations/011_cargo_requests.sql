@@ -18,7 +18,8 @@
 -- Yuk egasi roli (roleApps.js da bor edi, bazada yo'q edi)
 ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
 ALTER TABLE users ADD CONSTRAINT users_role_check
-  CHECK (role IN ('driver','dispatcher','director','logcompany','superadmin','shop_owner','cargo_owner'));
+  CHECK (role IN ('driver','dispatcher','director','logcompany','superadmin','shop_owner','cargo_owner',
+                  'shipper','shop'));  -- shipper, shop: dilersiz yetkazish (002_dealerless)
 
 -- Yuk beruvchining hamkor logistika kompaniyalari (sd_partners dan alohida: cross-docking bilan aralashmasin)
 CREATE TABLE IF NOT EXISTS cargo_partners (

@@ -158,14 +158,18 @@ P.cityXY = (name) => {
 let mlPromise = null;
 P.loadMapLib = () => {
   if (window.maplibregl) return Promise.resolve(window.maplibregl);
-  if (!mlPromise) mlPromise = new Promise((res) => {
-    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css';
-    document.head.appendChild(css);
-    const s = document.createElement('script'); s.src = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js';
-    s.onload = () => res(window.maplibregl || null);
-    s.onerror = () => { mlPromise = null; res(null); };
+  // Avval o'z serverimizdan (/vendor/maplibre), bo'lmasa unpkg.com
+  const SRC = [['/vendor/maplibre/maplibre-gl.js', '/vendor/maplibre/maplibre-gl.css'],
+    ['https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js', 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css']];
+  const tryOne = (i) => new Promise((res) => {
+    if (i >= SRC.length) return res(null);
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = SRC[i][1]; document.head.appendChild(css);
+    const s = document.createElement('script'); s.src = SRC[i][0];
+    s.onload = () => (window.maplibregl ? res(window.maplibregl) : (css.remove(), tryOne(i + 1).then(res)));
+    s.onerror = () => { css.remove(); s.remove(); tryOne(i + 1).then(res); };
     document.head.appendChild(s);
   });
+  if (!mlPromise) mlPromise = tryOne(0).then((ml) => { if (!ml) mlPromise = null; return ml; });
   return mlPromise;
 };
 const MAP_COLORS = {me: '#2a7d5f', shop: '#c0392b', done: '#2a7d5f', cur: '#e8a300', stop: '#1e3a4a'};

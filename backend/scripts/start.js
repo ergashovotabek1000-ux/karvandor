@@ -158,6 +158,8 @@ async function main() {
   outer.use('/dispetcher', stat('dispatcher-miniapp'));
   outer.use('/yuk', stat('shipper-panel'));
   outer.use('/dokon', stat('shop-miniapp'));
+  // Xarita kutubxonasi (MapLibre GL) o'z serverimizdan: unpkg.com ochilmasa ham xarita ishlaydi (plitkalar OpenFreeMap'dan)
+  outer.use('/vendor/maplibre', express.static(path.dirname(require.resolve('maplibre-gl/dist/maplibre-gl.js')), { maxAge: '7d' }));
   outer.get('/', (req, res) => res.sendFile(path.join(APPS, 'index.html')));
   outer.use(app);
 

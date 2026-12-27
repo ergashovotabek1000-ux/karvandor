@@ -4,3 +4,9 @@ data
 .env
 .git
 prototypes
+.env.*
+!.env.example
+docs
+demo
+**/test
+*.log

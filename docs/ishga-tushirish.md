@@ -102,8 +102,8 @@ Telegram ichida GPS va QR skaner (Telegram'ning o'z skaneri) ishlaydi.
 
 ## Xarita
 
-Dispetcher, yuk beruvchi va haydovchi xaritalari OpenStreetMap asosida: MapLibre GL (unpkg.com) va OpenFreeMap
-plitkalari (tiles.openfreemap.org). Kalit kerak emas. Internet yoki kutubxona bo'lmasa — haqiqiy koordinatalar
+Dispetcher, yuk beruvchi va haydovchi xaritalari OpenStreetMap asosida: MapLibre GL (o'z serverimizdan,
+/vendor/maplibre; zaxira unpkg.com) va OpenFreeMap plitkalari (tiles.openfreemap.org). Kalit kerak emas. Internet yoki kutubxona bo'lmasa — haqiqiy koordinatalar
 asosidagi sxematik xarita ("SXEMA" yozuvi bilan). `YANDEX_MAPS_API_KEY` endi faqat do'kon ilovasidagi joy tanlashda
 ishlatiladi (ixtiyoriy).
 

@@ -7,7 +7,8 @@
     "backend",
     "bots/admin-bot",
     "bots/driver-bot",
-    "bots/cargo-bot"
+    "bots/cargo-bot",
+    "bots/shop-bot"
   ],
   "engines": {
     "node": ">=18.0.0"
@@ -17,14 +18,21 @@
     "start": "node backend/scripts/start.js",
     "demo": "node backend/scripts/start.js --demo",
     "reset": "node backend/scripts/reset-data.js",
-    "dev": "concurrently \"npm run dev -w backend\" \"npm run dev -w bots/admin-bot\" \"npm run dev -w bots/driver-bot\" \"npm run dev -w bots/cargo-bot\"",
+    "dev": "concurrently \"npm run dev -w backend\" \"npm run dev -w bots/admin-bot\" \"npm run dev -w bots/driver-bot\" \"npm run dev -w bots/cargo-bot\" \"npm run dev -w bots/shop-bot\"",
     "dev:backend": "npm run dev -w backend",
     "dev:admin": "npm run dev -w bots/admin-bot",
     "dev:driver": "npm run dev -w bots/driver-bot",
     "dev:cargo": "npm run dev -w bots/cargo-bot",
     "build": "npm run build --workspaces",
     "start:all": "npm run start --workspaces",
-    "check:server": "node backend/scripts/check-server.js"
+    "check:server": "node backend/scripts/check-server.js",
+    "dev:shop": "npm run dev -w bots/shop-bot",
+    "bots": "node bots/server.js",
+    "bots:webhook": "node bots/set-webhooks.js",
+    "bots:polling": "node bots/set-webhooks.js --delete",
+    "start:server": "npm start -w backend",
+    "test": "npm test -w backend && node --test bots/shared/start.test.js",
+    "demo:dealerless": "npm run demo:dealerless -w backend"
   },
   "devDependencies": {
     "concurrently": "^8.2.2"

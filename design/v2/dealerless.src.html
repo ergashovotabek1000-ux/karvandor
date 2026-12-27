@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<title>Karvandor v2 — Dilersiz yetkazish</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kv.css">
+<style>
+/* ---------- shared bits for this flow ---------- */
+.ws{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--border);border-radius:12px;margin-bottom:16px}
+.ws .wl{width:30px;height:30px;border-radius:8px;background:#FFF7E6;color:#B45309;display:flex;align-items:center;justify-content:center;border:1px solid #FDE7B8}
+.ws b{font-size:13px;display:block;line-height:1.2}.ws small{font-size:11px;color:var(--text-3)}
+.ws svg.c{margin-left:auto;color:var(--text-3)}
+.pill{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:7px;font-size:11.5px;font-weight:600}
+.pill.g{background:var(--brand-soft);color:var(--brand-strong)} .pill.w{background:var(--warning-soft);color:#B45309} .pill.b{background:var(--info-soft);color:var(--info)} .pill.n{background:var(--surface-2);color:var(--text-2);border:1px solid var(--border)}
+.pill.r{background:var(--danger-soft);color:#B42318}
+.h3{font-size:14px;font-weight:700;letter-spacing:-.01em}
+.lbl{font-size:11px;color:var(--text-3)}
+.num{font-family:var(--mono);font-weight:500}
+
+/* ---------- S1 Shipper: new shipment ---------- */
+.s1 .content{display:grid;grid-template-columns:360px 1fr;grid-template-rows:auto 1fr;gap:14px}
+.s1 .kstrip{grid-column:1 / -1}
+.vs{display:grid;grid-template-columns:1.1fr 1fr 1fr 1fr;border-top:1px solid var(--border-2)}
+.vs>div{padding:14px 18px;border-right:1px solid var(--border-2)}.vs>div:last-child{border:none}
+.vs .compare{background:linear-gradient(90deg,var(--brand-soft),#fff);border-top-left-radius:0}
+.vs small{font-size:12px;color:var(--text-2);display:flex;gap:7px;align-items:center}
+.vs b{display:block;font-size:24px;font-weight:600;letter-spacing:-.02em;margin:10px 0 2px}
+.vs b em{font-style:normal;font-size:13px;color:var(--text-3);font-weight:500}
+.vs .vs-c{font-size:12px;color:var(--text-3)}
+.vs .old{font-size:12px;color:var(--text-2);margin-top:8px;display:flex;gap:8px;align-items:center}
+.vs .old s{color:var(--text-3)}
+.orders{display:flex;flex-direction:column;overflow:hidden}
+.reg{padding:12px 16px;border-top:1px solid var(--border-2)}
+.reg-h{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.reg-h .rn{width:24px;height:24px;border-radius:7px;background:var(--text);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.reg-h b{font-size:13.5px}.reg-h span.q{margin-left:auto;font-size:12.5px;font-weight:600}
+.dist{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;margin-bottom:6px;font-size:12.5px}
+.dist .chk{width:16px;height:16px;border-radius:5px;background:var(--brand);display:flex;align-items:center;justify-content:center;color:#fff}
+.dist .chk svg{width:11px;height:11px;stroke-width:3}
+.dist b{font-weight:600}.dist .sh{color:var(--text-3)}.dist .q{margin-left:auto;font-weight:600}
+.shops{display:flex;margin-left:4px}.shops i{width:20px;height:20px;border-radius:50%;border:2px solid #fff;margin-left:-6px;background:#E7ECE8;color:var(--brand-strong);font-size:9px;font-style:normal;font-weight:700;display:flex;align-items:center;justify-content:center}
+.load{padding:14px 16px;border-top:1px solid var(--border-2);margin-top:auto;background:var(--surface-2)}
+.load .bar{height:10px;border-radius:5px;background:#E7EAEE;display:flex;overflow:hidden;gap:2px;margin:9px 0 7px}
+.load .bar i{display:block;height:100%}
+.load .lg{display:flex;gap:14px;font-size:11.5px;color:var(--text-2)}.load .lg span{display:flex;align-items:center;gap:5px}.load .lg i{width:8px;height:8px;border-radius:2px}
+.right{display:grid;grid-template-rows:220px 1fr;gap:14px;min-height:0}
+.mapc{position:relative;overflow:hidden;padding:0}
+.mapc svg.m{position:absolute;inset:0;width:100%;height:100%}
+.mapc .over{position:absolute;left:14px;top:14px;display:flex;gap:8px}
+.city{position:absolute;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;background:#fff;border:1px solid var(--border);padding:4px 9px 4px 5px;border-radius:999px;box-shadow:var(--shadow-lg);white-space:nowrap}
+.city i{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;background:var(--text)}
+.city i svg{width:11px;height:11px}
+.city.hub i{background:var(--brand)}
+.city small{font-weight:500;color:var(--text-3)}
+.tl{padding:6px 18px 16px;overflow:hidden}
+.tl-row{display:grid;grid-template-columns:54px 22px 1fr;column-gap:10px}
+.tl-t{font-family:var(--mono);font-size:12.5px;font-weight:500;padding-top:9px;text-align:right}
+.tl-t small{display:block;font-family:var(--ff);font-size:10.5px;color:var(--text-3)}
+.tl-a{position:relative;display:flex;justify-content:center}
+.tl-a::before{content:"";position:absolute;top:0;bottom:0;width:2px;background:var(--border)}
+.tl-a.solid::before{background:var(--text)}
+.tl-a.first::before{top:14px}.tl-a.last::before{bottom:calc(100% - 14px)}
+.tl-a .nd{position:relative;margin-top:9px;width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--text);z-index:1}
+.tl-a .nd.hub{width:22px;height:22px;border-radius:7px;margin-top:5px;background:var(--brand);border:none;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 0 0 4px var(--brand-soft)}
+.tl-a .nd.hub svg{width:12px;height:12px}
+.tl-a .nd.end{background:var(--brand);border-color:var(--brand)}
+.tl-c{padding:4px 0 8px}
+.stop-t{font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:8px}
+.stop-s{font-size:12px;color:var(--text-2);margin-top:2px}
+.seg-l{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border-2);font-size:12px;color:var(--text-2)}
+.seg-l .vic{width:28px;height:28px;border-radius:8px;background:#fff;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--text)}
+.seg-l b{color:var(--text);font-weight:600}
+.seg-l .plate{height:20px;font-size:11px}.seg-l .plate .uz{font-size:6px}.seg-l .plate .uz s{width:8px;height:6px}
+.lm{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.lm.two{grid-template-columns:repeat(2,1fr) 1fr}
+.lmc{border:1px solid var(--border);border-radius:11px;padding:9px 11px;background:#fff;position:relative}
+.lmc::before{content:"";position:absolute;left:-1px;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--brand)}
+.lmc.wait::before{background:var(--warning)}
+.lmc .t1{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700}
+.lmc .t1 .pill{margin-left:auto;height:19px;font-size:10.5px}
+.lmc .t2{font-size:11.5px;color:var(--text-2);margin-top:5px;display:flex;gap:6px;align-items:center}
+.lmc .t3{display:flex;justify-content:space-between;font-size:11.5px;margin-top:5px;padding-top:5px;border-top:1px dashed var(--border)}
+.lmc .t3 b{font-weight:600}
+
+/* ---------- S2 Dispatcher hub ---------- */
+.s2 .content{display:grid;grid-template-columns:1fr 310px;grid-template-rows:auto auto auto 1fr;gap:14px}
+.s2 .head{grid-column:1 / -1;display:flex;align-items:center;gap:10px}
+.s2 .head h2{font-size:19px;font-weight:700;letter-spacing:-.015em}
+.inbound{display:grid;grid-template-columns:220px 1fr 170px;align-items:center;overflow:hidden;position:relative}
+.inbound .img{height:150px;position:relative;background:#fff;border-right:1px solid var(--border-2);overflow:hidden}
+.inbound .img img{position:absolute;left:-30px;top:-6px;height:166px}
+.inbound .mid{padding:16px 20px}
+.inbound .mid .rt{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;margin:10px 0 6px}
+.inbound .mid .rt .ln{flex:1;height:6px;border-radius:3px;background:#EEF0F3;position:relative}
+.inbound .mid .rt .ln i{position:absolute;left:0;top:0;bottom:0;width:85%;border-radius:3px;background:linear-gradient(90deg,#1F8A3B,#2FB457)}
+.inbound .mid .rt .ln span{position:absolute;left:85%;top:50%;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid var(--brand);display:flex;align-items:center;justify-content:center;color:var(--brand)}
+.inbound .mid .rt .ln span svg{width:10px;height:10px}
+.inbound .cd{height:100%;padding:16px 20px;border-left:1px solid var(--border-2);display:flex;flex-direction:column;justify-content:center;background:var(--surface-2)}
+.inbound .cd b{font-size:34px;font-weight:600;letter-spacing:-.03em;font-family:var(--mono)}
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.tbl th{font-size:10.5px;font-weight:600;color:var(--text-3);text-align:left;padding:9px 10px;white-space:nowrap;border-top:1px solid var(--border-2);border-bottom:1px solid var(--border-2);background:var(--surface-2);text-transform:uppercase;letter-spacing:.04em}
+.tbl td{padding:10px 10px;white-space:nowrap;border-bottom:1px solid var(--border-2);vertical-align:middle}
+.tbl td b{font-weight:600}
+.tbl .who{display:flex;align-items:center;gap:9px}
+.tbl .av{width:30px;height:30px;border-radius:50%;background:#E7ECE8;color:var(--brand-strong);font-weight:700;font-size:11px;display:flex;align-items:center;justify-content:center}
+.tbl .tsub{font-size:11px;color:var(--text-3)}
+.capb{width:84px}.capb .b{height:5px;border-radius:3px;background:#EEF0F3;margin-top:5px;overflow:hidden}.capb .b i{display:block;height:100%;background:var(--brand);border-radius:3px}
+.ontime{display:flex;align-items:center;gap:6px}
+.ontime i{width:7px;height:7px;border-radius:50%;background:var(--brand)}.ontime i.w{background:var(--warning)}
+.acts{display:flex;gap:6px;justify-content:flex-end}
+.acts .btn{height:30px;font-size:12px;padding:0 10px}
+.tr-w td{background:#FFFCF3}
+.rule{margin:12px 14px 14px;padding:11px 13px;border-radius:11px;background:var(--surface-2);border:1px dashed var(--border);display:flex;gap:10px;align-items:flex-start;font-size:12px;color:var(--text-2)}
+.rule b{color:var(--text)}
+.rule .ic{width:28px;height:28px;border-radius:8px;background:#fff;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--brand);flex-shrink:0}
+.dgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 14px 14px}.dcol{border:1px solid var(--border);border-radius:12px;padding:10px 12px}.dh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}.dh b{font-size:13px}.dh span{font-family:var(--mono);font-size:11px;color:var(--text-3)}.ds{display:flex;align-items:center;gap:8px;font-size:12.5px;padding:6px 0;border-top:1px solid var(--border-2)}.ds i{width:18px;height:18px;border-radius:50%;background:var(--surface-2);border:1px solid var(--border);font-style:normal;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center}.ds b{margin-left:auto;font-family:var(--mono);font-weight:500}
+.side{display:flex;flex-direction:column;gap:14px;grid-row:2 / 5;grid-column:2}
+.ho{padding:4px 16px 14px}
+.ho-i{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border-2)}
+.ho-i:last-child{border:none}
+.ho-i .st{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--brand-soft);color:var(--brand)}
+.ho-i .st.p{background:var(--surface-2);color:var(--text-3);border:1px dashed var(--border)}
+.ho-i .st svg{width:13px;height:13px}
+.ho-i b{font-size:12.5px;display:block}.ho-i small{font-size:11px;color:var(--text-3)}
+.ho-i .q{margin-left:auto;font-size:12.5px;font-weight:600;font-family:var(--mono)}
+.pend{padding:4px 16px 14px}
+.pend-i{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--border);border-radius:11px;margin-bottom:8px}
+.pend-i b{font-size:12.5px;display:block}.pend-i small{font-size:11px;color:var(--text-3)}
+.pend-i .btn{margin-left:auto;height:28px;font-size:11.5px;padding:0 9px}
+
+/* ---------- mobile shared ---------- */
+.mbody{position:absolute;left:14px;right:14px}
+.mcard{background:#fff;border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow)}
+.big-btn{height:54px;border-radius:16px;background:var(--brand);color:#fff;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:9px;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 8px 18px -8px rgba(22,101,52,.7)}
+.big-btn svg{width:19px;height:19px}
+.big-btn.sec{background:#fff;color:var(--text);border:1px solid var(--border);box-shadow:var(--shadow)}
+
+/* ---------- S3 Linehaul driver ---------- */
+.s3 .prog{top:112px;padding:14px}
+.s3 .prog .r{display:flex;justify-content:space-between;align-items:flex-end}
+.s3 .prog b{font-size:22px;font-weight:600;letter-spacing:-.02em}
+.s3 .prog .bar{height:8px;border-radius:4px;background:#EEF0F3;margin:12px 0 8px;position:relative}
+.s3 .prog .bar i{position:absolute;left:0;top:0;bottom:0;width:62%;border-radius:4px;background:linear-gradient(90deg,#1F8A3B,#2FB457)}
+.s3 .prog .bar s{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid var(--text-3);transform:translate(-50%,-50%)}
+.s3 .prog .bar s.d{border-color:var(--brand);background:var(--brand)}
+.s3 .prog .ax{display:flex;justify-content:space-between;font-size:11px;color:var(--text-3)}
+.s3 .cur{top:236px;padding:14px;border:1.5px solid var(--brand);box-shadow:0 10px 30px -10px rgba(22,101,52,.35)}
+.s3 .cur .ctag{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--brand);text-transform:uppercase;letter-spacing:.06em}
+.s3 .cur h3{font-size:17px;font-weight:700;letter-spacing:-.01em;margin:6px 0 2px}
+.s3 .cur .csub{font-size:12.5px;color:var(--text-2)}
+.hand{margin-top:12px;display:flex;flex-direction:column;gap:7px}
+.hand-i{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border-2)}
+.hand-i .st{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--brand);color:#fff}
+.hand-i .st.p{background:#fff;border:1px dashed var(--text-3);color:var(--text-3)}
+.hand-i .st svg{width:13px;height:13px}
+.hand-i b{font-size:13px;display:block}.hand-i small{font-size:11px;color:var(--text-3)}
+.hand-i .q{margin-left:auto;font-family:var(--mono);font-size:13px;font-weight:500}
+.s3 .cur .big-btn{margin-top:12px}
+.s3 .nxt{top:610px;padding:4px 14px}
+.nx{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--border-2)}
+.nx:last-child{border:none}
+.nx .ic{width:34px;height:34px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--text-2)}
+.nx b{font-size:13px;display:block}.nx small{font-size:11.5px;color:var(--text-3)}
+.nx .t{margin-left:auto;text-align:right;font-family:var(--mono);font-size:12.5px}.nx .t small{display:block;font-family:var(--ff)}
+
+/* ---------- S4 Last-mile driver ---------- */
+.s4{background:#EEF2EE}
+.s4 .fullmap{position:absolute;inset:0;bottom:330px}
+.s4 .fullmap svg{width:100%;height:100%}
+.spin{position:absolute;display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:#fff;border:2px solid var(--text);font-size:12px;font-weight:700;box-shadow:var(--shadow-lg)}
+.spin.done{background:var(--brand);border-color:var(--brand);color:#fff}
+.spin.now{width:38px;height:38px;background:var(--text);color:#fff;border:4px solid #fff;box-shadow:0 0 0 6px rgba(15,23,42,.12),var(--shadow-lg)}
+.me{position:absolute;width:44px;height:44px;border-radius:50%;background:rgba(31,138,59,.18);display:flex;align-items:center;justify-content:center}
+.me i{width:28px;height:28px;border-radius:50%;background:var(--brand);border:3px solid #fff;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:var(--shadow-lg)}
+.me i svg{width:13px;height:13px;transform:rotate(45deg)}
+.s4 .eta-c{position:absolute;left:14px;top:112px;padding:9px 12px;background:#fff;border-radius:14px;border:1px solid var(--border);box-shadow:var(--shadow-lg);font-size:11.5px;color:var(--text-2)}
+.s4 .eta-c b{display:block;font-size:15px;color:var(--text)}
+.s4 .sheet{position:absolute;left:0;right:0;bottom:0;height:360px;background:#fff;border-radius:28px 28px 0 0;box-shadow:0 -10px 30px -10px rgba(15,23,42,.18);padding:10px 18px 0}
+.grab{width:40px;height:4px;border-radius:2px;background:var(--border);margin:0 auto 12px}
+.s4 .sh-h{display:flex;align-items:center;gap:8px}
+.s4 .sh-h small{font-size:11.5px;color:var(--text-3)}
+.steps{display:flex;gap:4px;margin:8px 0 14px}.steps i{flex:1;height:4px;border-radius:2px;background:var(--border)}.steps i.d{background:var(--brand)}.steps i.n{background:var(--text)}
+.shop-h{display:flex;gap:12px;align-items:center}
+.shop-h .ic{width:46px;height:46px;border-radius:14px;background:var(--brand-soft);color:var(--brand);display:flex;align-items:center;justify-content:center}
+.shop-h .ic svg{width:22px;height:22px}
+.shop-h b{font-size:17px;font-weight:700;display:block;letter-spacing:-.01em}.shop-h small{font-size:12.5px;color:var(--text-2)}
+.cargo{margin:14px 0;padding:11px 12px;border-radius:14px;background:var(--surface-2);border:1px solid var(--border-2)}
+.cargo .ci{display:flex;align-items:center;font-size:13px;padding:3px 0}.cargo .ci b{margin-left:auto;font-family:var(--mono);font-weight:500}
+.s4 .btns{display:grid;grid-template-columns:54px 54px 1fr;gap:8px}
+.s4 .btns .sq{height:54px;border-radius:16px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--text)}
+.s4 .btns .sq svg{width:20px;height:20px}
+
+/* ---------- S5 Shop home ---------- */
+.s5{background:var(--bg)}
+.s5 .hdr{position:absolute;top:56px;left:14px;right:14px;display:flex;align-items:center;gap:10px}
+.s5 .hdr .av{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#DCEFE1,#BFE3C8);color:var(--brand-strong);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 0 0 1px var(--border)}
+.s5 .hdr .sr{flex:1;height:42px;border-radius:14px;background:#fff;border:1px solid var(--border);display:flex;align-items:center;gap:8px;padding:0 12px;font-size:13px;color:var(--text-3)}
+.s5 .hdr .bell{position:relative}
+.s5 .hdr .bell::after{content:"";position:absolute;right:10px;top:9px;width:8px;height:8px;border-radius:50%;background:var(--danger);border:2px solid #fff}
+.sec-lbl{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);display:flex;align-items:center;justify-content:space-between}
+.sec-lbl a{text-transform:none;letter-spacing:0;font-size:12px;color:var(--brand);font-weight:600}
+.ad{position:absolute;top:114px;left:14px;right:14px;height:132px;border-radius:20px;overflow:hidden;background:radial-gradient(130% 160% at 100% 0%,#2FB457 0%,#1F8A3B 38%,#0F4D22 100%);color:#fff;padding:14px 16px}
+.ad::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(255,255,255,.06) 0 2px,transparent 2px 16px)}
+.ad .ad-t{position:relative;z-index:2;display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:600;opacity:.85}
+.ad .ad-t span{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.25);padding:1px 6px;border-radius:5px}
+.ad h3{position:relative;z-index:2;font-size:19px;line-height:1.15;font-weight:700;letter-spacing:-.02em;margin:8px 0 4px;max-width:190px}
+.ad p{position:relative;z-index:2;font-size:11.5px;opacity:.85;max-width:190px}
+.ad .sack{position:absolute;right:14px;top:16px;width:112px;height:100px;z-index:2}
+.ad .dots-a{position:absolute;right:16px;bottom:12px;display:flex;gap:4px;z-index:2}.ad .dots-a i{width:5px;height:5px;border-radius:3px;background:rgba(255,255,255,.45)}.ad .dots-a i.on{width:14px;background:#fff}
+.cats{position:absolute;top:290px;left:14px;right:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cat{background:#fff;border:1px solid var(--border);border-radius:16px;padding:11px 11px 10px;height:84px;position:relative;overflow:hidden}
+.cat .ci{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center}
+.cat .ci svg{width:16px;height:16px}
+.cat b{display:block;font-size:12.5px;font-weight:600;margin-top:8px}.cat small{font-size:10.5px;color:var(--text-3)}
+.cat .blob{position:absolute;right:-14px;bottom:-14px;width:52px;height:52px;border-radius:50%;opacity:.5}
+.live{position:absolute;top:392px;left:14px;right:14px;padding:12px;display:grid;grid-template-columns:1fr 128px;gap:12px}
+.live .lt{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--brand);text-transform:uppercase;letter-spacing:.06em}
+.live .lt i{width:7px;height:7px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+.live h4{font-size:16px;font-weight:700;margin:6px 0 2px;letter-spacing:-.01em}
+.live .ls{font-size:12px;color:var(--text-2)}
+.live .lp{height:5px;border-radius:3px;background:#EEF0F3;margin:12px 0 7px;overflow:hidden}.live .lp i{display:block;height:100%;width:72%;background:linear-gradient(90deg,#1F8A3B,#2FB457);border-radius:3px}
+.live .ld{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--text-2)}
+.live .ld .plate{height:19px;font-size:10.5px}.live .ld .plate .uz{display:none}
+.live .mm{border-radius:12px;overflow:hidden;position:relative;background:#EEF2EE}
+.live .mm svg{position:absolute;inset:0;width:100%;height:100%}
+.prods{position:absolute;top:552px;left:14px;right:14px}
+.pr{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.pc{background:#fff;border:1px solid var(--border);border-radius:16px;padding:8px;display:flex;gap:9px;align-items:center}
+.pc .pi{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.pc .pi svg{width:22px;height:22px}
+.pc b{font-size:12px;font-weight:600;display:block;line-height:1.25}.pc small{font-size:11px;color:var(--text-2);font-family:var(--mono)}
+
+/* ---------- S6 Shop receive ---------- */
+.s6{background:var(--bg)}
+.arr{top:112px;padding:12px 14px;display:flex;align-items:center;gap:12px}
+.arr .ok{width:40px;height:40px;border-radius:12px;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 5px var(--brand-soft)}
+.arr .ok svg{width:20px;height:20px}
+.arr b{font-size:14.5px;display:block}.arr small{font-size:12px;color:var(--text-2)}
+.arr .plate{margin-left:auto;height:22px;font-size:11.5px}.arr .plate .uz{display:none}
+.items{top:192px;padding:4px 14px}
+.it{padding:12px 0;border-bottom:1px solid var(--border-2)}
+.it:last-child{border:none}
+.it-h{display:flex;align-items:center;gap:10px}
+.it-h .pi{width:40px;height:40px;border-radius:11px;background:#FFF7E6;color:#B45309;display:flex;align-items:center;justify-content:center;border:1px solid #FDE7B8}
+.it-h .pi svg{width:19px;height:19px}
+.it-h b{font-size:13.5px;display:block}.it-h small{font-size:11.5px;color:var(--text-3)}
+.step{margin-left:auto;display:flex;align-items:center;border:1px solid var(--border);border-radius:11px;height:36px;overflow:hidden}
+.step span{width:32px;height:100%;display:flex;align-items:center;justify-content:center;color:var(--text-2)}
+.step span svg{width:14px;height:14px}
+.step b{width:40px;text-align:center;font-family:var(--mono);font-weight:500;font-size:15px;border-left:1px solid var(--border);border-right:1px solid var(--border);height:100%;display:flex;align-items:center;justify-content:center}
+.it-n{display:flex;align-items:center;gap:7px;margin-top:9px;font-size:12px}
+.dmg{top:404px;padding:12px 14px}
+.dmg-h{display:flex;align-items:center;gap:8px}
+.dmg-h .ic{width:30px;height:30px;border-radius:9px;background:var(--danger-soft);color:var(--danger);display:flex;align-items:center;justify-content:center}
+.dmg-h .ic svg{width:15px;height:15px}
+.dmg-h b{font-size:13.5px}.dmg-h .pill{margin-left:auto}
+.photos{display:flex;gap:8px;margin-top:11px}
+.ph{width:66px;height:66px;border-radius:12px;position:relative;overflow:hidden;background:linear-gradient(135deg,#E9DCC3,#CDB894)}
+.ph::after{content:"";position:absolute;left:14px;top:18px;width:38px;height:30px;border-radius:6px;background:#F4ECDD;box-shadow:inset -6px -4px 0 #E2D3B6}
+.ph i{position:absolute;right:4px;top:4px;width:16px;height:16px;border-radius:50%;background:rgba(15,23,42,.6);z-index:2}
+.ph.add{background:#fff;border:1.5px dashed var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--text-3);font-size:10.5px}
+.ph.add::after{display:none}.ph.add svg{width:18px;height:18px}
+.note{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border-2);font-size:12.5px;color:var(--text-2)}
+.sum6{top:600px;padding:12px 14px;display:grid;grid-template-columns:repeat(3,1fr)}
+.sum6 div{text-align:center}.sum6 div+div{border-left:1px solid var(--border-2)}
+.sum6 small{font-size:11px;color:var(--text-3);display:block}.sum6 b{font-size:18px;font-weight:600;font-family:var(--mono)}
+.s6 .foot{position:absolute;left:14px;right:14px;bottom:36px;display:flex;flex-direction:column;gap:8px}
+</style>
+</head>
+<body>
+<!--SPRITE-->
+<div class="kv-board">
+
+<!-- ════════════════ S1. ZAVOD — YANGI JO‘NATMA ════════════════ -->
+<div class="kv-screen desk s1" data-name="Zavod / Yangi jo‘natma — dilersiz marshrut">
+  <aside class="sb">
+    <div class="brand"><div class="logo"><svg><use href="#k"/></svg></div><b>Karvandor</b><svg class="i collapse"><use href="#sidebar"/></svg></div>
+    <div class="ws"><div class="wl"><svg class="i"><use href="#wheat"/></svg></div><div><b>Navoiy Un Kombinati</b><small>Ishlab chiqaruvchi</small></div><svg class="i c"><use href="#chev"/></svg></div>
+    <div class="grp">Asosiy</div>
+    <div class="nav"><svg class="i"><use href="#grid"/></svg>Boshqaruv paneli</div>
+    <div class="nav active"><svg class="i"><use href="#route"/></svg>Jo‘natmalar</div>
+    <div class="nav"><svg class="i"><use href="#cart"/></svg>Do‘kon buyurtmalari<span class="badge">24</span></div>
+    <div class="nav"><svg class="i"><use href="#box"/></svg>Mahsulotlar</div>
+    <div class="nav"><svg class="i"><use href="#store"/></svg>Do‘konlar tarmog‘i</div>
+    <div class="nav"><svg class="i"><use href="#truck"/></svg>Transport</div>
+    <div class="nav"><svg class="i"><use href="#chart"/></svg>Analitika</div>
+    <div class="grp" style="margin-top:14px">Marketing</div>
+    <div class="nav"><svg class="i"><use href="#tag"/></svg>Hududiy reklama</div>
+    <div class="nav"><svg class="i"><use href="#file"/></svg>Hujjatlar</div>
+    <div class="plan">
+      <div class="plan-top"><div class="plan-ic"><svg class="i"><use href="#hub"/></svg></div></div>
+      <div class="plan-b"><b>Dilersiz yetkazish</b><p>Bu oy dilersiz: 1 840 qop · 62 do‘kon</p><span class="btn w"><svg class="i"><use href="#chart"/></svg>Tejamni ko‘rish</span></div>
+    </div>
+    <div class="sb-foot"><div class="nav"><svg class="i"><use href="#gear"/></svg>Sozlamalar</div></div>
+  </aside>
+  <section class="main">
+    <header class="top">
+      <div class="crumb">Jo‘natmalar <span class="faint">/</span> <b>Yangi jo‘natma · JN-0127</b></div>
+      <span class="btn">Qoralama</span>
+      <span class="btn icon dot-n"><svg class="i"><use href="#bell"/></svg></span>
+      <div class="avatar">NU</div>
+      <span class="btn primary"><svg class="i"><use href="#check"/></svg>Jo‘natmani tasdiqlash</span>
+    </header>
+    <div class="content">
+      <div class="card kstrip">
+        <div class="card-h"><h2>Navoiy → Samarqand → Qarshi · 370 qop un</h2><span class="pill g"><svg class="i" style="width:12px;height:12px"><use href="#sparkle"/></svg>Marshrut avtomatik tuzildi</span><span class="pill n">Yetkazish sanasi: 9-dekabr</span></div>
+        <div class="vs">
+          <div class="compare"><small><svg class="i"><use href="#clock"/></svg>Do‘konlarga yetkazish</small><b>9 s 40 d</b><div class="vs-c">Zavoddan oxirgi do‘kongacha, bir kunda</div></div>
+          <div><small><svg class="i"><use href="#store"/></svg>Do‘konlar</small><b>14 <em>ta · 5 tuman</em></b><div class="vs-c">Hammasi oldindan buyurtma bergan</div></div>
+          <div><small><svg class="i"><use href="#truck"/></svg>Transport</small><b>1 + 5 <em>mashina</em></b><div class="vs-c">1 fura · 5 kichik mashina (tuman)</div></div>
+          <div><small><svg class="i"><use href="#hub"/></svg>Ombor va diler</small><b>0 <em>ta</em></b><div class="vs-c">Yuk to‘g‘ridan-to‘g‘ri do‘konga boradi</div></div>
+        </div>
+      </div>
+
+      <div class="card orders">
+        <div class="card-h"><h2>Buyurtmalar</h2><span class="pill n">14 do‘kon</span></div>
+        <div class="reg">
+          <div class="reg-h"><span class="rn">1</span><b>Samarqand viloyati</b><span class="q">150 qop</span></div>
+          <div class="dist"><span class="chk"><svg class="i"><use href="#check"/></svg></span><b>Samarqand sh.</b><div class="shops"><i>BR</i><i>NM</i><i>ZF</i></div><span class="q">60 qop</span></div>
+          <div class="dist"><span class="chk"><svg class="i"><use href="#check"/></svg></span><b>Urgut</b><div class="shops"><i>OT</i><i>SV</i><i>HM</i></div><span class="q">50 qop</span></div>
+          <div class="dist"><span class="chk"><svg class="i"><use href="#check"/></svg></span><b>Pastdarg‘om</b><div class="shops"><i>AK</i><i>DL</i></div><span class="q">40 qop</span></div>
+        </div>
+        <div class="reg">
+          <div class="reg-h"><span class="rn">2</span><b>Qashqadaryo viloyati</b><span class="q">220 qop</span></div>
+          <div class="dist"><span class="chk"><svg class="i"><use href="#check"/></svg></span><b>Qarshi sh.</b><div class="shops"><i>QB</i><i>MR</i><i>UL</i><i>+1</i></div><span class="q">140 qop</span></div>
+          <div class="dist"><span class="chk"><svg class="i"><use href="#check"/></svg></span><b>Koson</b><div class="shops"><i>KS</i><i>JN</i></div><span class="q">80 qop</span></div>
+        </div>
+        <div class="load">
+          <div class="row" style="justify-content:space-between"><span class="h3">Fura yuklanishi</span><span style="font-size:12.5px"><b>18.5 t</b> <span class="faint">/ 20 t · 92%</span></span></div>
+          <div class="bar"><i style="width:37.5%;background:#1F8A3B"></i><i style="width:55%;background:#6FBF85"></i></div>
+          <div class="lg"><span><i style="background:#1F8A3B"></i>Samarqand · 7.5 t</span><span><i style="background:#6FBF85"></i>Qashqadaryo · 11 t</span></div>
+        </div>
+      </div>
+
+      <div class="right">
+        <div class="card mapc">
+          <svg class="m" viewBox="0 0 1000 280" preserveAspectRatio="xMidYMid slice">
+            <rect width="1000" height="280" fill="#F2F5F2"/>
+            <path d="M-20 60 C120 40 220 90 340 70 S560 20 700 60 S900 40 1020 70" stroke="#E4EAE4" stroke-width="44" fill="none"/>
+            <path d="M-20 230 C160 210 260 250 420 220 S700 260 1020 210" stroke="#E4EAE4" stroke-width="54" fill="none"/>
+            <path d="M0 140 L1000 120 M260 0 L240 280 M620 0 L660 280" stroke="#fff" stroke-width="6"/>
+            <path d="M120 120 C230 100 330 90 470 110" stroke="#0F172A" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <path d="M470 110 C560 125 640 160 760 205" stroke="#0F172A" stroke-width="4" fill="none" stroke-dasharray="2 9" stroke-linecap="round"/>
+            <g stroke="#1F8A3B" stroke-width="2.5" fill="none" stroke-dasharray="5 5" stroke-linecap="round">
+              <path d="M470 110 C480 70 500 55 520 48"/><path d="M470 110 C520 130 560 140 590 132"/><path d="M470 110 C440 150 430 170 418 182"/>
+              <path d="M760 205 C790 180 820 175 850 178"/><path d="M760 205 C770 235 790 248 812 254"/>
+            </g>
+            <g fill="#1F8A3B"><circle cx="520" cy="48" r="5"/><circle cx="590" cy="132" r="5"/><circle cx="418" cy="182" r="5"/><circle cx="850" cy="178" r="5"/><circle cx="812" cy="254" r="5"/></g>
+            <circle cx="330" cy="98" r="9" fill="#fff" stroke="#0F172A" stroke-width="3"/>
+          </svg>
+          <div class="over"><span class="pill n" style="background:#fff">Bosqichlar xaritasi</span></div>
+          <span class="city" style="left:62px;top:104px"><i><svg class="i"><use href="#wheat"/></svg></i>Navoiy <small>Zavod · 06:00</small></span>
+          <span class="city hub" style="left:420px;top:142px"><i><svg class="i"><use href="#hub"/></svg></i>Samarqand kross-dok <small>10:10</small></span>
+          <span class="city hub" style="left:600px;top:170px"><i><svg class="i"><use href="#hub"/></svg></i>Qarshi kross-dok <small>13:30</small></span>
+          <span class="city" style="left:530px;top:30px;padding:3px 8px 3px 4px;font-size:11px"><i style="width:16px;height:16px;background:#1F8A3B"><svg class="i"><use href="#store"/></svg></i>Samarqand sh.</span>
+          <span class="city" style="left:600px;top:110px;padding:3px 8px 3px 4px;font-size:11px"><i style="width:16px;height:16px;background:#1F8A3B"><svg class="i"><use href="#store"/></svg></i>Urgut</span>
+          <span class="city" style="left:310px;top:186px;padding:3px 8px 3px 4px;font-size:11px"><i style="width:16px;height:16px;background:#1F8A3B"><svg class="i"><use href="#store"/></svg></i>Pastdarg‘om</span>
+          <span class="city" style="left:862px;top:160px;padding:3px 8px 3px 4px;font-size:11px"><i style="width:16px;height:16px;background:#1F8A3B"><svg class="i"><use href="#store"/></svg></i>Qarshi sh.</span>
+          <span class="city" style="left:826px;top:238px;padding:3px 8px 3px 4px;font-size:11px"><i style="width:16px;height:16px;background:#1F8A3B"><svg class="i"><use href="#store"/></svg></i>Koson</span>
+          <span class="city" style="left:300px;top:58px;padding:3px 9px 3px 4px"><i style="width:18px;height:18px"><svg class="i"><use href="#truck"/></svg></i>40 N 777 AA <small>yo‘lda</small></span>
+        </div>
+
+        <div class="card" style="overflow:hidden">
+          <div class="card-h"><h2>Tizim tuzgan marshrut</h2><span class="muted" style="font-size:12px">Har bir bosqich, uzatish nuqtasi va mashina</span><span class="btn"><svg class="i"><use href="#refresh"/></svg>Qayta hisoblash</span></div>
+          <div class="tl">
+            <div class="tl-row"><div class="tl-t">06:00<small>9-dek</small></div><div class="tl-a solid first"><span class="nd"></span></div>
+              <div class="tl-c"><div class="stop-t">Navoiy Un Kombinati <span class="pill n">Yuklash · Dok #2</span></div>
+                <div class="seg-l" style="margin-top:8px"><span class="vic"><svg class="i"><use href="#truck"/></svg></span><span><b>Fura</b> · MAN TGS 26.400</span><span class="plate"><span class="rg">40</span><span class="nm">N 777 AA</span><span class="uz"><s></s>UZ</span></span><span>Jahongir T.</span><span style="margin-left:auto"><b>260 km</b> · 4 s 10 d</span></div></div></div>
+            <div class="tl-row"><div class="tl-t">10:10<small>30 daq</small></div><div class="tl-a solid"><span class="nd hub"><svg class="i"><use href="#hub"/></svg></span></div>
+              <div class="tl-c"><div class="stop-t">Samarqand kross-dok #1 <span class="pill g">150 qop topshiriladi → 3 mashina</span><span class="faint" style="font-weight:500;font-size:12px;margin-left:auto">Samarqand Trans Logistik</span></div>
+                <div class="lm">
+                  <div class="lmc"><div class="t1">Samarqand sh.<span class="pill g">Tasdiqlangan</span></div><div class="t2"><svg class="i" style="width:13px;height:13px"><use href="#truck"/></svg>01 A 112 BA · Isuzu NPR</div><div class="t3"><span>3 do‘kon · <b>60 qop</b></span><span class="num">10:40→12:20</span></div></div>
+                  <div class="lmc"><div class="t1">Urgut<span class="pill g">Tasdiqlangan</span></div><div class="t2"><svg class="i" style="width:13px;height:13px"><use href="#truck"/></svg>30 K 045 KA · Hyundai HD78</div><div class="t3"><span>3 do‘kon · <b>50 qop</b></span><span class="num">10:40→12:50</span></div></div>
+                  <div class="lmc wait"><div class="t1">Pastdarg‘om<span class="pill w">Dispecherda</span></div><div class="t2"><svg class="i" style="width:13px;height:13px"><use href="#truck"/></svg>30 M 778 MA · Isuzu NQR</div><div class="t3"><span>2 do‘kon · <b>40 qop</b></span><span class="num">10:40→11:55</span></div></div>
+                </div></div></div>
+            <div class="tl-row"><div class="tl-t">13:30<small>40 daq</small></div><div class="tl-a solid"><span class="nd hub"><svg class="i"><use href="#hub"/></svg></span></div>
+              <div class="tl-c"><div class="seg-l" style="margin-bottom:8px"><span class="vic"><svg class="i"><use href="#truck"/></svg></span><span>Fura davom etadi · qolgan <b>220 qop</b></span><span style="margin-left:auto"><b>150 km</b> · 2 s 40 d</span></div>
+                <div class="stop-t">Qarshi kross-dok #2 <span class="pill g">220 qop → 2 mashina</span><span class="faint" style="font-weight:500;font-size:12px;margin-left:auto">Qarshi Avto Servis</span></div>
+                <div class="lm two">
+                  <div class="lmc"><div class="t1">Qarshi sh.<span class="pill g">Tasdiqlangan</span></div><div class="t2"><svg class="i" style="width:13px;height:13px"><use href="#truck"/></svg>70 B 310 BA · Isuzu NPR · 2 reys</div><div class="t3"><span>4 do‘kon · <b>140 qop</b></span><span class="num">14:10→15:40</span></div></div>
+                  <div class="lmc"><div class="t1">Koson<span class="pill g">Tasdiqlangan</span></div><div class="t2"><svg class="i" style="width:13px;height:13px"><use href="#truck"/></svg>70 D 922 DA · Hyundai HD78</div><div class="t3"><span>2 do‘kon · <b>80 qop</b></span><span class="num">14:10→15:20</span></div></div>
+                  <div class="lmc" style="background:var(--brand-soft);border-color:var(--brand-line)"><div class="t1" style="color:var(--brand-strong)"><svg class="i" style="width:14px;height:14px"><use href="#check"/></svg>Yakun · 15:40</div><div class="t2">14 do‘kon qabul qiladi · ilovada tasdiq</div></div>
+                </div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ════════════════ S2. DISPECHER — UZATISH NUQTASI ════════════════ -->
+<div class="kv-screen desk s2" data-name="Dispecher / Uzatish nuqtasi — Samarqand kross-dok">
+  <aside class="sb">
+    <div class="brand"><div class="logo"><svg><use href="#k"/></svg></div><b>Karvandor</b><svg class="i collapse"><use href="#sidebar"/></svg></div>
+    <div class="ws"><div class="wl" style="background:var(--brand-soft);color:var(--brand);border-color:var(--brand-line)"><svg class="i"><use href="#truck"/></svg></div><div><b>Samarqand Trans Logistik</b><small>Logistika korxonasi</small></div><svg class="i c"><use href="#chev"/></svg></div>
+    <div class="grp">Operatsiyalar</div>
+    <div class="nav"><svg class="i"><use href="#grid"/></svg>Boshqaruv paneli</div>
+    <div class="nav active"><svg class="i"><use href="#hub"/></svg>Uzatish nuqtalari<span class="badge">2</span></div>
+    <div class="nav"><svg class="i"><use href="#route"/></svg>Tarqatish marshrutlari</div>
+    <div class="nav"><svg class="i"><use href="#truck"/></svg>Avtopark</div>
+    <div class="nav"><svg class="i"><use href="#users"/></svg>Haydovchilar<span class="badge" style="background:var(--warning)">2</span></div>
+    <div class="nav"><svg class="i"><use href="#exchange"/></svg>Yuk birjasi</div>
+    <div class="nav"><svg class="i"><use href="#chart"/></svg>Analitika</div>
+    <div class="grp" style="margin-top:14px">Boshqaruv</div>
+    <div class="nav"><svg class="i"><use href="#file"/></svg>Hujjatlar</div>
+    <div class="nav"><svg class="i"><use href="#help"/></svg>Yordam</div>
+    <div class="sb-foot" style="margin-top:auto"><div class="nav"><svg class="i"><use href="#gear"/></svg>Sozlamalar</div><div class="nav"><svg class="i"><use href="#moon"/></svg>Tungi rejim<span class="toggle"></span></div></div>
+  </aside>
+  <section class="main">
+    <header class="top">
+      <div class="crumb">Uzatish nuqtalari <span class="faint">/</span> <b>Samarqand kross-dok #1</b></div>
+      <span class="btn"><svg class="i"><use href="#refresh"/></svg>Yangilash</span>
+      <span class="btn icon dot-n"><svg class="i"><use href="#bell"/></svg></span>
+      <div class="avatar">ZM</div>
+    </header>
+    <div class="content">
+      <div class="head"><h2>Samarqand kross-dok #1</h2><span class="pill n"><svg class="i" style="width:12px;height:12px"><use href="#pin"/></svg>Halqa yo‘li, 14-km</span><span class="pill g">Bugun 3 ta fura</span>
+        <span class="btn" style="margin-left:auto"><svg class="i"><use href="#qr"/></svg>Topshirish QR kodi</span><span class="btn primary"><svg class="i"><use href="#check"/></svg>Barcha tayinlashni tasdiqlash</span></div>
+
+      <div class="card inbound">
+        <div class="img"><img src="assets/front-3q.jpg"></div>
+        <div class="mid">
+          <div class="row" style="gap:8px"><span class="chip"><i></i>Yo‘lda</span><span class="plate"><span class="rg">40</span><span class="nm">N 777 AA</span><span class="uz"><s></s>UZ</span></span><span class="muted" style="font-size:12.5px">Jahongir T. · JN-0127</span></div>
+          <div class="rt">Navoiy<div class="ln"><i></i><span><svg class="i"><use href="#truck"/></svg></span></div>Samarqand</div>
+          <div class="row" style="gap:18px;font-size:12px;color:var(--text-2)"><span>Tushiriladi: <b style="color:var(--text)">150 qop</b></span><span>Furada qoladi: <b style="color:var(--text)">220 qop → Qarshi</b></span></div>
+        </div>
+        <div class="cd"><span class="lbl">Fura yetib kelishiga</span><b>00:38</b><span style="font-size:12px;color:var(--text-2)">ETA 10:10 · 34 km</span></div>
+      </div>
+
+      <div class="card" style="overflow:hidden;align-self:start">
+        <div class="card-h"><h2>Avtomatik tayinlangan kichik mashinalar</h2><span class="pill g"><svg class="i" style="width:12px;height:12px"><use href="#sparkle"/></svg>Tuman · sig‘im · masofa bo‘yicha</span></div>
+        <table class="tbl">
+          <thead><tr><th>Tuman</th><th>Mashina va haydovchi</th><th>Yuk</th><th>Sig‘im</th><th>Kelishi</th><th>Holat</th><th></th></tr></thead>
+          <tbody>
+            <tr><td><b>Samarqand sh.</b><div class="tsub">3 do‘kon</div></td><td><div class="who"><span class="av">SN</span><div><b>Sanjar Nazarov</b><div class="tsub">01 A 112 BA · Isuzu NPR</div></div></div></td><td><b>60 qop</b><div class="tsub">3 t</div></td><td><div class="capb"><span class="tsub">3 / 3.5 t</span><div class="b"><i style="width:86%"></i></div></div></td><td><span class="ontime"><i></i>09:52 · −18 daq</span></td><td><span class="pill g">Tasdiqlangan</span></td><td><div class="acts"><span class="btn icon"><svg class="i"><use href="#more"/></svg></span></div></td></tr>
+            <tr><td><b>Urgut</b><div class="tsub">3 do‘kon</div></td><td><div class="who"><span class="av">OT</span><div><b>Otabek Tursunov</b><div class="tsub">30 K 045 KA · Hyundai HD78</div></div></div></td><td><b>50 qop</b><div class="tsub">2.5 t</div></td><td><div class="capb"><span class="tsub">2.5 / 4.5 t</span><div class="b"><i style="width:56%"></i></div></div></td><td><span class="ontime"><i></i>09:58 · −12 daq</span></td><td><span class="pill g">Tasdiqlangan</span></td><td><div class="acts"><span class="btn icon"><svg class="i"><use href="#more"/></svg></span></div></td></tr>
+            <tr class="tr-w"><td><b>Pastdarg‘om</b><div class="tsub">2 do‘kon</div></td><td><div class="who"><span class="av">DL</span><div><b>Dilshod Latipov</b><div class="tsub">30 M 778 MA · Isuzu NQR</div></div></div></td><td><b>40 qop</b><div class="tsub">2 t</div></td><td><div class="capb"><span class="tsub">2 / 5 t</span><div class="b"><i style="width:40%"></i></div></div></td><td><span class="ontime"><i class="w"></i>10:06 · −4 daq</span></td><td><span class="pill w">Tasdiq kerak</span></td><td><div class="acts"><span class="btn primary">Tasdiqlash</span></div></td></tr>
+          </tbody>
+        </table>
+        <div class="rule"><span class="ic"><svg class="i"><use href="#check"/></svg></span><div><b>Qoida:</b> faqat korxonangizga biriktirilgan va siz tasdiqlagan haydovchilar tayinlanadi va taklif bera oladi. Tasdiqlanmagan 2 ta haydovchi avtomatik tayinlashdan chiqarildi.</div></div>
+      </div>
+
+      <div class="card" style="grid-column:1;align-self:start">
+        <div class="card-h"><h2>Do‘konlar bo‘yicha taqsimot</h2><span class="pill n">8 do‘kon · 150 qop</span></div>
+        <div class="dgrid">
+          <div class="dcol"><div class="dh"><b>Samarqand sh.</b><span>01 A 112 BA</span></div><div class="ds"><i>1</i>Baraka<b>20</b></div><div class="ds"><i>2</i>Nodira Market<b>25</b></div><div class="ds"><i>3</i>Zarafshon savdo<b>15</b></div></div>
+          <div class="dcol"><div class="dh"><b>Urgut</b><span>30 K 045 KA</span></div><div class="ds"><i>1</i>Oltin Tepa<b>20</b></div><div class="ds"><i>2</i>Sim-Sim<b>15</b></div><div class="ds"><i>3</i>Hamkor<b>15</b></div></div>
+          <div class="dcol"><div class="dh"><b>Pastdarg‘om</b><span>30 M 778 MA</span></div><div class="ds"><i>1</i>Akbar do‘koni<b>25</b></div><div class="ds"><i>2</i>Dilnoza<b>15</b></div></div>
+        </div>
+      </div>
+
+      <div class="side">
+        <div class="card">
+          <div class="card-h"><h2>Topshirish holati</h2><span class="pill n">0 / 150 qop</span></div>
+          <div class="ho">
+            <div class="ho-i"><span class="st"><svg class="i"><use href="#check"/></svg></span><div><b>Sanjar N. · 01 A 112 BA</b><small>Kross-dokda kutmoqda · 09:52</small></div><span class="q">0/60</span></div>
+            <div class="ho-i"><span class="st"><svg class="i"><use href="#check"/></svg></span><div><b>Otabek T. · 30 K 045 KA</b><small>Kross-dokda kutmoqda · 09:58</small></div><span class="q">0/50</span></div>
+            <div class="ho-i"><span class="st p"><svg class="i"><use href="#clock"/></svg></span><div><b>Dilshod L. · 30 M 778 MA</b><small>Yo‘lda · 8 daqiqa</small></div><span class="q">0/40</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h2>Tasdiq kutayotgan haydovchilar</h2><span class="pill w">2</span></div>
+          <div class="pend">
+            <div class="pend-i"><span class="av" style="width:32px;height:32px;border-radius:50%;background:#FEF3C7;color:#B45309;font-weight:700;font-size:11px;display:flex;align-items:center;justify-content:center">AQ</span><div><b>Alisher Qodirov</b><small>DAF XF 480 · hujjatlar to‘liq</small></div><span class="btn primary">Tasdiqlash</span></div>
+            <div class="pend-i"><span class="av" style="width:32px;height:32px;border-radius:50%;background:#FEF3C7;color:#B45309;font-weight:700;font-size:11px;display:flex;align-items:center;justify-content:center">BK</span><div><b>Bahodir Karimov</b><small>Isuzu NPR · sug‘urta yo‘q</small></div><span class="btn">Ko‘rish</span></div>
+          </div>
+        </div>
+        <div class="card" style="padding:14px 16px">
+          <div class="h3">Bugungi kross-dok jadvali</div>
+          <div class="ho" style="padding:6px 0 0">
+            <div class="ho-i"><span class="num" style="font-size:12px;width:40px">10:10</span><div><b>JN-0127 · Navoiy Un</b><small>150 qop · 3 mashina</small></div><span class="pill g" style="margin-left:auto">Faol</span></div>
+            <div class="ho-i"><span class="num" style="font-size:12px;width:40px">13:45</span><div><b>JN-0131 · Toshkent Yog‘</b><small>90 quti · 2 mashina</small></div><span class="pill n" style="margin-left:auto">Rejada</span></div>
+            <div class="ho-i"><span class="num" style="font-size:12px;width:40px">17:20</span><div><b>JN-0134 · Andijon Shakar</b><small>120 qop · 3 mashina</small></div><span class="pill n" style="margin-left:auto">Rejada</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ════════════════ S3. FURA HAYDOVCHISI ════════════════ -->
+<div class="kv-screen mob s3" data-name="Fura haydovchisi / Qatnov — topshirish" style="background:var(--bg)">
+  <div class="sbar"><span>10:12</span><span class="ind">●●● <span class="bat"><i></i></span></span></div>
+  <div class="m-head"><span class="cbtn"><svg class="i"><use href="#back"/></svg></span><div class="m-title">Qatnov JN-0127<small>Navoiy → Samarqand → Qarshi</small></div><span class="cbtn"><svg class="i"><use href="#more"/></svg></span></div>
+  <div class="mbody mcard prog">
+    <div class="r"><div><span class="lbl" style="display:block">Bosib o‘tildi</span><b>260 / 410 km</b></div><span class="pill g">2 to‘xtash qoldi</span></div>
+    <div class="bar"><i></i><s class="d" style="left:0"></s><s class="d" style="left:62%"></s><s style="left:100%"></s></div>
+    <div class="ax"><span>Navoiy 06:00</span><span>Samarqand 10:10</span><span>Qarshi 13:30</span></div>
+  </div>
+  <div class="mbody mcard cur">
+    <div class="ctag"><svg class="i" style="width:13px;height:13px"><use href="#hub"/></svg>Hozirgi to‘xtash · yetib keldingiz</div>
+    <h3>Samarqand kross-dok #1</h3>
+    <div class="csub">150 qopni 3 ta kichik mashinaga topshiring. Har bir mashina QR kod bilan tasdiqlaydi.</div>
+    <div class="hand">
+      <div class="hand-i"><span class="st"><svg class="i"><use href="#check"/></svg></span><div><b>01 A 112 BA · Sanjar N.</b><small>Samarqand sh. · tasdiqlandi 10:14</small></div><span class="q">60 qop</span></div>
+      <div class="hand-i"><span class="st"><svg class="i"><use href="#check"/></svg></span><div><b>30 K 045 KA · Otabek T.</b><small>Urgut · tasdiqlandi 10:19</small></div><span class="q">50 qop</span></div>
+      <div class="hand-i"><span class="st p"><svg class="i"><use href="#qr"/></svg></span><div><b>30 M 778 MA · Dilshod L.</b><small>Pastdarg‘om · kutilmoqda</small></div><span class="q">40 qop</span></div>
+    </div>
+    <div class="big-btn"><svg class="i"><use href="#qr"/></svg>QR kodni skanerlash</div>
+  </div>
+  <div class="mbody mcard nxt">
+    <div class="nx"><span class="ic"><svg class="i"><use href="#hub"/></svg></span><div><b>Qarshi kross-dok #2</b><small>220 qop · 2 mashina kutadi</small></div><div class="t">13:30<small>150 km</small></div></div>
+  </div>
+  <div class="home-ind"></div>
+</div>
+
+<!-- ════════════════ S4. KICHIK MASHINA HAYDOVCHISI ════════════════ -->
+<div class="kv-screen mob s4" data-name="Kichik mashina / Tarqatish marshruti">
+  <div class="fullmap">
+    <svg viewBox="0 0 390 514" preserveAspectRatio="xMidYMid slice">
+      <rect width="390" height="514" fill="#EEF2EE"/>
+      <g fill="#E1EBE0"><rect x="20" y="300" width="90" height="70" rx="10"/><rect x="250" y="80" width="110" height="80" rx="10"/><rect x="230" y="380" width="80" height="60" rx="10"/></g>
+      <path d="M-10 120 L400 90 M-10 250 L400 230 M-10 420 L400 400 M80 -10 L110 520 M200 -10 L215 520 M320 -10 L340 520" stroke="#fff" stroke-width="12"/>
+      <path d="M-10 190 L400 168 M-10 340 L400 318 M150 -10 L160 520 M260 -10 L275 520" stroke="#fff" stroke-width="5"/>
+      <path d="M40 -10 C90 120 30 260 120 330 S260 420 400 470" stroke="#D3E6F2" stroke-width="16" fill="none"/>
+      <path d="M100 470 C130 400 150 360 160 300 S200 250 210 232 S270 200 300 150" fill="none" stroke="#0F172A" stroke-width="5" stroke-linecap="round" opacity=".9"/>
+      <path d="M100 470 C130 400 150 360 160 300" fill="none" stroke="#1F8A3B" stroke-width="5" stroke-linecap="round"/>
+      
+    </svg>
+    <span class="spin done" style="left:86px;top:452px">1</span>
+    <div class="me" style="left:140px;top:282px"><i><svg class="i"><use href="#nav"/></svg></i></div>
+    <span class="spin now" style="left:191px;top:213px">2</span>
+    <span class="spin" style="left:286px;top:136px">3</span>
+  </div>
+  <div class="sbar"><span>11:24</span><span class="ind">●●● <span class="bat"><i></i></span></span></div>
+  <div class="m-head"><span class="cbtn"><svg class="i"><use href="#back"/></svg></span><div class="m-title" style="background:#fff;padding:6px 14px;border-radius:14px;border:1px solid var(--border)">Samarqand sh. · 3 do‘kon<small>01 A 112 BA · 60 qop</small></div><span class="cbtn"><svg class="i"><use href="#more"/></svg></span></div>
+  <div class="eta-c">Navbatdagi do‘kongacha<b>1.4 km · 6 daq</b></div>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="sh-h"><span class="pill g">2-do‘kon / 3</span><small>1-do‘kon: Baraka · 20 qop · qabul qilindi ✓</small></div>
+    <div class="steps"><i class="d"></i><i class="n"></i><i></i></div>
+    <div class="shop-h"><span class="ic"><svg class="i"><use href="#store"/></svg></span><div><b>“Nodira Market”</b><small>Mirzo Ulug‘bek ko‘chasi 48 · Nodira Hasanova</small></div></div>
+    <div class="cargo">
+      <div class="ci">Oliy nav un · 50 kg<b>20 qop</b></div>
+      <div class="ci">Birinchi nav un · 50 kg<b>5 qop</b></div>
+    </div>
+    <div class="btns"><span class="sq"><svg class="i"><use href="#phone"/></svg></span><span class="sq"><svg class="i"><use href="#nav"/></svg></span><div class="big-btn"><svg class="i"><use href="#check"/></svg>Yetkazdim</div></div>
+  </div>
+  <div class="home-ind"></div>
+</div>
+
+<!-- ════════════════ S5. DO‘KON — BOSH SAHIFA ════════════════ -->
+<div class="kv-screen mob s5" data-name="Do‘kon / Bosh sahifa">
+  <div class="sbar"><span>11:20</span><span class="ind">●●● <span class="bat"><i></i></span></span></div>
+  <div class="hdr"><span class="av">NH</span><div class="sr"><svg class="i"><use href="#search"/></svg>Un, yog‘, zavod, kategoriya…</div><span class="cbtn bell"><svg class="i"><use href="#bell"/></svg></span></div>
+  <div class="ad">
+    <div class="ad-t"><span>Reklama</span>Samarqand viloyati uchun</div>
+    <h3>Oliy nav un — bu hafta 5% arzon</h3>
+    <p>Navoiy Un Kombinati · zavod narxida, dilersiz</p>
+    <svg class="sack" viewBox="0 0 112 100"><ellipse cx="62" cy="92" rx="44" ry="6" fill="#000" opacity=".18"/><path d="M30 22 C28 10 44 6 60 8 S90 10 88 22 L96 80 C97 90 88 94 62 94 S24 90 26 80 Z" fill="#F7F1E3"/><path d="M30 22 C40 28 78 28 88 22" stroke="#E2D6BA" stroke-width="3" fill="none"/><rect x="40" y="44" width="42" height="26" rx="5" fill="#1F8A3B"/><path d="M61 50 v14 M55 55 l6 -4 l6 4 M55 61 l6 -4 l6 4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M14 40 C20 30 26 34 24 44 M8 60 C14 52 22 56 18 64" stroke="#E8D9A8" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+    <div class="dots-a"><i class="on"></i><i></i><i></i></div>
+  </div>
+  <div class="mbody" style="top:262px"><div class="sec-lbl">Kategoriyalar <a>Barchasi</a></div></div>
+  <div class="cats">
+    <div class="cat"><span class="ci" style="background:#FFF7E6;color:#B45309"><svg class="i"><use href="#wheat"/></svg></span><b>Un va don</b><small>48 mahsulot</small><span class="blob" style="background:#FDE7B8"></span></div>
+    <div class="cat"><span class="ci" style="background:#FEF9C3;color:#A16207"><svg class="i"><use href="#droplet"/></svg></span><b>Yog‘</b><small>32 mahsulot</small><span class="blob" style="background:#FEF08A"></span></div>
+    <div class="cat"><span class="ci" style="background:#F1F5F9;color:#475569"><svg class="i"><use href="#cube"/></svg></span><b>Shakar</b><small>14 mahsulot</small><span class="blob" style="background:#E2E8F0"></span></div>
+  </div>
+  <div class="mbody mcard live">
+    <div>
+      <div class="lt"><i></i>Yuk yo‘lda</div>
+      <h4>6 daqiqada yetib keladi</h4>
+      <div class="ls">25 qop un · Navoiy Un Kombinati</div>
+      <div class="lp"><i></i></div>
+      <div class="ld"><span class="plate"><span class="rg">01</span><span class="nm">A 112 BA</span></span>Sanjar N.</div>
+    </div>
+    <div class="mm">
+      <svg viewBox="0 0 128 112" preserveAspectRatio="xMidYMid slice"><rect width="128" height="112" fill="#EEF2EE"/><path d="M-5 30 L133 22 M-5 78 L133 70 M40 -5 L46 117 M92 -5 L98 117" stroke="#fff" stroke-width="6"/><path d="M14 100 C30 80 44 74 50 56 S80 40 104 26" stroke="#1F8A3B" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M50 56 S80 40 104 26" stroke="#fff" stroke-width="1.5" fill="none" stroke-dasharray="2 4"/><circle cx="50" cy="56" r="9" fill="#1F8A3B" opacity=".2"/><circle cx="50" cy="56" r="5.5" fill="#1F8A3B" stroke="#fff" stroke-width="2"/><circle cx="104" cy="26" r="7" fill="#0F172A" stroke="#fff" stroke-width="2"/></svg>
+    </div>
+  </div>
+  <div class="prods">
+    <div class="sec-lbl">Siz uchun · zavod narxida <a>Katalog</a></div>
+    <div class="pr">
+      <div class="pc"><span class="pi" style="background:#FFF7E6;color:#B45309"><svg class="i"><use href="#wheat"/></svg></span><div><b>Oliy nav un 50 kg</b><small>298 000 so‘m</small></div></div>
+      <div class="pc"><span class="pi" style="background:#FEF9C3;color:#A16207"><svg class="i"><use href="#droplet"/></svg></span><div><b>Paxta yog‘i 5 L</b><small>96 500 so‘m</small></div></div>
+      <div class="pc"><span class="pi" style="background:#FFF7E6;color:#B45309"><svg class="i"><use href="#wheat"/></svg></span><div><b>Birinchi nav un 50 kg</b><small>276 000 so‘m</small></div></div>
+      <div class="pc"><span class="pi" style="background:#F1F5F9;color:#475569"><svg class="i"><use href="#cube"/></svg></span><div><b>Shakar 50 kg</b><small>540 000 so‘m</small></div></div>
+    </div>
+  </div>
+  <div class="tabbar"><span class="on"><svg class="i"><use href="#home"/></svg>Asosiy</span><span><svg class="i"><use href="#grid"/></svg>Katalog</span><span><svg class="i"><use href="#truck"/></svg>Yetkazish</span><span><svg class="i"><use href="#cart"/></svg>Savat</span><span><svg class="i"><use href="#user"/></svg>Profil</span></div>
+  <div class="home-ind" style="background:#CBD5E1"></div>
+</div>
+
+<!-- ════════════════ S6. DO‘KON — YUKNI QABUL QILISH ════════════════ -->
+<div class="kv-screen mob s6" data-name="Do‘kon / Yukni qabul qilish">
+  <div class="sbar"><span>11:31</span><span class="ind">●●● <span class="bat"><i></i></span></span></div>
+  <div class="m-head"><span class="cbtn"><svg class="i"><use href="#back"/></svg></span><div class="m-title">Yukni qabul qilish<small>Buyurtma BRK-0458</small></div><span class="cbtn"><svg class="i"><use href="#help"/></svg></span></div>
+  <div class="mbody mcard arr"><span class="ok"><svg class="i"><use href="#truck"/></svg></span><div><b>Mashina yetib keldi</b><small>Sanjar N. · 11:30</small></div><span class="plate"><span class="rg">01</span><span class="nm">A 112 BA</span></span></div>
+  <div class="mbody mcard items">
+    <div class="it">
+      <div class="it-h"><span class="pi"><svg class="i"><use href="#wheat"/></svg></span><div><b>Oliy nav un · 50 kg</b><small>Buyurtma: 20 qop</small></div><div class="step"><span><svg class="i"><use href="#minus"/></svg></span><b>19</b><span><svg class="i"><use href="#plus"/></svg></span></div></div>
+      <div class="it-n"><span class="pill w"><svg class="i" style="width:12px;height:12px"><use href="#alert"/></svg>1 qop kam</span><span class="faint">Zavodga avtomatik xabar boradi</span></div>
+    </div>
+    <div class="it">
+      <div class="it-h"><span class="pi"><svg class="i"><use href="#wheat"/></svg></span><div><b>Birinchi nav un · 50 kg</b><small>Buyurtma: 5 qop</small></div><div class="step"><span><svg class="i"><use href="#minus"/></svg></span><b>5</b><span><svg class="i"><use href="#plus"/></svg></span></div></div>
+      <div class="it-n"><span class="pill g"><svg class="i" style="width:12px;height:12px"><use href="#check"/></svg>To‘liq</span></div>
+    </div>
+  </div>
+  <div class="mbody mcard dmg">
+    <div class="dmg-h"><span class="ic"><svg class="i"><use href="#alert"/></svg></span><b>Shikastlangan</b><span class="pill r">1 qop · Oliy nav</span></div>
+    <div class="photos"><div class="ph"><i></i></div><div class="ph add"><svg class="i"><use href="#camera"/></svg>Rasm</div></div>
+    <div class="note">Qop yirtilgan, taxminan 5 kg to‘kilgan.</div>
+  </div>
+  <div class="mbody mcard sum6"><div><small>Buyurtma</small><b>25</b></div><div><small>Keldi</small><b>24</b></div><div><small>Qabul</small><b style="color:var(--brand)">23</b></div></div>
+  <div class="foot"><div class="big-btn"><svg class="i"><use href="#check"/></svg>23 qopni qabul qildim</div><div class="big-btn sec">Muammo haqida yozish</div></div>
+  <div class="home-ind"></div>
+</div>
+
+</div>
+</body>
+</html>

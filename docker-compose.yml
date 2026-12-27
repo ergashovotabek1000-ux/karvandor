@@ -36,6 +36,22 @@ services:
     volumes:
       - appdata:/data
 
+  # Dilersiz yetkazish rejimi (DL_STORE=supabase) botlari, long polling. Faqat shu rejimda kerak:
+  #   docker compose --profile dealerless up -d
+  # Rol botlari (gateway) bilan bir xil tokenni bir vaqtda ishlatmang. BOT_MODE=webhook bo'lsa bu xizmat o'zi to'xtaydi.
+  bots:
+    build: .
+    profiles: ["dealerless"]
+    depends_on: [app]
+    restart: on-failure
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      NODE_ENV: production
+      BACKEND_URL: http://app:3000
+    command: ["node", "bots/server.js"]
+
 volumes:
   pgdata:
   appdata:

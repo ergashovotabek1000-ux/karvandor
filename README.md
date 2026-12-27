@@ -62,6 +62,26 @@ Serverga qo'yish, botlar, tekshiruv (`npm run check:server`) va hakam uchun ssen
 Ishlab chiqaruvchi → cross-docking → do'konlarga taqsimlash moduli: [docs/smart-distribution.md](docs/smart-distribution.md)
 (arxitektura, lokal demo, API, testlar).
 
+## Demo: dilersiz yetkazish
+
+Ma'lumotlar bazasisiz (xotirada) ishlaydigan demo: zavod → kross-dok → kichik mashina → do'kon.
+
+```bash
+cd backend && npm install && npm run demo
+```
+
+Brauzerda: http://localhost:4000 — rolni tanlang (zavod, dispecher, fura, kichik mashina, do'kon, admin).
+
+Video yozib olish (Playwright + ffmpeg kerak):
+
+```bash
+node demo/record.js
+```
+
+Natija: `demo/out/karvandor-dilersiz-demo.mp4`. Tekshiruv: `node demo/smoke.js`, testlar: `cd backend && npm test`.
+
+Demo internetsiz va bazasiz ishlaydi (`?as=` bilan rol tanlanadi). Haqiqiy rejim (Supabase + Telegram login): `SETUP.md` → «Dilersiz yetkazish — haqiqiy rejim».
+
 ## Texnologiyalar
 
 - **Backend**: Node.js + Express

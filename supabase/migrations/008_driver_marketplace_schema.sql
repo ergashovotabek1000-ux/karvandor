@@ -12,7 +12,8 @@
 -- Do'kon egasi uchun yangi rol
 ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
 ALTER TABLE users ADD CONSTRAINT users_role_check
-  CHECK (role IN ('driver','dispatcher','director','logcompany','superadmin','shop_owner'));
+  CHECK (role IN ('driver','dispatcher','director','logcompany','superadmin','shop_owner',
+                  'shipper','shop'));  -- shipper, shop: dilersiz yetkazish (002_dealerless)
 
 -- Transport tafsilotlari (haydovchi ilovasida to'ldiriladi)
 ALTER TABLE vehicles ADD COLUMN IF NOT EXISTS volume_m3 NUMERIC(6,1);
