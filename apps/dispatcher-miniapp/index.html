@@ -13,12 +13,13 @@
 <div class="shell">
   <nav class="side" aria-label="Asosiy menyu">
     <div class="brand"><div class="lg" data-i="truck"></div><span>Karvandor</span></div>
-    <a class="nv" href="#bosh" data-v="bosh"><span data-i="home"></span>Bosh sahifa</a>
+    <!-- Soddalashtirilgan menyu (Otabek qarori, 2026-12-27): Bosh sahifa va Transport yashirin, kodi o'chirilmagan (?full bilan ochiladi) -->
+    <a class="nv hide" href="#bosh" data-v="bosh" data-full><span data-i="home"></span>Bosh sahifa</a>
     <a class="nv" href="#buyurtmalar" data-v="buyurtmalar"><span data-i="list"></span>Buyurtmalar<span class="cnt hide" id="cntUnassigned"></span></a>
     <a class="nv" href="#sorovlar" data-v="sorovlar"><span data-i="box"></span>Yuk so'rovlari<span class="cnt hide" id="cntReq"></span></a>
     <a class="nv" href="#yangi" data-v="yangi"><span data-i="plus"></span>Yangi reys</a>
     <a class="nv" href="#haydovchilar" data-v="haydovchilar"><span data-i="users"></span>Haydovchilar</a>
-    <a class="nv" href="#transport" data-v="transport"><span data-i="truck"></span>Transport</a>
+    <a class="nv hide" href="#transport" data-v="transport" data-full><span data-i="truck"></span>Transport</a>
     <a class="nv" href="#xarita" data-v="xarita"><span data-i="map"></span>Xarita</a>
     <div class="co"><div><b id="coName">—</b><span id="coSub"></span></div></div>
   </nav>
@@ -40,7 +41,12 @@
    Cross-docking (Smart Distribution) bu panelga kirmaydi. */
 (function(){
 const esc = UI.esc, icon = UI.icon;
-const S = { me: null, orders: [], staff: [], vehicles: [], inbox: [], view: 'bosh', filter: 'active', q: '', newKey: null };
+// Bosh sahifa bloklari va Transport sahifasi hozir ishlatilmaydi (Otabek qarori, 2026-12-27).
+// Kod o'chirilmagan: /dispetcher?full yoki KARVANDOR_CONFIG.fullPanels = true bilan eski ko'rinish ochiladi.
+const FULL = (window.KARVANDOR_CONFIG || {}).fullPanels === true || new URLSearchParams(location.search).has('full');
+const HIDDEN_VIEWS = FULL ? [] : ['bosh', 'transport'];
+const HOME = FULL ? 'bosh' : 'buyurtmalar';
+const S = { me: null, orders: [], staff: [], vehicles: [], inbox: [], view: HOME, filter: 'active', q: '', newKey: null };
 
 // ── Matn va vaqt ──
 const ST = { pending: 'Kutilmoqda', loading: 'Yuklanmoqda', on_road: "Yo'lda", delivered: 'Yetkazildi', cancelled: 'Bekor qilindi' };
@@ -459,7 +465,7 @@ function bindNew() {
       }
       UI.toast(msg);
       await load(true);
-      location.hash = '#bosh';
+      location.hash = '#' + HOME;
       openOrder(o.id);
     } catch (e) {
       err.textContent = e.message; err.classList.remove('hide');
@@ -751,8 +757,8 @@ async function drawMap() {
 
 // ── Marshrut (hash) ──
 function route() {
-  const [v, qs] = (location.hash.replace('#', '') || 'bosh').split('?');
-  S.view = VIEWS[v] ? v : 'bosh';
+  const [v, qs] = (location.hash.replace('#', '') || HOME).split('?');
+  S.view = VIEWS[v] && !HIDDEN_VIEWS.includes(v) ? v : HOME;
   const f = new URLSearchParams(qs || '').get('f');
   if (S.view === 'buyurtmalar' && f) S.filter = f;
   removeMap();
@@ -766,6 +772,7 @@ function route() {
 async function start() {
   UI.hydrateIcons();
   document.querySelectorAll('.side [data-i] svg, .brand [data-i] svg').forEach((s) => s.classList.add('ico'));
+  if (FULL) document.querySelectorAll('.side [data-full]').forEach((a) => a.classList.remove('hide'));
   const r = await Api.login({ app: 'dispatcher', botType: 'dispatcher', title: 'Dispetcher sifatida kirish', demoUsers: [
     { tg: 900000002, name: 'Malika Karimova', sub: 'Dispetcher · Navoiy Un Zavodi (3 haydovchi)', icon: 'list' },
     { tg: 900000003, name: 'Sardor Aliyev', sub: 'Dispetcher · Navoiy Trans', icon: 'list' },

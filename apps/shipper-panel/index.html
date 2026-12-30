@@ -14,11 +14,12 @@
 <div class="shell">
   <nav class="side" aria-label="Asosiy menyu">
     <div class="brand"><div class="lg" data-i="truck"></div><span>Karvandor</span></div>
-    <a class="nv" href="#bosh" data-v="bosh"><span data-i="home"></span>Bosh sahifa</a>
+    <!-- Soddalashtirilgan menyu (Otabek qarori, 2026-12-27): Bosh sahifa va Hamkorlar yashirin, kodi o'chirilmagan (?full bilan ochiladi) -->
     <a class="nv" href="#yuklar" data-v="yuklar"><span data-i="box"></span>Yuk so'rovlari<span class="cnt hide" id="cntOffers"></span></a>
     <a class="nv" href="#yangi" data-v="yangi"><span data-i="plus"></span>Yangi yuk</a>
     <a class="nv" href="#kuzatish" data-v="kuzatish"><span data-i="map"></span>Kuzatish</a>
-    <a class="nv" href="#hamkorlar" data-v="hamkorlar"><span data-i="users"></span>Hamkor kompaniyalar</a>
+    <a class="nv hide" href="#bosh" data-v="bosh" data-full><span data-i="home"></span>Bosh sahifa</a>
+    <a class="nv hide" href="#hamkorlar" data-v="hamkorlar" data-full><span data-i="users"></span>Hamkor kompaniyalar</a>
     <div class="co"><div><b id="coName">—</b><span id="coSub"></span></div></div>
   </nav>
   <main id="main"><div class="loading">Yuklanmoqda…</div></main>
@@ -40,7 +41,12 @@
    Ommaviy birja emas (D-002): so'rov faqat tanlangan hamkorlarga boradi. */
 (function(){
 const esc = UI.esc, icon = UI.icon;
-const S = { me: null, reqs: [], partners: [], view: 'bosh', filter: 'all', q: '', sel: null, newKey: null };
+// Bosh sahifa (ko'rsatkichlar, takliflarni solishtirish) va Hamkorlar sahifasi hozir ishlatilmaydi (Otabek qarori, 2026-12-27).
+// Kod o'chirilmagan: /yuk?full yoki KARVANDOR_CONFIG.fullPanels = true bilan eski ko'rinish ochiladi.
+const FULL = (window.KARVANDOR_CONFIG || {}).fullPanels === true || new URLSearchParams(location.search).has('full');
+const HIDDEN_VIEWS = FULL ? [] : ['bosh', 'hamkorlar'];
+const HOME = FULL ? 'bosh' : 'yuklar';
+const S = { me: null, reqs: [], partners: [], view: HOME, filter: 'all', q: '', sel: null, newKey: null };
 
 // ── Matn va vaqt ──
 const OST = { pending: 'Kutilmoqda', loading: 'Yuklanmoqda', on_road: "Yo'lda", delivered: 'Yetkazildi', cancelled: 'Bekor qilindi' };
@@ -403,7 +409,7 @@ function bindNew() {
       S.newKey = null;
       UI.toast(`${r.request_no} ${targets.length} ta hamkorga yuborildi`);
       await load(true);
-      location.hash = '#bosh';
+      location.hash = '#' + HOME;
       openReq(r.id);
     } catch (ex) {
       fail(ex.message);
@@ -614,8 +620,8 @@ async function drawMap(el, list, inSheet) {
 
 // ── Marshrut (hash) ──
 function route() {
-  const [v, qs] = (location.hash.replace('#', '') || 'bosh').split('?');
-  S.view = VIEWS[v] ? v : 'bosh';
+  const [v, qs] = (location.hash.replace('#', '') || HOME).split('?');
+  S.view = VIEWS[v] && !HIDDEN_VIEWS.includes(v) ? v : HOME;
   const f = new URLSearchParams(qs || '').get('f');
   if (S.view === 'yuklar' && f) S.filter = f;
   removeMap();
@@ -628,6 +634,7 @@ function route() {
 async function start() {
   UI.hydrateIcons();
   document.querySelectorAll('.side [data-i] svg, .brand [data-i] svg').forEach((s) => s.classList.add('ico'));
+  if (FULL) document.querySelectorAll('.side [data-full]').forEach((a) => a.classList.remove('hide'));
   const r = await Api.login({ app: 'shipper', botType: 'cargo', title: 'Yuk beruvchi sifatida kirish', demoUsers: [
     { tg: 900000031, name: 'Dilnoza Rahimova', sub: "Yuk beruvchi · Navoiy Un Zavodi logistika bo'limi", icon: 'box' },
   ] });

@@ -45,13 +45,20 @@
           <span class="demo-tag hidden" id="demoTagO">DEMO</span>
         </div>
         <div id="curOrder"></div>
-        <div class="map inset hidden" id="ordMap" style="height:170px;border-radius:16px;margin-bottom:12px"></div>
         <div class="sec"><span class="h2">Keyingi reyslar</span></div>
         <div id="nextOrders"></div>
-        <div class="sec"><span class="h2">Joylashuv</span></div>
-        <div class="card"><div class="cb" id="gpsBoxO"></div></div>
         <div class="sec"><span class="h2">Yakunlangan</span></div>
         <div id="doneOrders"></div>
+      </section>
+
+      <!-- Joylashuv va marshrut (xarita va GPS Reyslar ekranidan alohida bo'limga ko'chirildi, Otabek qarori 2026-12-27) -->
+      <section class="screen" id="s-route">
+        <div class="h1" style="margin-bottom:4px">Joylashuv va marshrut</div>
+        <div class="muted" style="font-size:14px;margin-bottom:12px" id="routeSub">Joriy reys yo'nalishi va sizning joylashuvingiz</div>
+        <div class="map inset hidden" id="ordMap" style="height:300px;border-radius:16px;margin-bottom:12px"></div>
+        <div id="routeInfo"></div>
+        <div class="sec"><span class="h2">Joylashuv</span></div>
+        <div class="card"><div class="cb" id="gpsBoxO"></div></div>
       </section>
 
       <!-- Bugun (cross-docking / do'kon yetkazish; hozir yashirin) -->
@@ -96,6 +103,7 @@
 
     <nav class="bnav" id="bnav">
       <button data-go="orders" class="on"><span data-i="route" style="display:contents"></span>Reyslar<span class="badge hidden" id="ordBadge"></span></button>
+      <button data-go="route"><span data-i="map" style="display:contents"></span>Joylashuv</button>
       <button data-go="home" data-cd><span data-i="home" style="display:contents"></span>Bugun</button>
       <button data-go="pickup" data-cd><span data-i="box" style="display:contents"></span>Yuk olish<span class="badge hidden" id="pkBadge"></span></button>
       <button data-go="map" data-cd><span data-i="map" style="display:contents"></span>Xarita<span class="badge hidden" id="mapBadge"></span></button>
@@ -147,6 +155,7 @@ const App = {
     document.getElementById('demoTagO').classList.toggle('hidden', !Api.cfg.demo);
     document.querySelectorAll('#bnav [data-cd]').forEach(b => b.classList.toggle('hidden', !CROSSDOCK));
     document.querySelector('#bnav [data-go="orders"]').classList.toggle('hidden', CROSSDOCK);
+    document.querySelector('#bnav [data-go="route"]').classList.toggle('hidden', CROSSDOCK);
     const now = new Date();
     document.getElementById('today').textContent = document.getElementById('todayO').textContent = `${['Yakshanba','Dushanba','Seshanba','Chorshanba','Payshanba','Juma','Shanba'][now.getDay()]}, ${now.getDate()} ${['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'][now.getMonth()]}`;
     P.hydrateIcons();
@@ -166,6 +175,7 @@ const App = {
   go(id){
     document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === 's-'+id));
     document.querySelectorAll('#bnav button').forEach(b => b.classList.toggle('on', b.dataset.go === id));
+    if (id === 'route') this.ordMapKey = null; // yashirin ekranda chizilgan xarita o'lchamsiz qoladi, qayta chizamiz
     this.cur = id; this.render(); document.getElementById('body').scrollTop = 0;
   },
   render(){
@@ -173,7 +183,7 @@ const App = {
     if (!CROSSDOCK) {
       const act = (this.orders || []).filter(o => ['pending','loading','on_road'].includes(o.status)).length;
       const b0 = document.getElementById('ordBadge'); b0.textContent = act; b0.classList.toggle('hidden', !act);
-      ({orders:()=>this.renderOrders(), vehicle:()=>this.renderVehicle()})[this.cur]?.();
+      ({orders:()=>this.renderOrders(), route:()=>this.renderRoute(), vehicle:()=>this.renderVehicle()})[this.cur]?.();
       return;
     }
     const t = this.tasks || {local:[], shop_orders:[], linehaul:[]};
@@ -230,7 +240,8 @@ const App = {
     if (!force && Date.now() - this.lastSent < 15000) return;
     this.lastSent = Date.now();
     try { await Api.post('/api/v1/driver/position', {lat, lng, accuracy: acc}); } catch (e) { /* tarmoq uzilsa keyingisida */ }
-    if (this.cur === 'home' || this.cur === 'orders') this.renderGps();
+    if (this.cur === 'home' || this.cur === 'route') this.renderGps();
+    if (this.cur === 'route') this.drawOrderMap(this.currentOrder());
   },
   renderGps(){
     const el = document.getElementById(CROSSDOCK ? 'gpsBox' : 'gpsBoxO'); if (!el) return;
@@ -412,14 +423,34 @@ const App = {
     const active = list.filter(o => o.status === 'loading' || o.status === 'on_road');
     const pending = list.filter(o => o.status === 'pending');
     const done = list.filter(o => o.status === 'delivered' || o.status === 'cancelled').slice(0, 5);
-    const cur = active[0] || pending[0];
+    const cur = this.currentOrder();
     document.getElementById('curOrder').innerHTML = cur ? this.orderCard(cur, true)
       : `<div class="empty">Hozircha reys yo'q. Dispetcher biriktirganda shu yerda ko'rinadi.</div>`;
-    this.drawOrderMap(cur);
     const next = [...active, ...pending].filter(o => o !== cur);
     document.getElementById('nextOrders').innerHTML = next.length ? next.map(o => this.orderCard(o)).join('') : `<div class="empty">Keyingi reys yo'q</div>`;
     document.getElementById('doneOrders').innerHTML = done.length ? `<div class="card"><ul class="list">${done.map(o => `<li style="cursor:pointer" onclick="App.openOrder('${o.id}')"><div class="grow"><div style="font-weight:700">${P.esc(o.from_city || '')} → ${P.esc(o.to_city || '')}</div>
       <div class="muted" style="font-size:13px">${P.esc(o.order_no || '')}</div></div><span class="st ${(CORE_ST[o.status] || [])[1] || ''}">${(CORE_ST[o.status] || [o.status])[0]}</span></li>`).join('')}</ul></div>` : `<div class="empty">Hali yakunlangan reys yo'q</div>`;
+  },
+  /* Joriy reys: yo'ldagi yoki yuklanayotgan, bo'lmasa biriktirilgan birinchisi */
+  currentOrder(){
+    const list = this.orders || [];
+    return list.find(o => o.status === 'loading' || o.status === 'on_road') || list.find(o => o.status === 'pending') || null;
+  },
+  /* ── Joylashuv va marshrut ── */
+  renderRoute(){
+    const o = this.currentOrder();
+    const info = document.getElementById('routeInfo');
+    if (!o) {
+      info.innerHTML = `<div class="empty">Hozircha reys yo'q. Reys biriktirilganda yo'nalishi shu yerda xaritada ko'rinadi.</div>`;
+    } else {
+      const [stl, stc] = CORE_ST[o.status] || [o.status, ''];
+      const hasMap = !!(P.cityXY(o.from_city) || P.cityXY(o.to_city));
+      info.innerHTML = `<div class="card" style="cursor:pointer" onclick="App.openOrder('${o.id}')"><ul class="list">
+        <li><span class="no cur">1</span><div class="grow"><div class="muted" style="font-size:13px">Yuklash</div><div style="font-weight:700">${P.esc(o.from_address || o.from_city || '—')}</div></div><span class="st ${stc}">${stl}</span></li>
+        <li><span class="no">2</span><div class="grow"><div class="muted" style="font-size:13px">Tushirish</div><div style="font-weight:700">${P.esc(o.to_address || o.to_city || '—')}</div></div></li>
+      </ul></div>${hasMap ? '' : `<div class="hint">Bu shaharlar xaritada topilmadi, shuning uchun marshrut chizilmadi.</div>`}`;
+    }
+    this.drawOrderMap(o);
     this.renderGps();
   },
   /* Reys xaritasi (OpenStreetMap): yuklash 1, tushirish 2, haydovchining o'zi (GPS bo'lsa) */
