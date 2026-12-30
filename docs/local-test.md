@@ -5,29 +5,14 @@
 ```bash
 git clone https://github.com/ergashovotabek1000-ux/karvandor.git
 cd karvandor
-git checkout claude/open-map-gps
+git checkout claude/simplify-panels
 npm install
 npm run demo
 ```
 
-Brauzerda: http://localhost:4000 — zavod, dispecher, haydovchi va do'kon
-sahifalari, xarita va jo'natma oqimi. Ma'lumot xotirada, Supabase kerak emas.
-
-## 2. Haqiqiy Telegram bilan (noutbuk yoniq turishi kerak)
-
-1. `.env.example` dan `.env` yarating va to'ldiring: bot tokenlari va
-   username'lari, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `JWT_SECRET`,
-   `SUPERADMIN_TELEGRAM_ID`, `DL_STORE=supabase`, `BOT_INTERNAL_SECRET`.
-2. Backend: `npm run start:server` (http://localhost:3000).
-3. Telegram Mini App faqat HTTPS ochadi. Bepul tunnel:
-   `cloudflared tunnel --url http://localhost:3000`
-   (cloudflared'ni Cloudflare saytidan o'rnating). Chiqqan
-   `https://….trycloudflare.com` manzilini `.env` dagi
-   `DEALERLESS_APP_URL` ga yozing va backendni qayta ishga tushiring.
-4. Ikkinchi oynada botlar: `npm run bots`.
-5. Telefonda botni oching, `/start` → ilova.
-
-Tunnel manzili har ishga tushganda o'zgaradi: har safar `.env` ni yangilang.
+Brauzerda: http://localhost:4000 — dispetcher (/dispetcher/), yuk beruvchi
+(/yuk/) va haydovchi (/haydovchi/) panellari, demo foydalanuvchini tanlab
+kirasiz. Ma'lumot o'rnatilgan PGlite bazasida, Supabase kerak emas.
 
 ## Valhalla va VROOM (ixtiyoriy)
 

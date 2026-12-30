@@ -1,18 +1,8 @@
-// Stage 3–4 of the open-map plan: road routes (Valhalla) and trip
-// optimisation with vehicle capacity (VROOM), with straight-line fallback.
+// Yo'l marshruti va optimallashtirish (backend/src/routing): Valhalla, VROOM, to'g'ri chiziq zaxirasi.
+// Panellar /api/v1/core/route orqali createRouting().route dan foydalanadi (route.test.js).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const express = require('express');
-const jwt = require('jsonwebtoken');
-const { createRouting, decodePolyline6, greedySplit } = require('../../src/dealerless/routing');
-const { buildPlan } = require('../../src/dealerless/planner');
-const { createStore } = require('../../src/dealerless/store');
-const { createClock } = require('../../src/dealerless/clock');
-const { demoSeed, DEMO_START } = require('../../src/dealerless/seed');
-const { createDealerlessService } = require('../../src/dealerless/service');
-const { createDealerlessRouter } = require('../../src/dealerless/router');
-const { createRouteRouter } = require('../../src/dealerless/route-api');
-const { planInput } = require('./helpers');
+const { createRouting, decodePolyline6, greedySplit } = require('../src/routing/routing');
 
 function encodePolyline6(pts) {
   let lastLat = 0, lastLng = 0, out = '';
@@ -119,77 +109,4 @@ test('optimize without VROOM: greedy split that never exceeds the biggest vehicl
   assert.deepEqual(out.groups.flat().sort(), ['a', 'b', 'c']);
   for (const g of out.groups) assert.ok(g.reduce((s, id) => s + kg[id], 0) <= 3500);
   assert.deepEqual(greedySplit([{ id: 'x', kg: 5000 }], 3000), [['x']], 'a single heavy shop keeps its own leg');
-});
-
-test('buildPlan uses road minutes when given and splits a district heavier than the biggest vehicle', () => {
-  const base = buildPlan(planInput());
-  const slow = buildPlan({ ...planInput(), travel: (a, b, kind) => (kind === 'linehaul' ? 500 : 20) });
-  const lh = p => p.linehaul.stops[0].eta;
-  assert.ok(Date.parse(lh(slow)) > Date.parse(lh(base)), 'road minutes change the ETA');
-
-  const split = buildPlan({ ...planInput(), maxLegKg: { Samarqand: 1500 } });
-  const sam = split.lastmile.filter(l => l.region === 'Samarqand');
-  assert.ok(sam.length > 3, 'Samarqand districts split by capacity');
-  assert.ok(sam.every(l => l.kg <= 1500 || l.stops.length === 1));
-  assert.equal(split.totals.bags, base.totals.bags);
-});
-
-test('buildPlan follows optimiser groups for a district', () => {
-  const input = planInput();
-  const urgut = input.orders.filter(o => o.shop.district === 'Urgut').map(o => o.id);
-  assert.ok(urgut.length >= 2);
-  const plan = buildPlan({ ...input, groups: { 'tp-sam|Urgut': [[urgut[1]], [urgut[0], ...urgut.slice(2)]] } });
-  const legs = plan.lastmile.filter(l => l.district === 'Urgut');
-  assert.equal(legs.length, 2);
-  assert.deepEqual(legs.flatMap(l => l.stops.map(s => s.order_id)).sort(), [...urgut].sort());
-  assert.ok(legs.some(l => l.stops.length === 1 && l.stops[0].order_id === urgut[1]));
-});
-
-test('POST /shipments with routing: legs get the road line and real km', async () => {
-  const store = createStore(demoSeed());
-  const clock = createClock(DEMO_START);
-  const svc = createDealerlessService({ store, clock, notifier: { send() {} } });
-  const f = fakeServers();
-  const routing = createRouting({ valhallaUrl: 'http://valhalla:8002', vroomUrl: 'http://vroom:3000', fetch: f.fetch });
-  const app = express();
-  app.use(express.json());
-  app.use('/api/dl', createDealerlessRouter({ withService: fn => fn(svc, store), resolveActor: req => store.get('users', req.get('x-user')), routing }));
-  const server = app.listen(0);
-  await new Promise(r => server.once('listening', r));
-  try {
-    const res = await fetch(`http://127.0.0.1:${server.address().port}/api/dl/shipments`, {
-      method: 'POST', headers: { 'content-type': 'application/json', 'x-user': 'u-zavod' },
-      body: JSON.stringify({ orderIds: store.all('shop_orders').map(o => o.id) }),
-    });
-    assert.equal(res.status, 201);
-    const sh = await res.json();
-    const lh = sh.legs.find(l => l.kind === 'linehaul');
-    assert.ok(Array.isArray(lh.shape) && lh.shape.length >= 2, 'road line stored on the leg');
-    assert.equal(lh.road_km, 123.4);
-    assert.equal(lh.route_source, 'valhalla');
-    assert.ok(f.calls.some(c => c.url === 'http://valhalla:8002/sources_to_targets'), 'matrix used for planning');
-    assert.ok(f.calls.some(c => c.url === 'http://vroom:3000/'), 'VROOM used for district trips');
-  } finally { server.close(); }
-});
-
-test('POST /api/v1/route needs a valid token and returns km, minutes and the line', async () => {
-  const f = fakeServers();
-  const app = express();
-  app.use('/api/v1', createRouteRouter({ routing: createRouting({ valhallaUrl: 'http://valhalla:8002', fetch: f.fetch }), jwtSecret: 's3cret' }));
-  const server = app.listen(0);
-  await new Promise(r => server.once('listening', r));
-  const base = `http://127.0.0.1:${server.address().port}/api/v1/route`;
-  try {
-    const body = JSON.stringify({ points: [{ lat: 40.1, lng: 65.38 }, { lat: 39.65, lng: 66.96 }] });
-    assert.equal((await fetch(base, { method: 'POST', headers: { 'content-type': 'application/json' }, body })).status, 401);
-    const token = jwt.sign({ sub: 'u1', role: 'shipper' }, 's3cret');
-    const ok = await fetch(base, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body });
-    assert.equal(ok.status, 200);
-    const out = await ok.json();
-    assert.equal(out.km, 123.4);
-    assert.equal(out.min, 90);
-    assert.equal(out.shape.length, 2);
-    const bad = await fetch(base, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify({ points: [{ lat: 1 }] }) });
-    assert.equal(bad.status, 400);
-  } finally { server.close(); }
 });

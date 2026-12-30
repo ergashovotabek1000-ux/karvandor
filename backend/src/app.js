@@ -9,15 +9,6 @@ const morgan    = require('morgan');
 const rateLimit = require('express-rate-limit');
 
 const app = express();
-const DL_LIVE = process.env.DL_STORE === 'supabase';
-
-// ── Dilersiz yetkazish (haqiqiy rejim, DL_STORE=supabase): /api/dl, Mini App sahifalari /dl, dizayn /kv ──
-// helmet'dan oldin: sahifalar inline skript va telegram-web-app.js ishlatadi. Kod: src/dealerless (claude/open-map-gps).
-if (DL_LIVE) {
-  const { createLiveApp } = require('./dealerless/app');
-  const { createSupabaseAdapter } = require('./dealerless/supabase-adapter');
-  app.use(createLiveApp({ adapter: createSupabaseAdapter(require('./db/supabase')) }).app);
-}
 
 // ── Middleware ────────────────────────────────
 app.use(helmet());
@@ -41,9 +32,8 @@ if (process.env.NODE_ENV !== 'test') app.use(morgan('dev'));
 app.use('/api', rateLimit({ windowMs: 60 * 1000, limit: 300, standardHeaders: true, legacyHeaders: false }));
 
 // ── Routes ────────────────────────────────────
-// Eski /api/* routerlar dilersiz haqiqiy rejimda ulanmaydi: /api/auth/telegram har qanday Telegram
-// foydalanuvchisini taklifsiz ro'yxatdan o'tkazadi (src/legacy-routes.js izohi).
-if (!DL_LIVE) {
+// Panellar kirishi (/api/auth/telegram) va eski /api/* routerlar.
+{
   app.use('/api/auth',          require('./api/routes/auth'));
   app.use('/api/companies',     require('./api/routes/companies'));
   app.use('/api/users',         require('./api/routes/users'));
@@ -64,13 +54,6 @@ app.use('/api/v1/core',         require('./modules/core/router'));
 // API hujjati (OpenAPI 3.1): mustaqil ilovalar va tashqi tizimlar uchun
 const { buildSpec } = require('./openapi/spec');
 app.get('/api/v1/openapi.json', (req, res) => res.json(buildSpec()));
-
-// ── Dilersiz rejim botlari webhook orqali (BOT_MODE=webhook): POST /tg/<bot>, WEBHOOK_SECRET bilan (src/bots/webhooks.js).
-// Standart BOT_MODE=polling: botlar alohida jarayonda (npm run bots).
-if (process.env.BOT_MODE === 'webhook') {
-  const mounted = require('./bots/webhooks').mountBotWebhooks(app, process.env);
-  if (process.env.NODE_ENV !== 'test') console.log(`🤖 Webhook botlar: ${mounted.join(', ') || "yo'q"}`);
-}
 
 // /webhook UZILGAN (TASK-022, SEC-R18-01): botlar long polling ishlatadi (src/bots/gateway.js),
 // Telegram webhook marshruti keraksiz hujum yuzasi edi (soxta /sos). /webhook/* → 404.

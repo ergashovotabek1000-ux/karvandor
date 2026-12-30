@@ -1,4 +1,4 @@
-// Planning constants for dealerless delivery (spec §8).
+// Marshrut hisobi uchun doimiylar (yo'l koeffitsienti, tezliklar). Panellar /api/v1/core/route orqali ishlatadi.
 module.exports = {
   BAG_KG: 50,
   ROAD_FACTOR: 1.3,

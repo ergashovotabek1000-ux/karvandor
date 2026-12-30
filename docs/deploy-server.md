@@ -1,8 +1,8 @@
-# Karvandor'ni serverga qo'yish (backend + 4 bot)
+# Karvandor'ni serverga qo'yish (backend, panellar va rol botlari)
 
-Hozir botlar faqat kompyuteringizda ishlaydi: kompyuter o'chsa, botlar ham
-to'xtaydi. Quyidagi yo'l bilan backend va to'rtala bot (admin, haydovchi,
-zavod, do'kon) bitta serverda kechayu kunduz ishlaydi.
+Quyidagi yo'l bilan backend, uchala panel (dispetcher, yuk beruvchi,
+haydovchi) va rol botlari bitta serverda kechayu kunduz ishlaydi. Rol botlari
+backend ichida long polling bilan ishlaydi (backend/src/bots/gateway.js).
 
 ## Nima kerak
 
@@ -19,19 +19,16 @@ sudo apt update && sudo apt install -y git docker.io docker-compose-v2 caddy
 sudo usermod -aG docker $USER   # keyin qayta kiring
 git clone https://github.com/ergashovotabek1000-ux/karvandor.git
 cd karvandor
-git checkout claude/open-map-gps   # yoki birlashtirilgan branch
-cp .env.example .env && nano .env  # tokenlar, Supabase, JWT_SECRET, DEALERLESS_APP_URL
+git checkout claude/simplify-panels   # yoki birlashtirilgan branch
+cp .env.example .env && nano .env  # tokenlar, Supabase, JWT_SECRET, PUBLIC_URL
 ```
 
 `.env` da albatta:
 
-- `DL_STORE=supabase`, `DEMO_AUTH=` (bo'sh)
-- `DEALERLESS_APP_URL=https://api.karvandor.uz` (o'z domeningiz)
+- `PUBLIC_URL=https://api.karvandor.uz` (o'z domeningiz)
 - `JWT_SECRET` — uzun tasodifiy satr
-- `ADMIN_/DRIVER_/CARGO_/SHOP_BOT_TOKEN` va `..._BOT_USERNAME`
-- `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SUPERADMIN_TELEGRAM_ID`
-- `BOT_INTERNAL_SECRET` — uzun tasodifiy satr: haydovchi botiga yuborilgan
-  Jonli joylashuv shu kalit bilan backendga yoziladi (bo'sh bo'lsa, o'chiq)
+- `DISPATCHER_BOT_TOKEN`, `DRIVER_BOT_TOKEN`, `CARGO_BOT_TOKEN`
+- `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` (yoki `DATABASE_URL`)
 
 ## 2. HTTPS (Caddy)
 
@@ -44,7 +41,7 @@ sudo systemctl reload caddy
 
 ```bash
 docker compose up -d --build
-docker compose logs -f bots      # "✅ shop bot ishga tushdi: @..." ko'rinishi kerak
+docker compose logs -f app       # rol botlari ishga tushgani ko'rinishi kerak
 curl https://api.karvandor.uz/health
 ```
 
@@ -52,16 +49,6 @@ Kompyuteringizdagi botlarni to'xtating: bitta bot bir vaqtda faqat bitta
 joyda long polling qila oladi.
 
 Yangilash: `git pull && docker compose up -d --build`.
-
-## Ikki rejim
-
-| Rejim | Qanday | Qachon |
-|---|---|---|
-| `BOT_MODE=polling` (standart) | `bots` xizmati Telegram'dan o'zi so'raydi | Oddiy, domen botlar uchun shart emas |
-| `BOT_MODE=webhook` | Botlar backend ichida, `POST /tg/<bot>`; `npm run bots:webhook` bir marta | Bitta jarayon kerak bo'lsa (masalan PaaS) |
-
-Webhook rejimida `WEBHOOK_SECRET` majburiy (kamida 16 belgi). Polling'ga
-qaytish: `npm run bots:polling`.
 
 ## Muhim
 

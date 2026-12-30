@@ -7,7 +7,6 @@
     "start": "node src/index.js",
     "build": "echo 'No build step needed'",
     "test": "node --test \"test/**/*.test.js\"",
-    "demo:dealerless": "node src/demo.js",
     "dev:pg": "node scripts/dev-pg-server.js",
     "db:setup-local": "node scripts/setup-local-db.js",
     "db:reset-local": "node scripts/reset-local-db.js",

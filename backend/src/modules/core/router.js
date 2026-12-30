@@ -128,7 +128,7 @@ router.post('/cargo-requests/:id/offer/withdraw', h(async (req, res) => {
 
 // ── Yo'l marshruti (Valhalla, OpenStreetMap): xaritalar shahar orasida yo'l bo'ylab chizadi ──
 // VALHALLA_URL bo'lmasa yoki javob bermasa: to'g'ri chiziq (source: 'straight'). Ochiq proksi emas: JWT kerak.
-const { createRouting } = require('../../dealerless/routing');
+const { createRouting } = require('../../routing/routing');
 let routing = null;
 const routeCache = new Map(); // kalit: nuqtalar; 500 tagacha, 6 soat
 function getRouting() {

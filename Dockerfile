@@ -1,17 +1,11 @@
-# KARVANDOR — server uchun bitta obraz (backend + barcha Mini App ilovalar + botlar, bitta port).
-#   standart:            node backend/scripts/start.js   (core API, rol panellari, rol botlari)
-#   dilersiz rejim botlari: node bots/server.js           (docker-compose.yml da `bots` xizmati)
+# KARVANDOR — server uchun bitta obraz (backend + Mini App panellar + rol botlari, bitta port).
+#   node backend/scripts/start.js   (core API, rol panellari, rol botlari)
 FROM node:22-alpine
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY backend/package.json backend/
-COPY bots/admin-bot/package.json bots/admin-bot/
-COPY bots/driver-bot/package.json bots/driver-bot/
-COPY bots/cargo-bot/package.json bots/cargo-bot/
-COPY bots/shop-bot/package.json bots/shop-bot/
 RUN npm ci --omit=dev --workspaces --include-workspace-root && npm cache clean --force
 COPY backend backend
-COPY bots bots
 COPY apps apps
 COPY design design
 COPY shared shared
