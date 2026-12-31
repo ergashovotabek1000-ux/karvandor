@@ -113,6 +113,20 @@
     onmouseenter: 'mouseenter', onmouseleave: 'mouseleave', ondragover: 'dragover', ondrop: 'drop' };
   var TEXTY = { text: 1, search: 1, email: 1, tel: 1, url: 1, password: 1, number: 1, '': 1 };
 
+  // Jonli rejim: renderVals().__text = [[namunaMatn, haqiqiyMatn], ...] — shablondagi o'zgarmas
+  // (bog'lanmagan) matn va atributlardagi namuna qiymatlarni almashtiradi. Dizayn rejimida bo'sh.
+  var TMAP = null;
+  function sub(s) {
+    if (!TMAP || typeof s !== 'string') return s;
+    for (var i = 0; i < TMAP.length; i++) {
+      var f = TMAP[i][0], t = TMAP[i][1];
+      if (!f) continue;
+      if (TMAP[i][2]) { if (s.trim() === f) s = s.replace(f, t); } // [f, t, true]: faqat butun matn mos kelsa
+      else if (s.indexOf(f) >= 0) s = s.split(f).join(t);
+    }
+    return s;
+  }
+
   function attrOf(node, name) { for (var a = 0; a < node.attrs.length; a++) if (node.attrs[a][0] === name) return node.attrs[a][1]; return null; }
 
   // Shablon + qiymatlar → virtual tugunlar ro'yxati
@@ -121,7 +135,7 @@
     for (var k = 0; k < node.kids.length; k++) {
       var c = node.kids[k];
       if (c.text !== undefined) {
-        var tv = interp(c.text, scope);
+        var tv = TMAP && c.text.indexOf('{{') < 0 ? sub(c.text) : interp(c.text, scope);
         if (tv !== '' && tv != null && tv !== false) out.push(String(tv));
         continue;
       }
@@ -155,7 +169,7 @@
           if (evt) v.e[evt] = fn;
           continue;
         }
-        var val = interp(raw, scope);
+        var val = TMAP && lowA !== 'style' && raw.indexOf('{{') < 0 ? sub(raw) : interp(raw, scope);
         if (lowA === 'value' && (low === 'input' || low === 'select' || low === 'textarea')) { v.p.value = val == null ? '' : String(val); continue; }
         if (lowA === 'checked' || lowA === 'disabled' || lowA === 'selected' || lowA === 'readonly' || lowA === 'required') {
           if (val === false || val == null || val === 'false') { if (lowA === 'checked') v.p.checked = false; continue; }
@@ -241,7 +255,8 @@
       queued = false;
       if (dead) return;
       var vals = comp.renderVals() || {};
-      patch(host, build(body, { v: vals }), doc);
+      TMAP = Array.isArray(vals.__text) && vals.__text.length ? vals.__text : null;
+      try { patch(host, build(body, { v: vals }), doc); } finally { TMAP = null; }
       var list = cbs; cbs = [];
       list.forEach(function (f) { try { f(); } catch (e) { console.error(e); } });
     }

@@ -82,6 +82,27 @@
   KV.hhmm = function (iso) { if (!iso) return ''; var d = new Date(iso); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); };
   KV.tel = function (phone) { if (phone && root.location) root.location.href = 'tel:' + String(phone).replace(/[^\d+]/g, ''); };
 
+  var PROTO = "Ishlaydigan prototip, namuna ma'lumotlar. Xabar va qo'ng'iroqlar haqiqatda yuborilmaydi.";
+  var KV_LOGO = '/shared/pro/img/karvandor.png';
+  /**
+   * Dizayndagi o'zgarmas namuna matnlar (foydalanuvchi ismi, lavozimi, korxona, logotip, "prototip" izohi)
+   * o'rniga haqiqiy qiymatlar: renderVals().__text uchun juftliklar (dc-runtime).
+   * s: { name, initials, line, co, logo } — dizayndagi namuna; role — lavozim matni.
+   */
+  KV.who = function (s, me, role) {
+    if (!me) return [];
+    var co = me.company ? me.company.name : '';
+    var name = me.full_name || '';
+    var logo = (typeof root.logoOf === 'function' && root.logoOf(co)) || KV_LOGO;
+    var out = [[PROTO, CFG.demo ? "Sinov serveri: ma'lumotlar sinov uchun." : 'Karvandor TMS']];
+    if (s.line) out.push([s.line, co ? role + ' · ' + co : role]);
+    if (s.co) out.push([s.co + ' logotipi', (co || 'Karvandor') + ' logotipi']);
+    if (s.logo) out.push([s.logo, logo]);
+    if (s.name) out.push([s.name, name]);
+    if (s.initials) out.push([s.initials, KV.initials(name), true]);
+    return out;
+  };
+
   /**
    * Panelni ishga tushiradi. Live — dizayn komponentidan meros olgan sinf (jonli ma'lumot bilan).
    * Namuna rejimida dizayn komponenti o'zi ishlaydi.
@@ -94,7 +115,22 @@
       return Promise.resolve(a);
     }
     return KV.login(o).then(function (user) {
-      return root.DC.boot(user ? o.Live : o.Design, { user: user });
+      if (!user) return root.DC.boot(o.Design, {});
+      return KV.get('/api/v1/core/me').catch(function () { return null; }).then(function (me) {
+        KV.me = me;
+        var a = root.DC.boot(o.Live, { user: user });
+        if (o.who && me) {
+          // Sarlavhadagi namuna ism, lavozim, korxona va logotip o'rniga haqiqiysi
+          var rv = a.comp.renderVals.bind(a.comp);
+          a.comp.renderVals = function () {
+            var v = rv() || {};
+            v.__text = (v.__text || []).concat(KV.who(o.who, KV.me, o.who.role));
+            return v;
+          };
+          a.render();
+        }
+        return a;
+      });
     }).catch(function (e) {
       var a = root.DC.boot(o.Design, {});
       if (a.comp.flash) a.comp.flash('Kirib bo\'lmadi: ' + e.message);

@@ -175,4 +175,5 @@ class Live extends Component {
   }
 }
 
-KV.start({ app: 'shipper', botType: 'cargo', demoTg: 900000031, Design: Component, Live: Live });
+KV.start({ app: 'shipper', botType: 'cargo', demoTg: 900000031, Design: Component, Live: Live,
+  who: { name: 'Shahzod Umarov', initials: 'SU', line: "Logistika bo'limi · Navbahor Qurilish", co: 'Navbahor Qurilish', logo: '/shared/pro/img/navbahor-qurilish.png', role: "Logistika bo'limi" } });

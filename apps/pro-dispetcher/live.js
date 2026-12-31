@@ -212,4 +212,5 @@ class Live extends Component {
   }
 }
 
-KV.start({ app: 'dispatcher', botType: 'dispatcher', demoTg: 900000003, Design: Component, Live: Live });
+KV.start({ app: 'dispatcher', botType: 'dispatcher', demoTg: 900000003, Design: Component, Live: Live,
+  who: { name: 'Nodira Qodirova', initials: 'NQ', line: 'Dispetcher · Navoiy Trans Servis', co: 'Navoiy Trans Servis', logo: '/shared/pro/img/navoiy-trans-servis.png', role: 'Dispetcher' } });
