@@ -17,6 +17,9 @@ function endsText(iso) {
 }
 function cap(s) { s = String(s || ''); return s ? s[0].toUpperCase() + s.slice(1) : ''; }
 
+// Xarita (kv-map-data.js): haydovchi joylashuvi va reys izi. TRAILS: request_no → [{lat,lng}]
+var TRAILS = {};
+
 /** Server so'rovi → dizayndagi yozuv */
 function shipView(r) {
   var active = (r.offers || []).filter(function (f) { return f.status === 'active'; });
@@ -50,6 +53,8 @@ function shipView(r) {
     eta: ord && ord.delivery_date ? when(ord.delivery_date) : when(r.pickup_date), plate: ord && ord.vehicle ? ord.vehicle.plate_number : '',
     prog: ord ? ROUTE_STEPS[ord.status] || 0 : 0,
     hist: hist.map(function (h) { return { t: when(h.at), e: h.e }; }),
+    geo: { uuid: r.id, pos: (ord && ord.position) || null, trail: TRAILS[r.request_no] || null,
+      late: !!(ord && ord.delivery_date && ord.status !== 'delivered' && ord.status !== 'cancelled' && new Date(ord.delivery_date).getTime() < Date.now()) },
   };
 }
 
@@ -104,6 +109,21 @@ class Live extends Component {
     });
   }
 
+  /** Kuzatilayotgan yukning reys izi: GET /shipper/requests/:id/track (60 soniyada bir) */
+  loadTrail() {
+    var self = this, s = this.state, no = s.track, raw = no && this._ids[no];
+    if (s.view !== 'track' || !raw || !raw.order || ['loading', 'on_road', 'delivered'].indexOf(raw.order.status) < 0) return;
+    var at = this._trailAt = this._trailAt || {};
+    if (at[no] && Date.now() - at[no] < 60000) return;
+    at[no] = Date.now();
+    KV.get('/api/v1/core/shipper/requests/' + raw.id + '/track').then(function (tr) {
+      TRAILS[no] = tr.points || [];
+      var r = self.state.reqs.find(function (x) { return x.id === no; });
+      if (r && r.geo) { r.geo.trail = TRAILS[no]; if (tr.position) r.geo.pos = tr.position; }
+      self.setState({});
+    }).catch(function () { /* iz ixtiyoriy */ });
+  }
+
   act(promise, done) {
     var self = this;
     return promise.then(function (r) { if (done) done(r); return self.reload(); })
@@ -116,6 +136,7 @@ class Live extends Component {
     var raw = s.sel ? ids[s.sel] : null;
     var cur = s.reqs.find(function (x) { return x.id === s.sel; });
     var activeOffer = raw && (raw.offers || []).filter(function (f) { return f.status === 'active'; })[0];
+    Promise.resolve().then(function () { self.loadTrail(); });
     var targets = function (id) { return ids[id] ? (ids[id].targets || []).length : self._partners.length; };
 
     // Dizayndagi "6 ta hamkor" matni: haqiqiy hamkorlar soni

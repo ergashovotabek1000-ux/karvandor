@@ -21,13 +21,49 @@ const crypto = require('crypto');
 const REPO = path.join(__dirname, '../..');
 const SRC = path.join(__dirname, 'src');
 
+// maps: shablondagi xarita sxemalari (tartib bo'yicha) → haqiqiy xarita konteynerlari (apps/shared/pro/kv-map.js)
 const PANELS = [
-  { src: 'R-Dispetcher.dc.html', dir: 'pro-dispetcher', title: 'Karvandor — Dispetcher', mobile: false },
-  { src: 'R-Korxona.dc.html', dir: 'pro-rahbar', title: 'Karvandor — Logistika korxonasi rahbari', mobile: false },
-  { src: 'R-Yuk-beruvchi.dc.html', dir: 'pro-yuk', title: 'Karvandor — Yuk beruvchi', mobile: false },
-  { src: 'R-Haydovchi.dc.html', dir: 'pro-haydovchi', title: 'Karvandor — Haydovchi', mobile: true },
-  { src: 'R-Admin.dc.html', dir: 'pro-admin', title: 'Karvandor — Admin', mobile: false },
+  { src: 'R-Dispetcher.dc.html', dir: 'pro-dispetcher', title: 'Karvandor — Dispetcher', mobile: false, maps: ['disp-sel', 'disp-net'] },
+  { src: 'R-Korxona.dc.html', dir: 'pro-rahbar', title: 'Karvandor — Logistika korxonasi rahbari', mobile: false, maps: [] },
+  { src: 'R-Yuk-beruvchi.dc.html', dir: 'pro-yuk', title: 'Karvandor — Yuk beruvchi', mobile: false, maps: ['yuk-track'] },
+  { src: 'R-Haydovchi.dc.html', dir: 'pro-haydovchi', title: 'Karvandor — Haydovchi', mobile: true, maps: ['drv-trip', 'drv-loc'] },
+  { src: 'R-Admin.dc.html', dir: 'pro-admin', title: 'Karvandor — Admin', mobile: false, maps: [] },
 ];
+
+/**
+ * Xaritalar (Otabek 31-dekabr: "mapcn.dev logistics-network komponenti qolib ketmasin"): dizayndagi chizilgan
+ * <svg aria-label="Logistika tarmog'i xaritasi"> sxemasi o'rniga MapLibre xaritasi konteyneri qo'yiladi.
+ * Ustidagi qatlamlar (afsona, +/− tugmalari, tanlangan reys yozuvi) dizayndagidek qoladi; +/− endi xaritani
+ * kattalashtiradi (kv-map.js). Atribusiya matni plitka manbasiga moslanadi.
+ */
+const MAP_SVG_RE = /<svg\b[^>]*aria-label="Logistika tarmog'i xaritasi"[^>]*>/g;
+function realMaps(template, p) {
+  const ids = [...p.maps];
+  let out = '';
+  let pos = 0;
+  let m;
+  MAP_SVG_RE.lastIndex = 0;
+  while ((m = MAP_SVG_RE.exec(template))) {
+    // mos keluvchi </svg> (ichma-ich <svg> hisobga olinadi)
+    const tag = /<svg\b|<\/svg>/g;
+    tag.lastIndex = m.index;
+    let depth = 0, end = -1, t;
+    while ((t = tag.exec(template))) {
+      depth += t[0] === '<svg' ? 1 : -1;
+      if (depth === 0) { end = tag.lastIndex; break; }
+    }
+    if (end < 0) throw new Error(`${p.src}: xarita SVG yopilmagan`);
+    const id = ids.shift();
+    if (!id) throw new Error(`${p.src}: kutilmagan xarita sxemasi (PANELS.maps ni yangilang)`);
+    out += template.slice(pos, m.index) +
+      `<div data-kv-map="${id}" data-dc-keep="" role="img" aria-label="Logistika tarmog'i xaritasi" style="position: absolute; inset: 0; background: {{c.mapBg}}"></div>`;
+    pos = end;
+    MAP_SVG_RE.lastIndex = end;
+  }
+  if (ids.length) throw new Error(`${p.src}: xarita sxemasi topilmadi: ${ids.join(', ')}`);
+  out += template.slice(pos);
+  return out.split('© OpenStreetMap · sxema').join('© OpenFreeMap · © OpenStreetMap');
+}
 
 // Kanvasdagi rasm identifikatorlari → repodagi fayllar (apps/shared/pro/img)
 const BLOBS = {
@@ -101,16 +137,16 @@ function render(p) {
 </head>
 <body>
 <div id="app"></div>
-<!-- Shablon: design/pro/src/${p.src} dan aynan ko'chirilgan (faqat rasm manzillari almashtirilgan).
+<!-- Shablon: design/pro/src/${p.src} dan aynan ko'chirilgan (faqat rasm manzillari va xarita sxemasi → haqiqiy xarita almashtirilgan).
      Qo'lda tahrirlamang, qayta yaratish: node design/pro/build-panels.js -->
 <script type="text/x-dc-template" id="dc-template">
-${assets(template, p.src)}
+${realMaps(assets(template, p.src), p)}
 </script>
 ${p.mobile ? '<script src="https://telegram.org/js/telegram-web-app.js"></script>\n' : ''}<script src="/config.js"></script>
 <script src="/shared/dc-runtime.js"></script>
 <script src="/shared/pro/live-api.js"></script>
 <script src="/shared/pro/theme.js"></script>
-<script src="./design.js"></script>
+${p.maps.length ? '<script src="/shared/pro/uz-places.js"></script>\n<script src="/shared/pro/kv-map.js"></script>\n<script src="/shared/pro/kv-map-data.js"></script>\n' : ''}<script src="./design.js"></script>
 <script src="./live.js"></script>
 </body>
 </html>
@@ -185,5 +221,5 @@ function main() {
   if (!check) console.log(`${PANELS.length} panel va tokens.css yozildi.`);
 }
 
-module.exports = { PANELS, BLOBS, split, render, stripTheme };
+module.exports = { PANELS, BLOBS, split, render, stripTheme, realMaps };
 if (require.main === module) main();

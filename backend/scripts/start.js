@@ -94,6 +94,7 @@ const { acquirePgliteLock } = require('../src/db/pgliteLock');
 const { findDemoData, demoDataMessage, findProductionData, productionDataMessage, markProduction } = require('../src/db/demoData');
 const { telegramLoginRoute } = require('../src/modules/auth/telegramLogin');
 const { startGateway } = require('../src/bots/gateway');
+const { makeDriverLocationSaver } = require('../src/bots/driverLocation');
 const rpc = require('../src/modules/distribution/rpc');
 const { pgRpc } = require('../src/modules/distribution/pgRpc');
 
@@ -187,7 +188,8 @@ async function main() {
     console.log("   To'xtatish: Ctrl+C\n");
     // Rol botlari (tokenlar .env da bo'lsa). O'chirish: KARVANDOR_BOTS=off
     if (process.env.KARVANDOR_BOTS !== 'off') {
-      const gw = startGateway();
+      // Haydovchi botidagi Telegram jonli joylashuvi → drv_positions (dispetcher xaritasi)
+      const gw = startGateway({ onLocation: makeDriverLocationSaver({ db, call: rpc.call }) });
       if (gw.bots.length) console.log(`🤖 Botlar: ${gw.bots.length} ta ishga tushirilmoqda (batafsil: docs/botlar.md)`);
       bots = gw;
     }

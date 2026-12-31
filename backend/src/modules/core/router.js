@@ -82,6 +82,10 @@ router.get('/orders', h(async (req, res) => {
   ok(res)(await call('core_orders_list', { p_ctx: ctx(req), p_status: text(req.query.status, 'status', { max: 20 }) }));
 }));
 router.get('/orders/:id', h(async (req, res) => ok(res)(await call('core_order_get', { p_ctx: ctx(req), p_id: req.params.id }))));
+/** GET /orders/:id/track → { order_no, status, position, points: [{lat,lng,at}] } — xaritadagi reys izi (migration 015) */
+router.get('/orders/:id/track', h(async (req, res) => {
+  ok(res)(await call('core_order_track', { p_ctx: ctx(req), p_id: uuid(req.params.id, 'id') }));
+}));
 /** POST /orders (Idempotency-Key tavsiya etiladi: qayta yuborilsa bir xil buyurtma qaytadi) */
 router.post('/orders', h(async (req, res) => {
   ok(res, 201)(await call('core_order_create', { p_ctx: ctx(req), p_data: pick(req.body, ORDER), p_key: idemKey(req) }));
@@ -108,6 +112,10 @@ router.get('/shipper/requests/:id', h(async (req, res) => {
   ok(res)(await call('core_cargo_request_get', { p_ctx: ctx(req), p_id: uuid(req.params.id, 'id') }));
 }));
 /** POST /shipper/requests { ...CARGO, targets: [company_id] } (Idempotency-Key tavsiya etiladi) */
+/** GET /shipper/requests/:id/track — yuk beruvchi o'z yukining reys izini ko'radi (migration 015) */
+router.get('/shipper/requests/:id/track', h(async (req, res) => {
+  ok(res)(await call('core_cargo_track', { p_ctx: ctx(req), p_request: uuid(req.params.id, 'id') }));
+}));
 router.post('/shipper/requests', h(async (req, res) => {
   const b = obj(req.body, 'body');
   if (!Array.isArray(b.targets) || b.targets.length > 50) throw bad("targets: hamkor kompaniyalar ro'yxati kerak");

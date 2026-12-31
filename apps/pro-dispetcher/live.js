@@ -10,6 +10,14 @@ var WEEK = ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Jum
 var EMPTY_ORDER = { id: '—', fr: '—', to: '—', cargo: '', w: '', client: '', t: 'plan', drv: 'Reys yo\'q', plate: '', eta: '', price: '', prog: 0 };
 var MONTH = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
 
+// Xarita (kv-map-data.js): haydovchi joylashuvi, reys izi va kechikish. TRAILS: order_no → [{lat,lng}]
+var TRAILS = {};
+function geoOf(o) {
+  var active = o.status !== 'delivered' && o.status !== 'cancelled';
+  return { uuid: o.id, pos: (o.driver && o.driver.position) || null, trail: TRAILS[o.order_no] || null,
+    late: active && !!o.delivery_date && new Date(o.delivery_date).getTime() < Date.now() };
+}
+
 function orderView(o) {
   var t = o.status === 'pending' ? (o.driver ? 'plan' : 'warn') : LIVE_ST[o.status];
   var when = o.delivery_date || (t === 'plan' ? o.pickup_date : null);
@@ -19,6 +27,7 @@ function orderView(o) {
     drv: o.driver ? o.driver.name : 'Tayinlanmagan', plate: o.vehicle ? o.vehicle.plate_number : '',
     eta: when ? KV.ddmm(when) + ', ' + KV.hhmm(when) : '',
     price: o.price ? KV.sum(o.price) : 'Kelishiladi', prog: t === 'done' ? 100 : t === 'go' ? 50 : t === 'load' ? 6 : 0,
+    geo: geoOf(o),
   };
 }
 
@@ -104,6 +113,23 @@ class Live extends Component {
     });
   }
 
+  /** Tanlangan reys(lar) izi: GET /orders/:id/track (yuklanmoqda, yo'lda, yetkazilgan; 60 soniyada bir) */
+  loadTrails() {
+    var self = this, s = this.state, at = this._trailAt = this._trailAt || {};
+    [s.sel, s.view === 'map' ? s.mapSel : null].forEach(function (no) {
+      var raw = no && self._ids.orders[no];
+      if (!raw || !raw.driver || ['loading', 'on_road', 'delivered'].indexOf(raw.status) < 0) return;
+      if (at[no] && Date.now() - at[no] < 60000) return;
+      at[no] = Date.now();
+      KV.get('/api/v1/core/orders/' + raw.id + '/track').then(function (tr) {
+        TRAILS[no] = tr.points || [];
+        var o = self.state.orders.find(function (x) { return x.id === no; });
+        if (o && o.geo) { o.geo.trail = TRAILS[no]; if (tr.position) o.geo.pos = tr.position; }
+        self.setState({});
+      }).catch(function () { /* iz ixtiyoriy: xarita usiz ham ishlaydi */ });
+    });
+  }
+
   /** Oxirgi kunlar ko'rsatkichlari (mini diagramma): buyurtma va so'rovlar yaratilgan kun bo'yicha */
   statsFrom(orders, reqs) {
     var days = [];
@@ -135,6 +161,7 @@ class Live extends Component {
     }
     var self = this, s = this.state, ids = this._ids;
     var cur = s.sel ? ids.orders[s.sel] : null;
+    if (!empty) Promise.resolve().then(function () { self.loadTrails(); });
     var orig = {};
     ['startTrip', 'deliver', 'cancelOrder', 'msgDriver'].forEach(function (k) { orig[k] = v[k]; });
     var st = function (id, status, note) { return KV.post('/api/v1/core/orders/' + id + '/status', note ? { status: status, note: note } : { status: status }); };

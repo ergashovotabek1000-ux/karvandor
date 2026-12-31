@@ -200,7 +200,8 @@
     for (var b in v.a) if (o.a[b] !== v.a[b]) el.setAttribute(b, v.a[b]);
     for (var e in v.e) if (!o.e[e]) el.addEventListener(e, listener);
     for (var e2 in o.e) if (!v.e[e2]) el.removeEventListener(e2, listener);
-    patch(el, v.c, doc);
+    // data-dc-keep: ichki DOM'ni tashqi kutubxona boshqaradi (masalan MapLibre xaritasi) — bolalarga tegilmaydi
+    if (!('data-dc-keep' in v.a)) patch(el, v.c, doc);
     if ('value' in v.p && el.value !== v.p.value) el.value = v.p.value;
     if ('checked' in v.p && el.checked !== v.p.checked) el.checked = v.p.checked;
     el.__v = v;
@@ -220,6 +221,10 @@
     }
     while (kids.length > list.length) parent.removeChild(parent.lastChild);
   }
+
+  /** Har chizishdan keyin chaqiriladigan funksiyalar: fn(host, vals, comp) */
+  var AFTER = [];
+  function afterRender(fn) { if (typeof fn === 'function') AFTER.push(fn); }
 
   // ── 4. Komponent bazasi (dizayn fayllaridagi `extends DCLogic`) ──
   class DCLogic {
@@ -257,6 +262,8 @@
       var vals = comp.renderVals() || {};
       TMAP = Array.isArray(vals.__text) && vals.__text.length ? vals.__text : null;
       try { patch(host, build(body, { v: vals }), doc); } finally { TMAP = null; }
+      // Chizishdan keyingi ilgaklar (DC.afterRender): xarita kabi data-dc-keep konteynerlarini yangilash
+      for (var hi = 0; hi < AFTER.length; hi++) { try { AFTER[hi](host, vals, comp); } catch (e) { console.error(e); } }
       var list = cbs; cbs = [];
       list.forEach(function (f) { try { f(); } catch (e) { console.error(e); } });
     }
@@ -283,7 +290,7 @@
     return app;
   }
 
-  var api = { parse: parse, build: build, interp: interp, lookup: lookup, patch: patch, create: create, mount: mount, boot: boot, DCLogic: DCLogic };
+  var api = { parse: parse, build: build, interp: interp, lookup: lookup, patch: patch, create: create, mount: mount, boot: boot, DCLogic: DCLogic, afterRender: afterRender };
   root.DC = api;
   root.DCLogic = DCLogic;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

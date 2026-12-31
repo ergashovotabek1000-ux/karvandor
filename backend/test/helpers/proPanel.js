@@ -34,6 +34,8 @@ async function openPanel(opts) {
   w.eval(read('shared/dc-runtime.js'));
   w.eval(read('shared/pro/live-api.js'));
   w.eval(read('shared/pro/theme.js'));
+  // Xarita skriptlari (index.html ularni ulagan panellarda). MapLibre jsdom'da yuklanmaydi: konteyner bo'sh qoladi.
+  if (html.includes('data-kv-map')) for (const f of ['uz-places', 'kv-map', 'kv-map-data']) w.eval(read(`shared/pro/${f}.js`));
   // Brauzerda alohida <script> lar bitta global muhitni bo'lishadi; jsdom eval'ida class har eval ichida qoladi,
   // shuning uchun design.js va live.js bitta eval'da ishga tushiriladi.
   const design = read(`${opts.dir}/design.js`) + '\n;window.__Design = Component;\n';

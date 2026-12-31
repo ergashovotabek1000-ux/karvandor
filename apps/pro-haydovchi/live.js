@@ -52,15 +52,35 @@ class Live extends Component {
 
   sendPosition() {
     if (!this.state.share || !this.state.trip || typeof navigator === 'undefined' || !navigator.geolocation) return;
+    var self = this;
     navigator.geolocation.getCurrentPosition(function (p) {
+      // Xaritada "Siz shu yerdasiz" nuqtasi (kv-map-data.js: trip.geo.me)
+      self._me = { lat: p.coords.latitude, lng: p.coords.longitude, at: new Date().toISOString() };
+      self.setState({});
       KV.post('/api/v1/driver/position', { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy }).catch(function () {});
     }, function () {}, { enableHighAccuracy: true, maximumAge: 20000, timeout: 15000 });
+  }
+
+  /** O'z reysining izi (yo'lda bo'lganda, 60 soniyada bir): GET /orders/:id/track */
+  loadTrail() {
+    var cur = this._orders[0], self = this;
+    if (!cur || ['loading', 'on_road'].indexOf(cur.status) < 0) return;
+    if (this._trailAt && Date.now() - this._trailAt < 60000 && this._trailNo === cur.order_no) return;
+    this._trailAt = Date.now(); this._trailNo = cur.order_no;
+    KV.get('/api/v1/core/orders/' + cur.id + '/track').then(function (tr) { self._trail = tr.points || []; self.setState({}); })
+      .catch(function () { /* iz ixtiyoriy */ });
   }
 
   renderVals() {
     var v = super.renderVals();
     var self = this;
     var cur = this._orders[0];
+    if (v.hasTrip && v.trip && v.trip.id) {
+      var me = this._me || null;
+      v.trip = Object.assign({}, v.trip, { geo: { uuid: cur && cur.id, me: me, meAt: me && me.at,
+        trail: cur && this._trailNo === cur.order_no ? this._trail : null } });
+      Promise.resolve().then(function () { self.loadTrail(); });
+    }
     var disp = cur && cur.dispatcher;
     var advance = v.nextStep; // dizayndagi qadamni oshirish va xabar
     var status = function (st) { return KV.post('/api/v1/core/orders/' + cur.id + '/status', { status: st }); };

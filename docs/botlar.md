@@ -19,6 +19,11 @@ Hamma botlarni **bitta jarayon** (bot gateway) yuritadi: `npm start` ularni avto
 | Do'konchi | `SHOP_BOT_TOKEN` | karvandor_dokon_bot | `/dokon/` | Tayyor |
 | Yuk egasi | `CARGO_BOT_TOKEN` | karvandor_yuk_bot | `/yuk/` | Tayyorlanmoqda; bot hozircha faqat xabar beradi |
 
+**Haydovchi boti va jonli joylashuv.** Haydovchi bot chatida 📎 → Joylashuv → «Jonli joylashuvni ulashish»ni
+tanlasa, har bir yangilanish bazaga yoziladi (ilova yopiq bo'lsa ham) va dispetcher hamda yuk beruvchi xaritasida
+mashina haqiqiy joyida ko'rinadi. Faqat Karvandor'da haydovchi sifatida ro'yxatdan o'tgan Telegram akkaunti qabul
+qilinadi. Yo'riqnoma: botda `/joylashuv`.
+
 Username'lar taklif: band bo'lsa boshqasini tanlang (oxiri `bot` bilan tugashi shart).
 Ro'yxatning yagona manbai: `backend/src/config/roleApps.js`.
 
