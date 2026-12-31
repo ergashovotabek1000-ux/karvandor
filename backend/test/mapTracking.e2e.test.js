@@ -28,7 +28,6 @@ test('Jonli kuzatuv: joylashuv, reys izi va ruxsatlar', async (t) => {
   };
   const post = (who, p, body) => request(app).post(p).set('Authorization', 'Bearer ' + tok[who]).send(body || {});
   const get = (who, p) => request(app).get(p).set('Authorization', 'Bearer ' + tok[who]);
-  const ago = (min) => db.pool.query("UPDATE drv_positions SET recorded_at = NOW() - ($1 || ' minutes')::interval WHERE driver_id = $2 AND recorded_at > NOW() - interval '5 seconds'", [String(min), D('14')]);
 
   const o = (await post('disp', '/api/v1/core/orders', { cargo_name: 'Sement (TEST)', cargo_weight: '18', from_city: 'Navoiy', to_city: 'Toshkent' })).body;
   assert.strictEqual((await post('disp', '/api/v1/core/orders/' + o.id + '/assign', { driver_id: D('14'), vehicle_id: V('04') })).status, 200);
@@ -42,11 +41,9 @@ test('Jonli kuzatuv: joylashuv, reys izi va ruxsatlar', async (t) => {
   assert.strictEqual((await post('drv', '/api/v1/core/orders/' + o.id + '/status', { status: 'loading' })).status, 200);
   assert.strictEqual((await post('drv', '/api/v1/core/orders/' + o.id + '/status', { status: 'on_road' })).status, 200);
 
-  // Reys 10 daqiqa oldin boshlangan deb olamiz (iz reys boshlangan paytdan olinadi)
-  await db.pool.query("UPDATE audit_logs SET created_at = created_at - interval '10 minutes' WHERE entity = 'order' AND entity_id = $1", [o.id]);
-  // Mini App nuqtasi (3 daqiqa oldinga surib, 10 soniyalik cheklovdan o'tamiz)
+  // Mini App nuqtasi; keyingi nuqta 10 soniyalik cheklovdan keyin (audit jurnali o'zgartirilmaydi — kutamiz)
   assert.strictEqual((await post('drv', '/api/v1/driver/position', { lat: 40.11, lng: 65.40, accuracy: 15 })).body.saved, true);
-  await ago(3);
+  await new Promise((r) => setTimeout(r, 10500));
   // Telegram jonli joylashuvi (haydovchi boti) — xuddi shu jadvalga
   const save = makeDriverLocationSaver({ db: db.pool, call: rpc.call });
   assert.strictEqual(await save({ tgId: 900000014, lat: 40.30, lng: 66.10, accuracy: 20, live: true, first: true }), 'saved');
