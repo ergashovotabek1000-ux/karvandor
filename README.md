@@ -14,7 +14,7 @@ karvandor/
 │                       hozirgi rol botlari: backend/src/bots/gateway.js (npm start ichida)
 ├── apps/
 │   ├── admin-miniapp/  — Admin panel (rahbar, dispetcher, Smart Distribution, Marketplace, Superadmin reklama)
-│   ├── driver-miniapp/ — Haydovchi Mini App (transport, QR yuk olish, xarita, topshirish)
+│   ├── pro-*/ — Professional dizayndagi panellar (dispetcher, rahbar, yuk beruvchi, haydovchi, admin); dizayn tizimi: design/pro/DESIGN_SYSTEM.md
 │   ├── shop-miniapp/   — Do'kon Mini App (hududiy katalog va reklama, buyurtma, kuzatish, qabul)
 │   └── shared/         — Mini App'lar uchun umumiy uslub va API
 ├── shared/           — API client kutubxonasi

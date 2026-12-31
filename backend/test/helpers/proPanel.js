@@ -24,6 +24,8 @@ async function openPanel(opts) {
   const dom = new JSDOM(html, { url: opts.url || `http://localhost/${opts.dir}/`, runScripts: 'outside-only', pretendToBeVisual: true, virtualConsole: vc });
   const w = dom.window;
   w.KARVANDOR_CONFIG = Object.assign({ apiBase: '', demo: true }, opts.config || {});
+  // app + token → KV.login saqlangan tokendan foydalanadi (jonli rejim)
+  if (opts.token) w.localStorage.setItem('karvandor-' + opts.app + '-token', opts.token);
   w.fetch = async (url, init = {}) => {
     const body = init.body ? JSON.parse(init.body) : undefined;
     const r = await opts.api(init.method || 'GET', url, body, init.headers || {});
@@ -31,11 +33,15 @@ async function openPanel(opts) {
   };
   w.eval(read('shared/dc-runtime.js'));
   w.eval(read('shared/pro/live-api.js'));
-  w.eval(read(`${opts.dir}/design.js`) + '\n;window.__Design = Component;');
+  w.eval(read('shared/pro/theme.js'));
+  // Brauzerda alohida <script> lar bitta global muhitni bo'lishadi; jsdom eval'ida class har eval ichida qoladi,
+  // shuning uchun design.js va live.js bitta eval'da ishga tushiriladi.
+  const design = read(`${opts.dir}/design.js`) + '\n;window.__Design = Component;\n';
   if (opts.live === false) {
+    w.eval(design);
     w.DC.boot(w.__Design, {});
   } else {
-    w.eval(read(`${opts.dir}/live.js`));
+    w.eval(design + read(`${opts.dir}/live.js`));
   }
   for (let i = 0; i < 40 && !w.__dcApp; i++) await flush(w); // live.js kirishni kutadi
   await flush(w, 10);
@@ -72,4 +78,15 @@ async function openPanel(opts) {
   return { w, errors, $, $$, text, click, type, walk, button, flush: () => flush(w, 12), close: () => { if (w.__dcApp) w.__dcApp.destroy(); w.close(); } };
 }
 
-module.exports = { openPanel, APPS };
+/** supertest bilan haqiqiy Express ilovasiga so'rov yuboradigan api funksiyasi */
+function supertestApi(app) {
+  const request = require('supertest');
+  return async (method, url, body, headers) => {
+    let r = request(app)[method.toLowerCase()](url);
+    for (const [k, v] of Object.entries(headers || {})) r = r.set(k, v);
+    const res = body === undefined ? await r : await r.send(body);
+    return { status: res.status, body: res.body };
+  };
+}
+
+module.exports = { openPanel, supertestApi, APPS };

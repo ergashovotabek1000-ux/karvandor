@@ -6,7 +6,9 @@
  * Bu skript har biridan ikkita fayl yasaydi:
  *   apps/pro-<panel>/index.html  — shablon (aynan dizayndagi markup) + runtime ulanishi
  *   apps/pro-<panel>/design.js   — dizayndagi mantiq (aynan o'sha kod)
- * Faqat bitta narsa almashtiriladi: kanvas rasm manzillari (/_blob/...) → /shared/pro/img/... fayllari.
+ * Ikki narsa almashtiriladi: kanvas rasm manzillari (/_blob/...) → /shared/pro/img/... fayllari, va har bir
+ * dizayn faylida takrorlangan mavzu bloki (ranglar, tugma uslublari, logotiplar) → dizayn tizimi
+ * apps/shared/pro/theme.js. Blok manbada o'zgarsa skript to'xtaydi (theme.js ni yangilash kerak).
  * Jonli ma'lumot va API ulanishi alohida qo'lda yozilgan live.js faylida (bu skript unga tegmaydi).
  *
  *   node design/pro/build-panels.js          — yozadi
@@ -14,6 +16,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const REPO = path.join(__dirname, '../..');
 const SRC = path.join(__dirname, 'src');
@@ -46,6 +49,20 @@ const BLOBS = {
   '094b9d312e15e177a27f93b25c566e97': 'truck-kamaz-54901.jpg',
   '5406b019a36dc5c6d50e71b545637884': 'truck-gazel-next.jpg',
 };
+
+// Dizayn manbasidagi mavzu bloki (LOGOS … theme(false);) — apps/shared/pro/theme.js bilan bir xil qiymatlar
+const THEME_SHA = '991f682110fe765a';
+const THEME_END = '\ntheme(false);';
+
+function stripTheme(logic, file) {
+  const t = logic.trim();
+  const end = t.indexOf(THEME_END);
+  if (!t.startsWith('var LOGOS =') || end < 0) throw new Error(`${file}: mavzu bloki topilmadi`);
+  const block = t.slice(0, end + THEME_END.length);
+  const sha = crypto.createHash('sha256').update(block).digest('hex').slice(0, 16);
+  if (sha !== THEME_SHA) throw new Error(`${file}: dizayn manbasidagi mavzu bloki o'zgargan (${sha}) — apps/shared/pro/theme.js ni yangilang`);
+  return '/* Ranglar, tugma uslublari, logotiplar: dizayn tizimi /shared/pro/theme.js */\n' + t.slice(end + THEME_END.length).replace(/^\n+/, '');
+}
 
 function assets(text, file) {
   return text.replace(/\/_blob\/([0-9a-f]{32})/g, (m, id) => {
@@ -92,38 +109,81 @@ ${assets(template, p.src)}
 ${p.mobile ? '<script src="https://telegram.org/js/telegram-web-app.js"></script>\n' : ''}<script src="/config.js"></script>
 <script src="/shared/dc-runtime.js"></script>
 <script src="/shared/pro/live-api.js"></script>
+<script src="/shared/pro/theme.js"></script>
 <script src="./design.js"></script>
 <script src="./live.js"></script>
 </body>
 </html>
 `;
   const design = `/* Avtomatik yaratilgan: design/pro/src/${p.src} mantiqi aynan (faqat rasm manzillari almashtirilgan).
+   Rasm manzillari almashtirilgan, mavzu bloki dizayn tizimiga (theme.js) ko'chirilgan.
    Qo'lda tahrirlamang: jonli ulanish live.js da. Qayta yaratish: node design/pro/build-panels.js */
-${assets(logic, p.src).trim()}
+${stripTheme(assets(logic, p.src), p.src).trim()}
 `;
   return { index, design };
+}
+
+// ── Dizayn tizimi tokenlari: theme.js → apps/shared/pro/tokens.css (shablonsiz sahifalar uchun) ──
+const TOKENS = [['page', 'sahifa foni'], ['bg', 'karta va oyna'], ['side', 'yon menyu'], ['btn', 'oddiy tugma'], ['row', "ro'yxat qatori, maydon"],
+  ['ink', 'asosiy matn'], ['mut', 'ikkinchi darajali matn'], ['t', "urg'u"], ['td', "urg'u, to'q"], ['onT', "urg'u ustidagi matn"],
+  ['cta', "qo'ng'iroq, tasdiq"], ['onCta', 'tasdiq ustidagi matn'], ['warn', 'ogohlantirish'], ['track', "chiziq, bo'sh ustun"], ['link', 'havola'],
+  ['sideMut', 'menyu matni'], ['sideRing', 'menyu tugmasi chegarasi'], ['toastBg', 'xabar foni'], ['toastInk', 'xabar matni'], ['overlay', 'oyna orqa foni'],
+  ['mapBg', 'xarita foni'], ['mapLand', 'xarita quruqlik'], ['mapBorder', 'xarita chegara'], ['mapRoad', "xarita yo'l"], ['mapWater', 'xarita suv'], ['mapTxt', 'xarita yozuv']];
+const SHADOWS = [['up', 'karta, oyna'], ['ups', 'tugma'], ['in', 'maydon (botiq)'], ['inSm', 'kichik maydon'], ['pbs', "urg'u tugma nuri"], ['ctas', "tasdiq tugma nuri"]];
+const kebab = (k) => k.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase());
+
+function tokensCss() {
+  const vm = require('vm');
+  const ctx = {};
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(REPO, 'apps/shared/pro/theme.js'), 'utf8'), ctx);
+  const block = (P) => [
+    ...TOKENS.map(([k, note]) => `  --kv-${kebab(k)}: ${P[k]}; /* ${note} */`),
+    ...SHADOWS.map(([k, note]) => `  --kv-shadow-${kebab(k)}: ${P[k]}; /* ${note} */`),
+    ...Object.entries(P.tone).map(([k, [bg, ink]]) => `  --kv-tone-${k}-bg: ${bg};\n  --kv-tone-${k}-ink: ${ink};`),
+  ].join('\n');
+  return `/**
+ * Karvandor dizayn tizimi — Professional uslub: CSS o'zgaruvchilari (tokenlar).
+ * Avtomatik yaratilgan: apps/shared/pro/theme.js dan (node design/pro/build-panels.js). Qo'lda tahrirlamang.
+ * Tungi rejim standart; kunduzgi: <html data-theme="light">. Hujjat: design/pro/DESIGN_SYSTEM.md
+ */
+:root {
+  --kv-font: Poppins, system-ui, sans-serif;
+  --kv-text-xs: 10px; --kv-text-sm: 12px; --kv-text-md: 13px; --kv-text-base: 14px; --kv-text-lg: 16px;
+  --kv-text-xl: 18px; --kv-text-2xl: 24px; --kv-text-3xl: 28px; --kv-text-4xl: 32px;
+  --kv-weight-regular: 400; --kv-weight-medium: 500; --kv-weight-semibold: 600;
+  --kv-radius-xs: 8px; --kv-radius-sm: 14px; --kv-radius-md: 18px; --kv-radius-lg: 24px; --kv-radius-pill: 999px;
+  --kv-space-1: 6px; --kv-space-2: 8px; --kv-space-3: 10px; --kv-space-4: 12px; --kv-space-5: 14px; --kv-space-6: 16px; --kv-space-7: 20px; --kv-space-8: 24px;
+  --kv-control-sm: 36px; --kv-control: 40px; --kv-input: 44px; --kv-control-lg: 48px; --kv-rail: 96px;
+  --kv-motion: .15s ease;
+${block(ctx.DARK)}
+}
+[data-theme="light"] {
+${block(ctx.LIGHT)}
+}
+`;
 }
 
 function main() {
   const check = process.argv.includes('--check');
   let stale = 0;
+  const outputs = [[path.join(REPO, 'apps/shared/pro/tokens.css'), tokensCss()]];
   for (const p of PANELS) {
     const out = render(p);
-    const dir = path.join(REPO, 'apps', p.dir);
-    for (const [name, body] of [['index.html', out.index], ['design.js', out.design]]) {
-      const file = path.join(dir, name);
-      if (check) {
-        const cur = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
-        if (cur !== body) { stale++; console.error(`Dizaynga mos emas: apps/${p.dir}/${name}`); }
-      } else {
-        fs.mkdirSync(dir, { recursive: true });
-        fs.writeFileSync(file, body);
-      }
+    outputs.push([path.join(REPO, 'apps', p.dir, 'index.html'), out.index], [path.join(REPO, 'apps', p.dir, 'design.js'), out.design]);
+  }
+  for (const [file, body] of outputs) {
+    if (check) {
+      const cur = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
+      if (cur !== body) { stale++; console.error(`Dizaynga mos emas: ${path.relative(REPO, file)}`); }
+    } else {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, body);
     }
   }
   if (check && stale) process.exit(1);
-  if (!check) console.log(`${PANELS.length} panel yozildi.`);
+  if (!check) console.log(`${PANELS.length} panel va tokens.css yozildi.`);
 }
 
-module.exports = { PANELS, BLOBS, split, render };
+module.exports = { PANELS, BLOBS, split, render, stripTheme };
 if (require.main === module) main();

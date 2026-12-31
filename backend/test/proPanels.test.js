@@ -49,10 +49,14 @@ for (const dir of PANELS) {
   });
 }
 
-test('server: yangi panellar ulangan, avvalgilari /eski/ ostida', () => {
+test('server: yangi panellar ulangan, eski dizayn panellari olib tashlangan', () => {
   const s = fs.readFileSync(path.join(REPO, 'backend/scripts/start.js'), 'utf8');
-  for (const [route, dir] of [['/dispetcher', 'pro-dispetcher'], ['/haydovchi', 'pro-haydovchi'], ['/yuk', 'pro-yuk'], ['/rahbar', 'pro-rahbar'], ['/superadmin', 'pro-admin'],
-    ['/eski/dispetcher', 'dispatcher-miniapp'], ['/eski/haydovchi', 'driver-miniapp'], ['/eski/yuk', 'shipper-panel']]) {
+  for (const [route, dir] of [['/dispetcher', 'pro-dispetcher'], ['/haydovchi', 'pro-haydovchi'], ['/yuk', 'pro-yuk'], ['/rahbar', 'pro-rahbar'], ['/superadmin', 'pro-admin']]) {
     assert.ok(s.includes(`outer.use('${route}', stat('${dir}'))`), route);
   }
+  for (const old of ['dispatcher-miniapp', 'driver-miniapp', 'shipper-panel', 'cargo-miniapp']) {
+    assert.ok(!s.includes(old), `eski panel ulanmagan: ${old}`);
+    assert.ok(!fs.existsSync(path.join(REPO, 'apps', old)), `eski panel o'chirilgan: ${old}`);
+  }
+  assert.ok(!fs.existsSync(path.join(REPO, 'design/v2')), 'eski dizayn tizimi olib tashlangan');
 });
