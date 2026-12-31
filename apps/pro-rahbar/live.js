@@ -203,5 +203,5 @@ class Live extends Component {
   }
 }
 
-KV.start({ app: 'director', botType: 'director', demoTg: 900000001, Design: Component, Live: Live,
+KV.start({ app: 'director', botType: 'director', demoTg: 900000005, Design: Component, Live: Live,
   who: { name: 'Rustam Ergashev', initials: 'RE', line: 'Logistika korxonasi rahbari · Navoiy Trans Servis', co: 'Navoiy Trans Servis', logo: '/shared/pro/img/navoiy-trans-servis.png', role: 'Logistika korxonasi rahbari' } });

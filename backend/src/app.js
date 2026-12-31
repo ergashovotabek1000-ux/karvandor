@@ -25,6 +25,8 @@ app.use(cors({
   ].filter(Boolean),
   credentials: true,
 }));
+// Mijoz paneli logotipi (PNG, 1 MB gacha, base64 da ~1,4 MB) — faqat shu yo'lda kattaroq chegara
+app.use(/^\/api\/v1\/core\/admin\/companies\/[^/]+\/branding$/, express.json({ limit: '2mb' }));
 app.use(express.json({ limit: '1mb' }));
 if (process.env.NODE_ENV !== 'test') app.use(morgan('dev'));
 

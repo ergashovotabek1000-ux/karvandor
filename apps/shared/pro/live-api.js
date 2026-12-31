@@ -93,7 +93,8 @@
     if (!me) return [];
     var co = me.company ? me.company.name : '';
     var name = me.full_name || '';
-    var logo = (typeof root.logoOf === 'function' && root.logoOf(co)) || KV_LOGO;
+    var br = me.company && me.company.branding;
+    var logo = (br && br.ready && br.logo) || (typeof root.logoOf === 'function' && root.logoOf(co)) || KV_LOGO;
     var out = [[PROTO, CFG.demo ? "Sinov serveri: ma'lumotlar sinov uchun." : 'Karvandor TMS']];
     if (s.line) out.push([s.line, co ? role + ' · ' + co : role]);
     if (s.co) out.push([s.co + ' logotipi', (co || 'Karvandor') + ' logotipi']);
@@ -118,7 +119,9 @@
       if (!user) return root.DC.boot(o.Design, {});
       return KV.get('/api/v1/core/me').catch(function () { return null; }).then(function (me) {
         KV.me = me;
-        var a = root.DC.boot(o.Live, { user: user });
+        // Admin sozlagan mijoz paneli: brend rangi (yuk beruvchi dizayni props.brand ni o'qiydi)
+        var br = me && me.company && me.company.branding;
+        var a = root.DC.boot(o.Live, br && br.ready ? { user: user, brand: br.brand } : { user: user });
         if (o.who && me) {
           // Sarlavhadagi namuna ism, lavozim, korxona va logotip o'rniga haqiqiysi
           var rv = a.comp.renderVals.bind(a.comp);

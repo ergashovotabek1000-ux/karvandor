@@ -40,6 +40,13 @@ router.put('/admin/companies/:id', h(async (req, res) => {
   ok(res)(await call('core_company_save', { p_ctx: ctx(req), p_id: req.params.id, p_data: data }));
 }));
 
+router.put('/admin/companies/:id/branding', h(async (req, res) => {
+  const b = req.body || {};
+  ok(res)(await call('core_company_branding_save', { p_ctx: ctx(req), p_id: uuid(req.params.id, 'id'),
+    p_data: { sub: b.sub, brand: b.brand, mode: b.mode, mods: b.mods, logo: b.logo } }));
+}));
+router.get('/admin/events', h(async (req, res) => ok(res)(await call('core_admin_events', { p_ctx: ctx(req), p_limit: 12 }))));
+
 // ── Xodimlar ──
 const STAFF = ['telegram_id', 'full_name', 'phone', 'role'];
 router.get('/staff', h(async (req, res) => ok(res)(await call('core_staff_list', { p_ctx: ctx(req), p_company: companyQ(req) }))));

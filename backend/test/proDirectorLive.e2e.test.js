@@ -21,7 +21,7 @@ test('Rahbar paneli jonli rejimda', async (t) => {
   t.after(() => db.cleanup());
   await db.pool.query(
     `INSERT INTO users (id, telegram_id, full_name, phone, role, company_id, is_verified, is_active) VALUES
-       ($1, 900000051, 'Anvar Qosimov', '+998901130051', 'director', $3, true, true),
+       ($1, 900000051, 'Sanjar Yoqubov', '+998901130051', 'director', $3, true, true),
        ($2, 900000052, 'Zarina Olimova', '+998901130052', 'dispatcher', $3, true, false)`,
     [U('51'), U('52'), T1],
   );
@@ -33,7 +33,7 @@ test('Rahbar paneli jonli rejimda', async (t) => {
   try {
     assert.strictEqual(p.w.__dcApp.comp.constructor.name, 'Live', 'jonli komponent ishga tushdi');
     const head = p.text();
-    assert.ok(head.includes('Anvar Qosimov') && head.includes('Navoiy Trans MChJ'), 'sarlavhada haqiqiy ism va korxona');
+    assert.ok(head.includes('Sanjar Yoqubov') && head.includes('Navoiy Trans MChJ'), 'sarlavhada haqiqiy ism va korxona');
     assert.ok(!head.includes('Rustam Ergashev') && !head.includes('namuna ma\'lumotlar'), 'namuna ism va izoh yo\'q');
     assert.ok(p.$$('#app img').every((i) => !i.getAttribute('src').includes('navoiy-trans-servis')), 'namuna logotip almashtirildi');
     await p.click('Park va haydovchilar');

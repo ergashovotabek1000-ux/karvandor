@@ -81,3 +81,12 @@ ko'k nuqtalar, shisha legend, +/- masshtab. Ishlab chiqarishda MapLibre GL + Ope
 - Haydovchi va yuk beruvchi to'g'ridan-to'g'ri bog'lanmaydi: aloqa tugmalari faqat dispetcherga.
 - Mijoz telefoni dispetcherga faqat yuk unga tegishli bo'lgach ko'rinadi.
 - Mashina suratlari litsenziyali bo'lishi kerak; hozirgi suratlar repoga qo'shilmagan (`.gitignore`).
+
+## Jonli rejim va mijoz brendi
+
+- Dizayndagi namuna ism, lavozim, korxona, logotip va "Ishlaydigan prototip" izohi jonli rejimda
+  `/api/v1/core/me` dan olinadi: `KV.start({ who })` → `renderVals().__text` (dc-runtime faqat
+  bog'lanmagan matnni almashtiradi, dizayn fayli o'zgarmaydi).
+- Admin panelida sozlangan mijoz paneli (subdomen, brend rangi, kun/tun, modullar, PNG logotip)
+  `companies.branding` da saqlanadi. Tayyor bo'lsa, yuk beruvchi paneli shu rangda (`props.brand` →
+  `theme(dark, brand)`) va shu logotip bilan ochiladi.

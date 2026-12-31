@@ -27,6 +27,8 @@ const ROUTES = [
   ['get', '/api/v1/core/admin/companies', 'Asosiy: superadmin', "Korxonalar ro'yxati va ko'rsatkichlari", R.admin],
   ['post', '/api/v1/core/admin/companies', 'Asosiy: superadmin', 'Korxona yaratish', R.admin],
   ['put', '/api/v1/core/admin/companies/{id}', 'Asosiy: superadmin', "Korxonani o'zgartirish yoki faolsizlantirish", R.admin],
+  ['put', '/api/v1/core/admin/companies/{id}/branding', 'Asosiy: superadmin', 'Mijoz paneli: subdomen, brend rangi, rejim, modullar, PNG logotip', R.admin],
+  ['get', '/api/v1/core/admin/events', 'Asosiy: superadmin', "Platformadagi so'nggi harakatlar", R.admin],
   ['get', '/api/v1/core/staff', 'Asosiy: xodimlar', "Xodimlar ro'yxati (superadmin: ?company_id=)", R.sd],
   ['post', '/api/v1/core/staff', 'Asosiy: xodimlar', "Xodim qo'shish (Telegram ID, rol)", ['director', 'superadmin']],
   ['put', '/api/v1/core/staff/{id}', 'Asosiy: xodimlar', "Xodimni o'zgartirish", ['director', 'superadmin']],
