@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Karvandor — Admin</title>
+<style>html,body{margin:0;min-height:100%}#app{min-height:100vh}</style>
+</head>
+<body>
+<div id="app"></div>
+<!-- Shablon: design/pro/src/R-Admin.dc.html dan aynan ko'chirilgan (faqat rasm manzillari almashtirilgan).
+     Qo'lda tahrirlamang, qayta yaratish: node design/pro/build-panels.js -->
+<script type="text/x-dc-template" id="dc-template">
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap">
+<style>
+body{margin:0;font-family:Poppins,system-ui,sans-serif}h1,h2{letter-spacing:-0.01em}.kbar{transition:filter .15s ease,transform .15s ease}.kbar:hover{filter:brightness(1.45);transform:scaleY(1.06)}.kside,.kdraw{scrollbar-width:none}.kside::-webkit-scrollbar,.kdraw::-webkit-scrollbar{display:none}.kcard{transition:transform .18s ease,box-shadow .18s ease}.kcard:hover,.kcard:focus-within{transform:translateY(-4px);box-shadow:0 0 0 1.5px rgba(47,140,255,.75),0 20px 44px rgba(0,0,0,.38)!important}.kcard:hover .kimg{transform:scale(1.04)}.kimg{transition:transform .35s ease}.kflow{animation:kflow 1.4s linear infinite}@keyframes kflow{to{stroke-dashoffset:-36}}.kpulse{transform-box:fill-box;transform-origin:center;animation:kpulse 2s ease-out infinite}@keyframes kpulse{0%{transform:scale(.8);opacity:.55}100%{transform:scale(2.6);opacity:0}}.khub{transform-box:fill-box;transform-origin:center;transition:transform .15s ease;cursor:pointer}.khub:hover{transform:scale(1.5)}button,label,select{cursor:pointer}button{transition:background-color .15s ease,box-shadow .2s ease,color .15s ease}@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+a{color:inherit}
+button,input,select{font-family:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #2F8CFF;outline-offset:2px}
+.t{width:100%;border-collapse:separate;border-spacing:0 10px;overflow:clip;font-size:14px}
+.t th{text-align:left;font-weight:700;font-size:13px;padding:0 12px}
+.t td{padding:12px;vertical-align:middle}
+.t td:first-child{border-radius:12px 0 0 12px}.t td:last-child{border-radius:0 12px 12px 0}
+</style>
+</helmet>
+<div style="min-height: 100%; box-sizing: border-box; background: {{c.stage}}; color: {{c.ink}}">
+<div style="min-height: 100vh; display: flex; align-items: flex-start; gap: 20px; padding: 16px 20px 16px 16px; box-sizing: border-box; background: {{c.page}}">
+<aside class="kside" style="flex: none; width: 96px; box-sizing: border-box; position: sticky; top: 16px; height: calc(100vh - 32px); min-height: 640px; overflow-y: auto; padding: 18px 6px 20px; border-radius: 24px; background: {{c.side}}; box-shadow: {{c.up}}; display: flex; flex-direction: column; align-items: center; gap: 12px">
+<div aria-hidden="true" style="display: flex; gap: 6px; align-self: flex-start; padding-left: 14px"><span style="width: 10px; height: 10px; border-radius: 50%; background: #34C759"></span><span style="width: 10px; height: 10px; border-radius: 50%; background: {{c.sideRing}}"></span><span style="width: 10px; height: 10px; border-radius: 50%; background: {{c.sideRing}}"></span></div>
+<div style="padding: 10px 0 6px"><img src="/shared/pro/img/karvandor.png" alt="Karvandor logotipi" width="44" height="44" style="width: 44px; height: 44px; object-fit: contain; display: block; flex: none; filter: {{c.emb}}"></div>
+<div style="font-size: 10px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: {{c.sideMut}}">Menyu</div>
+<button onClick="{{go.clients}}" aria-label="Korxona mijozlar" style="width: 84px; border: 0; padding: 0; background: transparent; display: flex; flex-direction: column; align-items: center; gap: 6px; color: {{c.sideMut}}"><span style="position: relative; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; {{nav.clients}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z"/></svg></span><span style="font-size: 10px; line-height: 1.2; text-align: center; max-width: 80px">Korxona mijozlar</span></button><button onClick="{{go.logist}}" aria-label="Logistika kompaniyalari" style="width: 84px; border: 0; padding: 0; background: transparent; display: flex; flex-direction: column; align-items: center; gap: 6px; color: {{c.sideMut}}"><span style="position: relative; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; {{nav.logist}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M1 3h15v13H1zM16 8h4l3 3v5h-7M5.5 21a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM18.5 21a2.5 2.5 0 100-5 2.5 2.5 0 000 5z"/></svg><sc-if value="{{pendCount}}" hint-placeholder-val="{{ true }}"><span style="position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; border-radius: 9px; background: {{c.cta}}; color: {{c.onCta}}; font-size: 12px; font-weight: 600; display: grid; place-items: center; padding: 0 5px; box-sizing: border-box">{{pendCount}}</span></sc-if></span><span style="font-size: 10px; line-height: 1.2; text-align: center; max-width: 80px">Logistika kompaniyalari</span></button><button onClick="{{go.overview}}" aria-label="Umumiy ko'rinish" style="width: 84px; border: 0; padding: 0; background: transparent; display: flex; flex-direction: column; align-items: center; gap: 6px; color: {{c.sideMut}}"><span style="position: relative; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; {{nav.overview}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M18 20V10M12 20V4M6 20v-6"/></svg></span><span style="font-size: 10px; line-height: 1.2; text-align: center; max-width: 80px">Umumiy ko'rinish</span></button>
+<div style="flex: 1; min-height: 12px"></div>
+<div title="Platforma admini" style="width: 44px; height: 44px; border-radius: 50%; background: {{c.t}}; color: {{c.onT}}; display: grid; place-items: center; font-weight: 600; font-size: 14px; box-shadow: 0 0 18px {{c.t}}">PA</div>
+</aside>
+<main style="flex: 1; min-width: 0; position: relative; padding: 0 0 6px; display: flex; flex-direction: column; gap: 20px">
+<div style="position: sticky; top: 0; z-index: 8; margin: -16px 0 0; padding: 16px 0 14px; background: {{c.page}}; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 12px 16px -14px rgba(0,0,0,.45)"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px"><div style="margin-right: auto"><h1 style="margin: 0; font-size: 28px; font-weight: 500; line-height: 1.15">{{title}}</h1><div style="font-size: 13px; color: {{c.mut}}; margin-top: 4px">{{subtitle}}</div></div><div style="display: flex; align-items: center; gap: 10px; flex: none">
+<button aria-label="{{themeLabel}}" title="{{themeLabel}}" onClick="{{toggleTheme}}" style="width: 44px; height: 44px; border: 0; border-radius: 50%; background: {{c.btn}}; box-shadow: {{c.ups}}; color: {{c.ink}}; display: grid; place-items: center"><sc-if value="{{light}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg></sc-if><sc-if value="{{dark}}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M12 17a5 5 0 100-10 5 5 0 000 10zM12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg></sc-if></button>
+<div style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 6px 0 16px; border-radius: 999px; background: {{c.btn}}; box-shadow: {{c.ups}}"><div style="text-align: right; line-height: 1.2"><div style="font-size: 13px; font-weight: 500">Platforma admini</div><div style="font-size: 12px; color: {{c.mut}}">Karvandor · Karvandor</div></div><div style="width: 34px; height: 34px; border-radius: 50%; background: {{c.t}}; color: {{c.onT}}; display: grid; place-items: center; font-weight: 600; font-size: 12px">PA</div></div>
+</div></div></div>
+<sc-if value="{{isClients}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section style="flex: 1 1 260px; max-width: 340px; background: {{c.bg}}; border-radius: 24px; padding: 20px; box-shadow: {{c.up}}; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 8px"><h2 style="margin: 0 auto 0 0; font-size: 16px; font-weight: 600">Mijozlar</h2><button onClick="{{addClient}}" style="height: 40px; padding: 0 18px; border: 0; border-radius: 14px; background: {{c.btn}}; box-shadow: {{c.ups}}; color: {{c.ink}}; font-weight: 500; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 16px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M12 5v14M5 12h14"/></svg>Yangi</button></div>
+<sc-for list="{{clients}}" as="cl" hint-placeholder-count="3">
+<button onClick="{{cl.pick}}" style="display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 0; padding: 12px; border-radius: 18px; background: {{c.row}}; color: {{c.ink}}; {{cl.st}}">
+<span style="width: 40px; height: 40px; border-radius: 14px; flex: none; display: grid; place-items: center; overflow: visible"><sc-if value="{{cl.hasLogo}}" hint-placeholder-val="{{ true }}"><img src="{{cl.logo}}" alt="{{cl.name}} logotipi" style="width: 100%; height: 100%; object-fit: contain; filter: {{c.emb}}"></sc-if><sc-if value="{{cl.noLogo}}" hint-placeholder-val="{{ false }}"><span style="width: 100%; height: 100%; box-sizing: border-box; border-radius: inherit; border: 2px dashed {{c.nextB}}; color: {{c.mut}}; display: grid; place-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg></span></sc-if></span>
+<span style="flex: 1; min-width: 0"><b style="display: block; font-size: 14px">{{cl.name}}</b><span style="font-size: 12px; color: {{c.mut}}">{{cl.sub}}.karvandor.uz</span></span>
+<span style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; {{cl.chip}}">{{cl.stl}}</span></button>
+</sc-for>
+</section>
+
+<section style="flex: 3 1 520px; min-width: 0; background: {{c.bg}}; border-radius: 24px; padding: 20px; box-shadow: {{c.up}}; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap"><h2 style="margin: 0 auto 0 0; font-size: 18px; font-weight: 600">Individual panel: {{cur.name}}</h2><span style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; {{cur.chip}}">{{cur.stl}}</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<div style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 500; color: {{c.mut}}">Korxona nomi<input value="{{cur.name}}" onChange="{{setName}}" style="height: 44px; width: 100%; box-sizing: border-box; padding: 0 14px; border: 0; border-radius: 14px; background: {{c.row}}; box-shadow: {{c.in}}; font: inherit; font-size: 14px; color: {{c.ink}}"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 500; color: {{c.mut}}">Subdomen<span style="display: flex; align-items: center; gap: 8px"><input value="{{cur.sub}}" onChange="{{setSub}}" style="height: 44px; width: 100%; box-sizing: border-box; padding: 0 14px; border: 0; border-radius: 14px; background: {{c.row}}; box-shadow: {{c.in}}; font: inherit; font-size: 14px; color: {{c.ink}}"><span style="font-size: 14px; color: {{c.mut}}; white-space: nowrap">.karvandor.uz</span></span></label>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 500; color: {{c.mut}}">Logotip
+<div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+<span style="width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center; overflow: visible; flex: none"><sc-if value="{{cur.hasLogo}}" hint-placeholder-val="{{ true }}"><img src="{{cur.logo}}" alt="{{cur.name}} logotipi" style="width: 100%; height: 100%; object-fit: contain; filter: {{c.emb}}"></sc-if><sc-if value="{{cur.noLogo}}" hint-placeholder-val="{{ false }}"><span style="width: 100%; height: 100%; box-sizing: border-box; border-radius: inherit; border: 2px dashed {{c.nextB}}; color: {{c.mut}}; display: grid; place-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg></span></sc-if></span>
+<label style="height: 40px; padding: 0 18px; border: 0; border-radius: 14px; background: {{c.t}}; box-shadow: {{c.pbs}}; color: {{c.onT}}; font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; position: relative; cursor: pointer"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>Logotip yuklash<input type="file" accept="image/png" onChange="{{uploadLogo}}" style="position: absolute; inset: 0; opacity: 0; cursor: pointer"></label>
+<sc-if value="{{cur.hasLogo}}" hint-placeholder-val="{{ false }}"><button onClick="{{removeLogo}}" style="height: 40px; padding: 0 18px; border: 0; border-radius: 14px; background: {{c.btn}}; box-shadow: {{c.ups}}; color: {{c.ink}}; font-weight: 500; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px">Olib tashlash</button></sc-if>
+</div><span style="font-weight: 600">Shaffof fonli PNG, 1 MB gacha. Panelda bo'rtma ko'rinishda chiqadi.</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 500; color: {{c.mut}}">Asosiy rang
+<div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+<input type="color" aria-label="Asosiy rang" value="{{cur.brand}}" onChange="{{setBrand}}" style="width: 52px; height: 44px; border: 0; border-radius: 14px; padding: 4px; background: {{c.bg}}; box-shadow: {{c.in}}">
+<sc-for list="{{swatches}}" as="w" hint-placeholder-count="6"><button aria-label="{{w.v}}" onClick="{{w.pick}}" style="width: 36px; height: 36px; border-radius: 50%; border: 3px solid {{c.bg}}; {{w.st}}"></button></sc-for>
+</div></div>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 500; color: {{c.mut}}">Standart rejim
+<div style="display: flex; gap: 8px; padding: 6px; border-radius: 18px; box-shadow: {{c.in}}; align-self: flex-start">
+<button onClick="{{modeLight}}" style="height: 36px; padding: 0 16px; border: 0; border-radius: 14px; background: {{c.bg}}; font-weight: 600; font-size: 14px; {{cur.mlSt}}">Kunduzgi</button>
+<button onClick="{{modeDark}}" style="height: 36px; padding: 0 16px; border: 0; border-radius: 14px; background: {{c.bg}}; font-weight: 600; font-size: 14px; {{cur.mdSt}}">Tungi</button></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 500; color: {{c.mut}}">Modullar
+<sc-for list="{{mods}}" as="m" hint-placeholder-count="4"><button onClick="{{m.toggle}}" aria-pressed="{{m.on}}" style="display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 0; padding: 10px 12px; border-radius: 14px; background: {{c.row}}; color: {{c.ink}}; font-size: 14px; font-weight: 600"><span style="width: 44px; height: 26px; border-radius: 14px; box-shadow: {{c.in}}; position: relative; flex: none"><span style="position: absolute; top: 4px; width: 18px; height: 18px; border-radius: 50%; {{m.knob}}"></span></span>{{m.n}}</button></sc-for>
+</div>
+</div>
+
+<div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 13px; font-weight: 600; color: {{c.mut}}">Mijoz ko'radigan panel</div>
+<div style="border-radius: 24px; padding: 14px; display: flex; gap: 12px; {{pv.frame}}">
+<div style="width: 112px; flex: none; border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 8px; {{pv.side}}">
+<div style="display: flex; align-items: center; gap: 6px"><span style="width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; overflow: visible; flex: none"><sc-if value="{{cur.hasLogo}}" hint-placeholder-val="{{ true }}"><img src="{{cur.logo}}" alt="{{cur.name}} logotipi" style="width: 100%; height: 100%; object-fit: contain; filter: {{c.emb}}"></sc-if><sc-if value="{{cur.noLogo}}" hint-placeholder-val="{{ false }}"><span style="width: 100%; height: 100%; box-sizing: border-box; border-radius: inherit; border: 2px dashed {{c.nextB}}; color: {{c.mut}}; display: grid; place-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg></span></sc-if></span><span style="font-size: 10px; font-weight: 600; line-height: 1.1; {{pv.ink}}">{{cur.name}}</span></div>
+<span style="font-size: 10px; font-weight: 600; padding: 6px; border-radius: 8px; {{pv.navOn}}">Yuk so'rovlari</span>
+<span style="font-size: 10px; font-weight: 600; padding: 0 6px; {{pv.ink}}">Yangi yuk</span>
+<span style="font-size: 10px; font-weight: 600; padding: 0 6px; {{pv.ink}}">Kuzatish</span>
+</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 14px; font-weight: 600; {{pv.ink}}">Yuk so'rovlari</div>
+<div style="display: flex; gap: 6px"><div style="flex: 1; border-radius: 14px; padding: 8px; {{pv.tile}}"><div style="font-size: 9px; {{pv.mut}}">Dekabrda</div><div style="font-size: 14px; font-weight: 600; {{pv.ink}}">48 yuk</div></div><div style="flex: 1; border-radius: 14px; padding: 8px; {{pv.tile}}"><div style="font-size: 9px; {{pv.mut}}">Vaqtida</div><div style="font-size: 14px; font-weight: 600; {{pv.ink}}">96%</div></div></div>
+<div style="border-radius: 14px; padding: 8px; font-size: 10px; display: flex; justify-content: space-between; gap: 6px; {{pv.row}}"><span><b>YS-211</b> Navoiy → Toshkent</span><span style="padding: 1px 6px; border-radius: 8px; {{pv.chip}}">Narx taklifi</span></div>
+<div style="border-radius: 14px; padding: 8px; font-size: 10px; display: flex; justify-content: space-between; gap: 6px; {{pv.row}}"><span><b>YS-205</b> Navoiy → Toshkent</span><span style="padding: 1px 6px; border-radius: 8px; {{pv.chip}}">Yo'lda</span></div>
+<span style="align-self: flex-start; font-size: 10px; font-weight: 600; padding: 6px 10px; border-radius: 8px; {{pv.btn}}">+ Yangi yuk</span>
+</div></div>
+<div style="font-size: 13px; color: {{c.mut}}">{{cur.sub}}.karvandor.uz · {{cur.modeL}} rejimda ochiladi</div>
+</div></div>
+<sc-if value="{{err}}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; color: {{c.warn}}; font-weight: 600; font-size: 14px">{{err}}</p></sc-if>
+<div style="display: flex; gap: 12px; flex-wrap: wrap"><button onClick="{{publish}}" style="height: 40px; padding: 0 18px; border: 0; border-radius: 14px; background: {{c.t}}; box-shadow: {{c.pbs}}; color: {{c.onT}}; font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px">Panelni tayyorlash</button><button onClick="{{invite}}" style="height: 40px; padding: 0 18px; border: 0; border-radius: 14px; background: {{c.btn}}; box-shadow: {{c.ups}}; color: {{c.ink}}; font-weight: 500; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8M16 6l-4-4-4 4M12 2v13"/></svg>Mijoz adminini taklif qilish</button></div>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{isLogist}}" hint-placeholder-val="{{ false }}">
+<section style="background: {{c.bg}}; border-radius: 24px; padding: 20px; box-shadow: {{c.up}}; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 18px; font-weight: 600">Ulanish arizalari</h2>
+<p style="margin: 0; font-size: 14px; color: {{c.mut}}">Tasdiqlangan kompaniyaning dispetcherlari yuk e'lonlarini ko'radi. Dispetcherlarni kompaniya rahbari o'zi tasdiqlaydi.</p>
+<sc-for list="{{apps}}" as="a" hint-placeholder-count="2">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 14px; border-radius: 18px; background: {{c.row}}">
+<img src="{{a.logo}}" alt="" width="40" height="40" style="width: 40px; height: 40px; object-fit: contain; display: block; flex: none; filter: {{c.emb}}"><div style="flex: 1 1 220px"><b style="font-size: 14px">{{a.n}}</b><div style="font-size: 13px; color: {{c.mut}}">{{a.city}} · {{a.cars}} mashina · STIR {{a.inn}} · ariza {{a.date}}</div><div style="font-size: 13px; color: {{c.mut}}">Hujjatlar: {{a.docs}}</div></div>
+<div style="display: flex; gap: 10px; flex-wrap: wrap"><button onClick="{{a.ok}}" style="height: 40px; padding: 0 18px; border: 0; border-radius: 14px; background: {{c.t}}; box-shadow: {{c.pbs}}; color: {{c.onT}}; font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px">Tasdiqlash</button><button onClick="{{a.no}}" style="height: 40px; padding: 0 18px; border: 0; border-radius: 14px; background: {{c.btn}}; box-shadow: {{c.ups}}; color: {{c.ink}}; font-weight: 500; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; color: {{c.warn}}">Rad etish</button></div>
+</div></sc-for>
+<sc-if value="{{noApps}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 14px; border-radius: 14px; box-shadow: {{c.in}}; color: {{c.mut}}">Yangi ariza yo'q.</p></sc-if>
+</section>
+<section style="background: {{c.bg}}; border-radius: 24px; padding: 20px; box-shadow: {{c.up}}; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 18px; font-weight: 600">Ulangan kompaniyalar</h2>
+<sc-for list="{{logs}}" as="l" hint-placeholder-count="3">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 14px; border-radius: 18px; background: {{c.row}}">
+<img src="{{l.logo}}" alt="" width="40" height="40" style="width: 40px; height: 40px; object-fit: contain; display: block; flex: none; filter: {{c.emb}}"><div style="flex: 1 1 220px"><b style="font-size: 14px">{{l.n}}</b><div style="font-size: 13px; color: {{c.mut}}">{{l.city}} · {{l.cars}} mashina · {{l.disp}} dispetcher · rahbar {{l.boss}}</div></div>
+<span style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; {{l.chip}}">{{l.stl}}</span>
+<button onClick="{{l.toggle}}" style="height: 40px; padding: 0 18px; border: 0; border-radius: 14px; background: {{c.btn}}; box-shadow: {{c.ups}}; color: {{c.ink}}; font-weight: 500; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px">{{l.toggleLabel}}</button>
+</div></sc-for>
+</section>
+</sc-if>
+
+<sc-if value="{{isOverview}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; gap: 20px">
+<div style="flex: 1 1 200px; background: {{c.bg}}; border-radius: 24px; padding: 20px; box-shadow: {{c.up}}"><div style="font-size: 14px; color: {{c.mut}}; font-weight: 600">Korxona mijozlar</div><div style="font-size: 28px; font-weight: 600">{{ov.clients}}</div></div>
+<div style="flex: 1 1 200px; background: {{c.bg}}; border-radius: 24px; padding: 20px; box-shadow: {{c.up}}"><div style="font-size: 14px; color: {{c.mut}}; font-weight: 600">Faol logistika kompaniyalari</div><div style="font-size: 28px; font-weight: 600">{{ov.logs}}</div></div>
+<div style="flex: 1 1 200px; background: {{c.bg}}; border-radius: 24px; padding: 20px; box-shadow: {{c.up}}"><div style="font-size: 14px; color: {{c.mut}}; font-weight: 600">Bugungi yuk e'lonlari</div><div style="font-size: 28px; font-weight: 600">27</div></div>
+<div style="flex: 1 1 200px; background: {{c.bg}}; border-radius: 24px; padding: 20px; box-shadow: {{c.up}}"><div style="font-size: 14px; color: {{c.mut}}; font-weight: 600">O'rtacha qabul qilish vaqti</div><div style="font-size: 28px; font-weight: 600">6 daq</div></div>
+</div>
+<section style="background: {{c.bg}}; border-radius: 24px; padding: 20px; box-shadow: {{c.up}}; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 18px; font-weight: 600">So'nggi hodisalar</h2>
+<sc-for list="{{events}}" as="e" hint-placeholder-count="4"><div style="display: flex; gap: 12px; padding: 10px 12px; border-radius: 14px; background: {{c.row}}; font-size: 14px"><span style="color: {{c.mut}}; white-space: nowrap">{{e.t}}</span><span>{{e.e}}</span></div></sc-for>
+</section>
+</sc-if>
+
+<div style="font-size: 12px; color: {{c.mut}}; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center"><span>Ishlaydigan prototip, namuna ma'lumotlar. Xabar va qo'ng'iroqlar haqiqatda yuborilmaydi.</span></div>
+</main></div>
+<sc-if value="{{toastOn}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: calc(100% - 32px); background: {{c.toastBg}}; color: {{c.toastInk}}; padding: 12px 18px; border-radius: 14px; font-size: 14px; font-weight: 500; box-shadow: 0 12px 30px rgba(0,0,0,.35); z-index: 20">{{toast}}</div>
+</sc-if>
+</div>
+</x-dc>
+</script>
+<script src="/config.js"></script>
+<script src="/shared/dc-runtime.js"></script>
+<script src="/shared/pro/live-api.js"></script>
+<script src="./design.js"></script>
+<script src="./live.js"></script>
+</body>
+</html>

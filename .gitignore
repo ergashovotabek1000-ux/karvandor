@@ -9,3 +9,6 @@ data/
 data-*/
 .superpowers/
 demo/out/
+
+# Mashina suratlari (diler/muallif suratlari): ochiq repoga qoshilmaydi, serverga qolda qoyiladi
+apps/shared/pro/img/truck-*.jpg

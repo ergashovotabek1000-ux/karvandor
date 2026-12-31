@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Karvandor — Logistika korxonasi rahbari</title>
+<style>html,body{margin:0;min-height:100%}#app{min-height:100vh}</style>
+</head>
+<body>
+<div id="app"></div>
+<!-- Shablon: design/pro/src/R-Korxona.dc.html dan aynan ko'chirilgan (faqat rasm manzillari almashtirilgan).
+     Qo'lda tahrirlamang, qayta yaratish: node design/pro/build-panels.js -->
+<script type="text/x-dc-template" id="dc-template">
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap">
+<style>
+body{margin:0;font-family:Poppins,system-ui,sans-serif}h1,h2{letter-spacing:-0.01em}.kbar{transition:filter .15s ease,transform .15s ease}.kbar:hover{filter:brightness(1.45);transform:scaleY(1.06)}.kside,.kdraw{scrollbar-width:none}.kside::-webkit-scrollbar,.kdraw::-webkit-scrollbar{display:none}.kcard{transition:transform .18s ease,box-shadow .18s ease}.kcard:hover,.kcard:focus-within{transform:translateY(-4px);box-shadow:0 0 0 1.5px rgba(47,140,255,.75),0 20px 44px rgba(0,0,0,.38)!important}.kcard:hover .kimg{transform:scale(1.04)}.kimg{transition:transform .35s ease}.kflow{animation:kflow 1.4s linear infinite}@keyframes kflow{to{stroke-dashoffset:-36}}.kpulse{transform-box:fill-box;transform-origin:center;animation:kpulse 2s ease-out infinite}@keyframes kpulse{0%{transform:scale(.8);opacity:.55}100%{transform:scale(2.6);opacity:0}}.khub{transform-box:fill-box;transform-origin:center;transition:transform .15s ease;cursor:pointer}.khub:hover{transform:scale(1.5)}button,label,select{cursor:pointer}button{transition:background-color .15s ease,box-shadow .2s ease,color .15s ease}@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+a{color:inherit}
+button,input,select{font-family:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #2F8CFF;outline-offset:2px}
+.t{width:100%;border-collapse:separate;border-spacing:0 10px;overflow:clip;font-size:14px}
+.t th{text-align:left;font-weight:700;font-size:13px;padding:0 12px}
+.t td{padding:12px;vertical-align:middle}
+.t td:first-child{border-radius:12px 0 0 12px}.t td:last-child{border-radius:0 12px 12px 0}
+</style>
+</helmet>
+<div style="min-height: 100%; box-sizing: border-box; background: {{c.stage}}; color: {{c.ink}}">
+<div style="min-height: 100vh; display: flex; align-items: flex-start; gap: 20px; padding: 16px 20px 16px 16px; box-sizing: border-box; background: {{c.page}}">
+<aside class="kside" style="flex: none; width: 96px; box-sizing: border-box; position: sticky; top: 16px; height: calc(100vh - 32px); min-height: 640px; overflow-y: auto; padding: 18px 6px 20px; border-radius: 24px; background: {{c.side}}; box-shadow: {{c.up}}; display: flex; flex-direction: column; align-items: center; gap: 12px">
+<div aria-hidden="true" style="display: flex; gap: 6px; align-self: flex-start; padding-left: 14px"><span style="width: 10px; height: 10px; border-radius: 50%; background: #34C759"></span><span style="width: 10px; height: 10px; border-radius: 50%; background: {{c.sideRing}}"></span><span style="width: 10px; height: 10px; border-radius: 50%; background: {{c.sideRing}}"></span></div>
+<div style="padding: 10px 0 6px"><img src="/shared/pro/img/navoiy-trans-servis.png" alt="Navoiy Trans Servis logotipi" width="44" height="44" style="width: 44px; height: 44px; object-fit: contain; display: block; flex: none; filter: {{c.emb}}"></div>
+<div style="font-size: 10px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: {{c.sideMut}}">Menyu</div>
+<button onClick="{{go.home}}" aria-label="Bosh sahifa" style="width: 84px; border: 0; padding: 0; background: transparent; display: flex; flex-direction: column; align-items: center; gap: 6px; color: {{c.sideMut}}"><span style="position: relative; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; {{nav.home}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2zM9 22V12h6v10"/></svg></span><span style="font-size: 10px; line-height: 1.2; text-align: center; max-width: 80px">Bosh sahifa</span></button><button onClick="{{go.disp}}" aria-label="Dispetcherlar" style="width: 84px; border: 0; padding: 0; background: transparent; display: flex; flex-direction: column; align-items: center; gap: 6px; color: {{c.sideMut}}"><span style="position: relative; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; {{nav.disp}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><sc-if value="{{pendCount}}" hint-placeholder-val="{{ true }}"><span style="position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; border-radius: 9px; background: {{c.cta}}; color: {{c.onCta}}; font-size: 12px; font-weight: 600; display: grid; place-items: center; padding: 0 5px; box-sizing: border-box">{{pendCount}}</span></sc-if></span><span style="font-size: 10px; line-height: 1.2; text-align: center; max-width: 80px">Dispetcherlar</span></button><button onClick="{{go.trips}}" aria-label="Reyslar" style="width: 84px; border: 0; padding: 0; background: transparent; display: flex; flex-direction: column; align-items: center; gap: 6px; color: {{c.sideMut}}"><span style="position: relative; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; {{nav.trips}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span><span style="font-size: 10px; line-height: 1.2; text-align: center; max-width: 80px">Reyslar</span></button><button onClick="{{go.fleet}}" aria-label="Park va haydovchilar" style="width: 84px; border: 0; padding: 0; background: transparent; display: flex; flex-direction: column; align-items: center; gap: 6px; color: {{c.sideMut}}"><span style="position: relative; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; {{nav.fleet}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M1 3h15v13H1zM16 8h4l3 3v5h-7M5.5 21a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM18.5 21a2.5 2.5 0 100-5 2.5 2.5 0 000 5z"/></svg></span><span style="font-size: 10px; line-height: 1.2; text-align: center; max-width: 80px">Park va haydovchilar</span></button><button onClick="{{go.money}}" aria-label="Moliya va hisobot" style="width: 84px; border: 0; padding: 0; background: transparent; display: flex; flex-direction: column; align-items: center; gap: 6px; color: {{c.sideMut}}"><span style="position: relative; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; {{nav.money}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M21 12V7H5a2 2 0 010-4h14v4M3 5v14a2 2 0 002 2h16v-5M18 12a2 2 0 000 4h4v-4z"/></svg><sc-if value="{{dueCount}}" hint-placeholder-val="{{ true }}"><span style="position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; border-radius: 9px; background: {{c.cta}}; color: {{c.onCta}}; font-size: 12px; font-weight: 600; display: grid; place-items: center; padding: 0 5px; box-sizing: border-box">{{dueCount}}</span></sc-if></span><span style="font-size: 10px; line-height: 1.2; text-align: center; max-width: 80px">Moliya va hisobot</span></button>
+<div style="flex: 1; min-height: 12px"></div>
+<div title="Rustam Ergashev" style="width: 44px; height: 44px; border-radius: 50%; background: {{c.t}}; color: {{c.onT}}; display: grid; place-items: center; font-weight: 600; font-size: 14px; box-shadow: 0 0 18px {{c.t}}">RE</div>
+</aside>
+<main style="flex: 1; min-width: 0; position: relative; padding: 0 0 6px; display: flex; flex-direction: column; gap: 20px">
+<div style="position: sticky; top: 0; z-index: 8; margin: -16px 0 0; padding: 16px 0 14px; background: {{c.page}}; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 12px 16px -14px rgba(0,0,0,.45)"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px"><div style="margin-right: auto"><h1 style="margin: 0; font-size: 28px; font-weight: 500; line-height: 1.15">{{title}}</h1><div style="font-size: 13px; color: {{c.mut}}; margin-top: 4px">{{subtitle}}</div></div><sc-if value="{{showPeriod}}" hint-placeholder-val="{{ true }}"><div style="display: flex; gap: 8px; padding: 6px; border-radius: 18px; box-shadow: {{c.in}}">
+<sc-for list="{{periods}}" as="p" hint-placeholder-count="3"><button onClick="{{p.pick}}" style="height: 36px; padding: 0 16px; border: 0; border-radius: 14px; background: {{c.bg}}; font-weight: 600; font-size: 14px; {{p.st}}">{{p.label}}</button></sc-for></div></sc-if>
+<button onClick="{{addCar}}" style="height: 40px; padding: 0 18px; border: 0; border-radius: 14px; background: {{c.t}}; box-shadow: {{c.pbs}}; color: {{c.onT}}; font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M12 5v14M5 12h14"/></svg>Mashina qo'shish</button><div style="display: flex; align-items: center; gap: 10px; flex: none">
+<button aria-label="{{themeLabel}}" title="{{themeLabel}}" onClick="{{toggleTheme}}" style="width: 44px; height: 44px; border: 0; border-radius: 50%; background: {{c.btn}}; box-shadow: {{c.ups}}; color: {{c.ink}}; display: grid; place-items: center"><sc-if value="{{light}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg></sc-if><sc-if value="{{dark}}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M12 17a5 5 0 100-10 5 5 0 000 10zM12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg></sc-if></button>
+<div style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 6px 0 16px; border-radius: 999px; background: {{c.btn}}; box-shadow: {{c.ups}}"><div style="text-align: right; line-height: 1.2"><div style="font-size: 13px; font-weight: 500">Rustam Ergashev</div><div style="font-size: 12px; color: {{c.mut}}">Logistika korxonasi rahbari · Navoiy Trans Servis</div></div><div style="width: 34px; height: 34px; border-radius: 50%; background: {{c.t}}; color: {{c.onT}}; display: grid; place-items: center; font-weight: 600; font-size: 12px">RE</div></div>
+</div></div></div>
+
+<sc-if value="{{isHome}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 20px">
+<sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+<button onClick="{{k.go}}" style="flex: 1 1 200px; text-align: left; border: 0; padding: 18px; border-radius: 24px; background: {{c.bg}}; box-shadow: {{c.up}}; color: {{c.ink}}; display: flex; align-items: center; gap: 14px">
+<span style="width: 64px; height: 64px; border-radius: 50%; flex: none; display: grid; place-items: center; {{k.ring}}"><span style="width: 48px; height: 48px; border-radius: 50%; background: {{c.bg}}; box-shadow: {{c.in}}; display: grid; place-items: center; font-size: 13px; font-weight: 600">{{k.badge}}</span></span>
+<span><span style="display: block; font-size: 14px; color: {{c.mut}}; font-weight: 600">{{k.label}}</span><span style="display: block; font-size: 28px; font-weight: 600; line-height: 1.1; white-space: nowrap">{{k.value}}</span><span style="display: block; font-size: 13px; color: {{c.mut}}">{{k.note}}</span></span></button>
+</sc-for></div>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: stretch">
+<section style="flex: 2 1 420px; min-width: 0; background: {{c.bg}}; border-radius: 24px; padding: 20px; box-shadow: {{c.up}}; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap"><h2 style="margin: 0; font-size: 18px; font-weight: 600">Daromad, mln so'm</h2><span style="font-size: 13px; color: {{c.mut}}">{{chartNote}}</span></div>
+<div style="display: flex; gap: 12px; height: 230px">
+<sc-for list="{{bars}}" as="b" hint-placeholder-count="6"><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; height: 100%"><span style="font-size: 13px; font-weight: 600">{{b.v}}</span>
+<div style="flex: 1; width: 100%; max-width: 44px; border-radius: 14px; box-shadow: {{c.in}}; padding: 4px; box-sizing: border-box; display: flex; align-items: flex-end"><div style="width: 100%; border-radius: 14px; {{b.st}}"></div></div><span style="font-size: 13px; color: {{c.mut}}">{{b.l}}</span></div></sc-for>
+</div></section>
+<section style="flex: 1 1 300px; background: {{c.bg}}; border-radius: 24px; padding: 20px; box-shadow: {{c.up}}; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 18px; font-weight: 600">Diqqat talab qiladi</h2>
+<button onClick="{{go.disp}}" style="text-align: left; border: 0; padding: 14px; border-radius: 18px; background: {{c.row}}; color: {{c.ink}}"><b style="font-size: 14px">{{pendN}} ta dispetcher tasdiqlashni kutmoqda</b><span style="display: block; font-size: 13px; color: {{c.mut}}">Tasdiqlangach ishlay boshlaydi</span></button>
+<button onClick="{{go.money}}" style="text-align: left; border: 0; padding: 14px; border-radius: 18px; background: {{c.row}}; color: {{c.ink}}"><b style="font-size: 14px">{{lateCount}} ta to'lov kechikkan</b><span style="display: block; font-size: 13px; color: {{c.mut}}">Moliya bo'limida eslatma yuboring</span></button>
+<button onClick="{{goService}}" style="text-align: left; border: 0; padding: 14px; border-radius: 18px; background: {{c.row}}; color: {{c.ink}}"><b style="font-size: 14px">{{serviceCount}} ta mashina servisda</b><span style="display: block; font-size: 13px; color: {{c.mut}}">Park bandligi {{busyPct}}%</span></button>
+<button onClick="{{go.reports}}" style="text-align: left; border: 0; padding: 14px; border-radius: 18px; background: {{c.row}}; color: {{c.ink}}"><b style="font-size: 14px">Dekabr hisoboti</b><span style="display: block; font-size: 13px; color: {{c.mut}}">Oy yopilishi uchun tayyorlang</span></button>
+</section></div>
+</sc-if>
+
+<sc-if value="{{isDisp}}" hint-placeholder-val="{{ false }}">
+<section style="background: {{c.bg}}; border-radius: 24px; padding: 20px; box-shadow: {{c.up}}; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px"><h2 style="margin: 0 auto 0 0; font-size: 18px; font-weight: 600">Tasdiqlash kutilmoqda</h2><button onClick="{{invite}}" style="height: 40px; padding: 0 18px; border: 0; border-radius: 14px; background: {{c.btn}}; box-shadow: {{c.ups}}; color: {{c.ink}}; font-weight: 500; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8M16 6l-4-4-4 4M12 2v13"/></svg>Dispetcherni taklif qilish</button></div>
+<p style="margin: 0; font-size: 14px; color: {{c.mut}}">Tasdiqlanmagan dispetcher buyurtmalar va yuk e'lonlarini ko'rmaydi.</p>
+<sc-for list="{{pend}}" as="p" hint-placeholder-count="2">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 14px; border-radius: 18px; background: {{c.row}}">
+<span style="width: 44px; height: 44px; border-radius: 50%; box-shadow: {{c.in}}; display: grid; place-items: center; font-weight: 600; color: {{c.td}}; flex: none">{{p.i}}</span>
+<div style="flex: 1 1 200px"><b style="font-size: 14px">{{p.n}}</b><div style="font-size: 13px; color: {{c.mut}}">{{p.phone}} · ariza {{p.date}}</div></div>
+<div style="display: flex; gap: 10px; flex-wrap: wrap"><button onClick="{{p.ok}}" style="height: 40px; padding: 0 18px; border: 0; border-radius: 14px; background: {{c.t}}; box-shadow: {{c.pbs}}; color: {{c.onT}}; font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px">Tasdiqlash</button><button onClick="{{p.no}}" style="height: 40px; padding: 0 18px; border: 0; border-radius: 14px; background: {{c.btn}}; box-shadow: {{c.ups}}; color: {{c.ink}}; font-weight: 500; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; color: {{c.warn}}">Rad etish</button></div>
+</div></sc-for>
+<sc-if value="{{noPend}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 14px; border-radius: 14px; box-shadow: {{c.in}}; color: {{c.mut}}; font-size: 14px">Yangi ariza yo'q.</p></sc-if>
+</section>
+<section style="background: {{c.bg}}; border-radius: 24px; padding: 20px; box-shadow: {{c.up}}; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 18px; font-weight: 600">Dispetcherlar</h2>
+<sc-for list="{{disp}}" as="d" hint-placeholder-count="3">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 14px; border-radius: 18px; background: {{c.row}}">
+<span style="width: 44px; height: 44px; border-radius: 50%; box-shadow: {{c.in}}; display: grid; place-items: center; font-weight: 600; color: {{c.td}}; flex: none">{{d.i}}</span>
+<div style="flex: 1 1 200px"><b style="font-size: 14px">{{d.n}}</b><div style="font-size: 13px; color: {{c.mut}}">{{d.phone}}</div></div>
+<div style="flex: 1 1 180px; font-size: 13px; color: {{c.mut}}">Bugun {{d.today}} ta e'lon qabul qildi · dekabr {{d.month}} buyurtma</div>
+<span style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; {{d.chip}}">{{d.stl}}</span>
+<button onClick="{{d.toggle}}" style="height: 40px; padding: 0 18px; border: 0; border-radius: 14px; background: {{c.btn}}; box-shadow: {{c.ups}}; color: {{c.ink}}; font-weight: 500; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px">{{d.toggleLabel}}</button>
+</div></sc-for>
+</section>
+</sc-if>
+
+<sc-if value="{{isTrips}}" hint-placeholder-val="{{ false }}">
+<section style="background: {{c.bg}}; border-radius: 24px; padding: 20px; box-shadow: {{c.up}}; display: flex; flex-direction: column; gap: 12px; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; gap: 10px"><sc-for list="{{tripTabs}}" as="tb" hint-placeholder-count="4"><button onClick="{{tb.pick}}" style="height: 36px; padding: 0 16px; border: 0; border-radius: 14px; background: {{c.bg}}; font-weight: 600; font-size: 14px; {{tb.st}}">{{tb.label}} {{tb.n}}</button></sc-for></div>
+<div style="overflow-x: auto"><table class="t" style="min-width: 720px"><thead><tr><th scope="col" style="width: 13%; color: {{c.mut}}">Reys</th><th scope="col" style="width: 22%; color: {{c.mut}}">Yo'nalish</th><th scope="col" style="width: 20%; color: {{c.mut}}">Haydovchi</th><th scope="col" style="width: 15%; color: {{c.mut}}">Holat</th><th scope="col" style="width: 15%; color: {{c.mut}}">Daromad</th><th scope="col" style="width: 15%; color: {{c.mut}}">Yoqilg'i</th></tr></thead>
+<tbody><sc-for list="{{trips}}" as="r" hint-placeholder-count="6"><tr><td style="background: {{c.row}}"><b>{{r.id}}</b><div style="font-size: 12px; color: {{c.mut}}">{{r.date}}</div></td><td style="background: {{c.row}}"><b>{{r.route}}</b><div style="font-size: 12px; color: {{c.mut}}">{{r.cargo}}</div></td><td style="background: {{c.row}}">{{r.drv}}</td><td style="background: {{c.row}}"><span style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; {{r.chip}}">{{r.stl}}</span></td><td style="background: {{c.row}}; font-weight: 600; white-space: nowrap">{{r.rev}}</td><td style="background: {{c.row}}; white-space: nowrap">{{r.fuel}}</td></tr></sc-for></tbody></table></div>
+</section>
+</sc-if>
+
+<sc-if value="{{isFleet}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<div role="tablist" aria-label="Park bo'limi" style="display: flex; gap: 6px; padding: 5px; border-radius: 18px; background: {{c.row}}; box-shadow: {{c.in}}">
+<sc-for list="{{subTabs}}" as="sb" hint-placeholder-count="2"><button role="tab" aria-selected="{{sb.on}}" onClick="{{sb.pick}}" style="height: 38px; padding: 0 16px; border: 0; border-radius: 14px; background: transparent; font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; {{sb.st}}">{{sb.label}} <span style="opacity: .7">{{sb.n}}</span></button></sc-for></div>
+<sc-if value="{{subCars}}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{fleetTabs}}" as="tb" hint-placeholder-count="4"><button onClick="{{tb.pick}}" style="height: 36px; padding: 0 16px; border: 0; border-radius: 14px; background: {{c.bg}}; font-weight: 600; font-size: 13px; {{tb.st}}">{{tb.label}} {{tb.n}}</button></sc-for></div></sc-if>
+</div>
+
+<sc-if value="{{subCars}}" hint-placeholder-val="{{ true }}">
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 22px">
+<sc-for list="{{fleet}}" as="car" hint-placeholder-count="6">
+<div class="kcard" onClick="{{car.open}}" style="background: {{c.bg}}; border-radius: 24px; padding: 20px; box-shadow: {{c.up}}; padding: 0; overflow: hidden; display: flex; flex-direction: column; cursor: pointer">
+<button onClick="{{car.open}}" aria-label="{{car.p}}, {{car.m}}: ma'lumotlarni ochish" style="display: block; width: 100%; border: 0; padding: 0; margin: 0; background: transparent; color: inherit; text-align: left; font: inherit">
+<span style="position: relative; display: block; height: 176px; overflow: hidden; background: {{c.row}}">
+<sc-if value="{{car.hasPhoto}}" hint-placeholder-val="{{ true }}"><img class="kimg" src="{{car.photo}}" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></sc-if>
+<sc-if value="{{car.noPhoto}}" hint-placeholder-val="{{ false }}"><span style="display: grid; place-items: center; height: 100%"><svg viewBox="0 0 240 110" width="200" style="display: block; filter: {{c.truckf}}; max-width: 100%; height: auto" aria-hidden="true"><ellipse cx="120" cy="106" rx="112" ry="4" fill="#000" opacity=".10"/><rect x="78" y="14" width="158" height="68" rx="3" fill="#F4F6F9" stroke="#3B4757" stroke-width="1.2"/><line x1="94" y1="18" x2="94" y2="78" stroke="#3B4757" stroke-opacity=".12"/><line x1="108" y1="18" x2="108" y2="78" stroke="#3B4757" stroke-opacity=".12"/><line x1="122" y1="18" x2="122" y2="78" stroke="#3B4757" stroke-opacity=".12"/><line x1="136" y1="18" x2="136" y2="78" stroke="#3B4757" stroke-opacity=".12"/><line x1="150" y1="18" x2="150" y2="78" stroke="#3B4757" stroke-opacity=".12"/><line x1="164" y1="18" x2="164" y2="78" stroke="#3B4757" stroke-opacity=".12"/><line x1="178" y1="18" x2="178" y2="78" stroke="#3B4757" stroke-opacity=".12"/><line x1="192" y1="18" x2="192" y2="78" stroke="#3B4757" stroke-opacity=".12"/><line x1="206" y1="18" x2="206" y2="78" stroke="#3B4757" stroke-opacity=".12"/><line x1="220" y1="18" x2="220" y2="78" stroke="#3B4757" stroke-opacity=".12"/><line x1="234" y1="18" x2="234" y2="78" stroke="#3B4757" stroke-opacity=".12"/><rect x="78" y="76" width="158" height="6" fill="#3B4757" opacity=".85"/><path d="M8 82 V44 Q8 30 22 28 L52 26 Q62 26 64 36 L70 82 Z" fill="#FFFFFF" stroke="#3B4757" stroke-width="1.2"/><path d="M14 46 L20 34 Q22 31 28 31 L50 30 Q56 30 57 36 L58 46 Z" fill="#2E3A44"/><rect x="8" y="70" width="64" height="6" fill="#0E7C7B"/><rect x="4" y="74" width="10" height="8" rx="2" fill="#3A3F44"/><circle cx="30" cy="92" r="13" fill="#1F2326"/><circle cx="30" cy="92" r="6" fill="#9AA1A8"/><circle cx="30" cy="92" r="2.2" fill="#1F2326"/><circle cx="150" cy="92" r="13" fill="#1F2326"/><circle cx="150" cy="92" r="6" fill="#9AA1A8"/><circle cx="150" cy="92" r="2.2" fill="#1F2326"/><circle cx="178" cy="92" r="13" fill="#1F2326"/><circle cx="178" cy="92" r="6" fill="#9AA1A8"/><circle cx="178" cy="92" r="2.2" fill="#1F2326"/><circle cx="210" cy="92" r="13" fill="#1F2326"/><circle cx="210" cy="92" r="6" fill="#9AA1A8"/><circle cx="210" cy="92" r="2.2" fill="#1F2326"/></svg></span></sc-if>
+<span style="position: absolute; inset: 0; background: linear-gradient(to top, rgba(8,10,14,.82) 0%, rgba(8,10,14,.25) 48%, rgba(8,10,14,0) 70%)"></span>
+<span style="position: absolute; top: 12px; left: 12px; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; {{car.chip}}; box-shadow: 0 2px 10px rgba(0,0,0,.25)"><span style="width: 7px; height: 7px; border-radius: 50%; background: currentColor"></span>{{car.stl}}</span>
+<span aria-hidden="true" style="position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.16); color: #FFFFFF; display: grid; place-items: center; backdrop-filter: blur(6px)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+<span style="position: absolute; left: 16px; right: 16px; bottom: 12px; color: #FFFFFF"><span style="display: block; font-size: 19px; font-weight: 600; line-height: 1.2">{{car.m}}</span><span style="display: block; font-size: 13px; opacity: .85">{{car.k}} · {{car.cap}} t sig'im</span></span>
+</span>
+<span style="display: flex; flex-direction: column; gap: 12px; padding: 16px 18px 4px">
+<span style="display: flex; align-items: center; justify-content: space-between; gap: 10px">
+<span style="display: inline-flex; align-items: stretch; height: 28px; border-radius: 8px; background: #FFFFFF; color: #111418; box-shadow: inset 0 0 0 1.5px #1B1E23; font-weight: 600; font-size: 14px; letter-spacing: .04em; overflow: hidden"><span style="display: grid; place-items: center; padding: 0 7px; box-shadow: inset -1.5px 0 0 #1B1E23">{{car.reg}}</span><span style="display: grid; place-items: center; padding: 0 9px">{{car.num}}</span><span aria-hidden="true" style="display: flex; flex-direction: column; justify-content: center; gap: 1px; padding: 0 6px 0 0"><span style="width: 12px; height: 3px; background: #1EB2E6"></span><span style="width: 12px; height: 3px; background: #FFFFFF; box-shadow: 0 0 0 .5px #C9CED6"></span><span style="width: 12px; height: 3px; background: #1EB53A"></span></span></span>
+<span style="font-size: 13px; color: {{c.mut}}; white-space: nowrap"><b style="color: {{c.ink}}; font-weight: 600">{{car.load}}</b> / {{car.cap}} t</span>
+</span>
+<span style="display: block">
+<span style="display: flex; justify-content: space-between; font-size: 12px; color: {{c.mut}}; margin-bottom: 6px"><span>{{car.parts}}</span><span>{{car.pct}}%</span></span>
+<span style="display: block; height: 8px; border-radius: 8px; background: {{c.track}}; overflow: hidden"><span style="display: block; width: {{car.pct}}%; height: 100%; border-radius: 8px; background: {{c.t}}"></span></span>
+</span>
+<span style="display: flex; align-items: center; gap: 10px">
+<span style="width: 36px; height: 36px; border-radius: 50%; flex: none; background: {{c.row}}; box-shadow: {{c.in}}; display: grid; place-items: center; font-size: 12px; font-weight: 600; color: {{c.td}}">{{car.ini}}</span>
+<span style="min-width: 0"><span style="display: block; font-size: 14px; font-weight: 500">{{car.drv}}</span><span style="display: flex; align-items: center; gap: 4px; font-size: 12px; color: {{c.mut}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0zM12 13a3 3 0 100-6 3 3 0 000 6z"/></svg>{{car.where}}</span></span>
+</span>
+</span>
+</button>
+<div style="display: flex; gap: 10px; padding: 12px 18px 18px">
+<button onClick="{{car.locate}}" style="height: 40px; padding: 0 18px; border: 0; border-radius: 14px; background: {{c.btn}}; box-shadow: {{c.ups}}; color: {{c.ink}}; font-weight: 500; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: 1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0zM12 13a3 3 0 100-6 3 3 0 000 6z"/></svg>Qayerda?</button>
+<button onClick="{{car.docs}}" style="height: 40px; padding: 0 18px; border: 0; border-radius: 14px; background: {{c.btn}}; box-shadow: {{c.ups}}; color: {{c.ink}}; font-weight: 500; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: 1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8zM14 2v6h6M16 13H8M16 17H8"/></svg>Hujjatlar<sc-if value="{{car.docWarn}}" hint-placeholder-val="{{ false }}"><span title="Muddati yaqin hujjat bor" style="width: 8px; height: 8px; border-radius: 50%; background: {{c.warn}}"></span></sc-if></button>
+</div>
+</div></sc-for></div>
+</sc-if>
+
+<sc-if value="{{subDrv}}" hint-placeholder-val="{{ false }}">
+<section style="background: {{c.bg}}; border-radius: 24px; padding: 20px; box-shadow: {{c.up}}; display: flex; flex-direction: column; gap: 12px; min-width: 0">
+<div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap"><h2 style="margin: 0 auto 0 0; font-size: 18px; font-weight: 600">Haydovchilar, dekabr</h2><button onClick="{{addDrv}}" style="height: 40px; padding: 0 18px; border: 0; border-radius: 14px; background: {{c.t}}; box-shadow: {{c.pbs}}; color: {{c.onT}}; font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M12 5v14M5 12h14"/></svg>Haydovchi qo'shish</button></div>
+<sc-for list="{{drivers}}" as="d" hint-placeholder-count="6">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 12px 14px; border-radius: 18px; background: {{c.row}}">
+<span style="width: 44px; height: 44px; border-radius: 50%; box-shadow: {{c.in}}; display: grid; place-items: center; font-weight: 600; color: {{c.td}}; flex: none">{{d.i}}</span>
+<div style="flex: 1 1 180px"><b style="font-size: 14px; font-weight: 600">{{d.n}}</b><div style="font-size: 13px; color: {{c.mut}}">{{d.phone}}</div></div>
+<button onClick="{{d.openCar}}" style="height: 40px; padding: 0 18px; border: 0; border-radius: 14px; background: {{c.btn}}; box-shadow: {{c.ups}}; color: {{c.ink}}; font-weight: 500; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 12px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M1 3h15v13H1zM16 8h4l3 3v5h-7M5.5 21a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM18.5 21a2.5 2.5 0 100-5 2.5 2.5 0 000 5z"/></svg>{{d.plate}}</button>
+<div style="flex: 1 1 160px"><div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px"><span style="color: {{c.mut}}">{{d.trips}} reys</span><b style="font-weight: 600">reyting {{d.r}}</b></div><div style="height: 8px; border-radius: 8px; background: {{c.track}}; overflow: hidden"><div style="width: {{d.pct}}%; height: 100%; border-radius: 8px; background: {{c.t}}"></div></div></div>
+<span style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; {{d.chip}}">{{d.stl}}</span>
+<button onClick="{{d.toggle}}" style="height: 40px; padding: 0 18px; border: 0; border-radius: 14px; background: {{c.btn}}; box-shadow: {{c.ups}}; color: {{c.ink}}; font-weight: 500; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px">{{d.toggleLabel}}</button>
+</div></sc-for>
+</section>
+</sc-if>
+</sc-if>
+
+<sc-if value="{{isMoney}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; gap: 20px">
+<div style="flex: 1 1 200px; background: {{c.bg}}; border-radius: 24px; padding: 20px; box-shadow: {{c.up}}"><div style="font-size: 13px; color: {{c.mut}}; font-weight: 500">Dekabrda tushdi</div><div style="font-size: 24px; font-weight: 600">{{m.paid}} mln so'm</div></div>
+<div style="flex: 1 1 200px; background: {{c.bg}}; border-radius: 24px; padding: 20px; box-shadow: {{c.up}}"><div style="font-size: 13px; color: {{c.mut}}; font-weight: 500">Kutilayotgan</div><div style="font-size: 24px; font-weight: 600">{{m.due}} mln so'm</div></div>
+<div style="flex: 1 1 200px; background: {{c.bg}}; border-radius: 24px; padding: 20px; box-shadow: {{c.up}}"><div style="font-size: 13px; color: {{c.mut}}; font-weight: 500">Kechikkan</div><div style="font-size: 24px; font-weight: 600; color: {{c.warn}}">{{m.late}} mln so'm</div></div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start">
+<section style="flex: 3 1 460px; min-width: 0; background: {{c.bg}}; border-radius: 24px; padding: 20px; box-shadow: {{c.up}}; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 18px; font-weight: 600">Mijozlardan kutilayotgan to'lovlar</h2>
+<sc-for list="{{pays}}" as="p" hint-placeholder-count="4">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 14px; border-radius: 18px; background: {{c.row}}">
+<div style="flex: 1 1 200px"><b style="font-size: 14px; font-weight: 600">{{p.client}}</b><div style="font-size: 13px; {{p.dst}}">{{p.note}}</div></div>
+<b style="font-size: 16px; font-weight: 600; white-space: nowrap">{{p.sum}} mln so'm</b>
+<div style="display: flex; gap: 10px; flex-wrap: wrap"><button onClick="{{p.remind}}" style="height: 40px; padding: 0 18px; border: 0; border-radius: 14px; background: {{c.btn}}; box-shadow: {{c.ups}}; color: {{c.ink}}; font-weight: 500; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px">Eslatma yuborish</button><button onClick="{{p.paid}}" style="height: 40px; padding: 0 18px; border: 0; border-radius: 14px; background: {{c.t}}; box-shadow: {{c.pbs}}; color: {{c.onT}}; font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px">To'landi</button></div>
+</div></sc-for>
+<sc-if value="{{noPays}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 20px; text-align: center; color: {{c.mut}}">Barcha to'lovlar tushgan.</p></sc-if>
+<sc-if value="{{hasPaid}}" hint-placeholder-val="{{ false }}"><div style="font-size: 14px; color: {{c.mut}}">Bugun to'landi deb belgilangan: <b style="color: {{c.ink}}">{{paidNames}}</b></div></sc-if>
+</section>
+<section style="flex: 2 1 320px; min-width: 0; background: {{c.bg}}; border-radius: 24px; padding: 20px; box-shadow: {{c.up}}; display: flex; flex-direction: column; gap: 12px">
+<div><h2 style="margin: 0; font-size: 18px; font-weight: 600">Hisobotlar</h2><div style="font-size: 13px; color: {{c.mut}}; margin-top: 2px">PDF yoki Excel ko'rinishida</div></div>
+<sc-for list="{{reports}}" as="r" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 18px; background: {{c.row}}">
+<span style="width: 40px; height: 40px; border-radius: 14px; box-shadow: {{c.in}}; display: grid; place-items: center; color: {{c.t}}; flex: none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8zM14 2v6h6M16 13H8M16 17H8"/></svg></span>
+<div style="flex: 1; min-width: 0"><b style="font-size: 14px; font-weight: 600">{{r.t}}</b><div style="font-size: 12px; color: {{c.mut}}">{{r.d}}</div></div>
+<button onClick="{{r.act}}" style="{{r.bst}}; height: 36px; padding: 0 12px; flex: none">{{r.label}}</button>
+</div></sc-for>
+</section></div>
+</sc-if>
+
+<sc-if value="{{carPanel}}" hint-placeholder-val="{{ false }}">
+<div onClick="{{closeCar}}" style="position: fixed; inset: 0; background: {{c.overlay}}; z-index: 12"></div>
+<aside class="kdraw" role="dialog" aria-label="{{cp.p}} ma'lumotlari" style="position: fixed; top: 16px; right: 16px; bottom: 16px; width: min(560px, calc(100% - 32px)); overflow-y: auto; border-radius: 24px; background: {{c.bg}}; box-shadow: {{c.up}}, 0 30px 80px rgba(0,0,0,.45); z-index: 13; display: flex; flex-direction: column">
+<div style="position: relative; height: 230px; flex: none; background: {{c.row}}">
+<sc-if value="{{cp.hasPhoto}}" hint-placeholder-val="{{ true }}"><img src="{{cp.photo}}" alt="{{cp.m}} surati" style="width: 100%; height: 100%; object-fit: cover; display: block"></sc-if>
+<sc-if value="{{cp.noPhoto}}" hint-placeholder-val="{{ false }}"><div style="display: grid; place-items: center; height: 100%"><svg viewBox="0 0 240 110" width="240" style="display: block; filter: {{c.truckf}}; max-width: 100%; height: auto" aria-hidden="true"><ellipse cx="120" cy="106" rx="112" ry="4" fill="#000" opacity=".10"/><rect x="78" y="14" width="158" height="68" rx="3" fill="#F4F6F9" stroke="#3B4757" stroke-width="1.2"/><line x1="94" y1="18" x2="94" y2="78" stroke="#3B4757" stroke-opacity=".12"/><line x1="108" y1="18" x2="108" y2="78" stroke="#3B4757" stroke-opacity=".12"/><line x1="122" y1="18" x2="122" y2="78" stroke="#3B4757" stroke-opacity=".12"/><line x1="136" y1="18" x2="136" y2="78" stroke="#3B4757" stroke-opacity=".12"/><line x1="150" y1="18" x2="150" y2="78" stroke="#3B4757" stroke-opacity=".12"/><line x1="164" y1="18" x2="164" y2="78" stroke="#3B4757" stroke-opacity=".12"/><line x1="178" y1="18" x2="178" y2="78" stroke="#3B4757" stroke-opacity=".12"/><line x1="192" y1="18" x2="192" y2="78" stroke="#3B4757" stroke-opacity=".12"/><line x1="206" y1="18" x2="206" y2="78" stroke="#3B4757" stroke-opacity=".12"/><line x1="220" y1="18" x2="220" y2="78" stroke="#3B4757" stroke-opacity=".12"/><line x1="234" y1="18" x2="234" y2="78" stroke="#3B4757" stroke-opacity=".12"/><rect x="78" y="76" width="158" height="6" fill="#3B4757" opacity=".85"/><path d="M8 82 V44 Q8 30 22 28 L52 26 Q62 26 64 36 L70 82 Z" fill="#FFFFFF" stroke="#3B4757" stroke-width="1.2"/><path d="M14 46 L20 34 Q22 31 28 31 L50 30 Q56 30 57 36 L58 46 Z" fill="#2E3A44"/><rect x="8" y="70" width="64" height="6" fill="#0E7C7B"/><rect x="4" y="74" width="10" height="8" rx="2" fill="#3A3F44"/><circle cx="30" cy="92" r="13" fill="#1F2326"/><circle cx="30" cy="92" r="6" fill="#9AA1A8"/><circle cx="30" cy="92" r="2.2" fill="#1F2326"/><circle cx="150" cy="92" r="13" fill="#1F2326"/><circle cx="150" cy="92" r="6" fill="#9AA1A8"/><circle cx="150" cy="92" r="2.2" fill="#1F2326"/><circle cx="178" cy="92" r="13" fill="#1F2326"/><circle cx="178" cy="92" r="6" fill="#9AA1A8"/><circle cx="178" cy="92" r="2.2" fill="#1F2326"/><circle cx="210" cy="92" r="13" fill="#1F2326"/><circle cx="210" cy="92" r="6" fill="#9AA1A8"/><circle cx="210" cy="92" r="2.2" fill="#1F2326"/></svg></div></sc-if>
+<div style="position: absolute; inset: 0; background: linear-gradient(to top, rgba(8,10,14,.85), rgba(8,10,14,0) 60%)"></div>
+<button onClick="{{closeCar}}" aria-label="Yopish" style="position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255,255,255,.18); color: #FFFFFF; display: grid; place-items: center; backdrop-filter: blur(6px)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+<label style="position: absolute; top: 14px; left: 14px; height: 36px; padding: 0 12px; border-radius: 999px; background: rgba(255,255,255,.18); color: #FFFFFF; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; backdrop-filter: blur(6px)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>{{cp.photoLabel}}<input type="file" accept="image/png,image/jpeg,image/webp" aria-label="{{cp.m}} suratini yuklash" onChange="{{cp.upload}}" style="position: absolute; inset: 0; opacity: 0; cursor: pointer"></label>
+<div style="position: absolute; left: 22px; right: 22px; bottom: 18px; color: #FFFFFF; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px">
+<div><div style="font-size: 24px; font-weight: 600; line-height: 1.15">{{cp.m}}</div><div style="font-size: 14px; opacity: .85">{{cp.p}} · {{cp.k}} · {{cp.cap}} t sig'im</div></div>
+<span style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; {{cp.chip}}"><span style="width: 7px; height: 7px; border-radius: 50%; background: currentColor"></span>{{cp.stl}}</span></div>
+</div>
+<div style="padding: 18px 22px 22px; display: flex; flex-direction: column; gap: 18px">
+<div role="tablist" aria-label="Mashina ma'lumotlari" style="display: flex; gap: 6px; padding: 5px; border-radius: 18px; background: {{c.row}}; box-shadow: {{c.in}}">
+<sc-for list="{{cTabs}}" as="ct" hint-placeholder-count="3"><button role="tab" aria-selected="{{ct.on}}" onClick="{{ct.pick}}" style="flex: 1; height: 38px; border: 0; border-radius: 14px; background: transparent; font-weight: 600; font-size: 14px; {{ct.st}}">{{ct.label}}</button></sc-for></div>
+
+<sc-if value="{{cTabNow}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div style="padding: 16px; border-radius: 18px; background: {{c.row}}; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px"><b style="font-size: 14px; font-weight: 600">Hozir qayerda</b><span style="font-size: 12px; color: {{c.mut}}; display: inline-flex; align-items: center; gap: 4px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M12 22a10 10 0 100-20 10 10 0 000 20zM12 6v6l4 2"/></svg>{{cp.upd}}</span></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 14px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0zM12 13a3 3 0 100-6 3 3 0 000 6z"/></svg>{{cp.where}}</div>
+<sc-if value="{{cp.moving}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 500"><span>{{cp.from}}</span><span>{{cp.to}}</span></div>
+<div style="position: relative; height: 8px; border-radius: 8px; background: {{c.track}}"><div style="width: {{cp.prog}}%; height: 100%; border-radius: 8px; background: {{c.t}}"></div><span style="position: absolute; top: 50%; left: {{cp.prog}}%; transform: translate(-50%, -50%); width: 30px; height: 30px; border-radius: 50%; background: {{c.t}}; color: {{c.onT}}; display: grid; place-items: center; box-shadow: {{c.pbs}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M1 3h15v13H1zM16 8h4l3 3v5h-7M5.5 21a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM18.5 21a2.5 2.5 0 100-5 2.5 2.5 0 000 5z"/></svg></span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: {{c.mut}}"><span>Yo'lning {{cp.prog}}% bosildi</span><span>Yetib borishi: <b style="color: {{c.ink}}; font-weight: 600">{{cp.eta}}</b></span><span>Tezlik: {{cp.speed}}</span></div>
+</sc-if>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div style="padding: 14px; border-radius: 18px; background: {{c.row}}"><div style="font-size: 12px; color: {{c.mut}}">Hozirgi yuk</div><div style="font-size: 16px; font-weight: 600; margin-top: 2px">{{cp.load}} / {{cp.cap}} t</div><div style="font-size: 12px; color: {{c.mut}}">{{cp.parts}}</div></div>
+<div style="padding: 14px; border-radius: 18px; background: {{c.row}}"><div style="font-size: 12px; color: {{c.mut}}">Texnik holati</div><div style="font-size: 16px; font-weight: 600; margin-top: 2px">{{cp.tech}}</div><div style="font-size: 12px; color: {{c.mut}}">Probeg {{cp.odo}} km</div></div>
+</div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 18px; background: {{c.row}}">
+<span style="width: 44px; height: 44px; border-radius: 50%; flex: none; box-shadow: {{c.in}}; display: grid; place-items: center; font-weight: 600; color: {{c.td}}">{{cp.ini}}</span>
+<div style="flex: 1; min-width: 0"><div style="font-size: 12px; color: {{c.mut}}">Haydovchi</div><b style="font-size: 14px; font-weight: 600">{{cp.drv}}</b><div style="font-size: 12px; color: {{c.mut}}">{{cp.phone}}</div></div>
+<button onClick="{{cp.call}}" aria-label="Haydovchiga qo'ng'iroq" style="width: 44px; height: 44px; border: 0; border-radius: 50%; background: {{c.cta}}; color: {{c.onCta}}; box-shadow: {{c.ctas}}; display: grid; place-items: center; flex: none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6A19.79 19.79 0 012.12 4.18 2 2 0 014.11 2h3a2 2 0 012 1.72c.13.96.36 1.9.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0122 16.92z"/></svg></button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{cTabTrips}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; gap: 8px; flex-wrap: wrap"><sc-for list="{{cPers}}" as="cq" hint-placeholder-count="3"><button onClick="{{cq.pick}}" style="height: 34px; padding: 0 14px; border: 0; border-radius: 14px; background: {{c.bg}}; font-weight: 600; font-size: 13px; {{cq.st}}">{{cq.label}}</button></sc-for></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{cStats}}" as="cs" hint-placeholder-count="3"><div style="padding: 14px; border-radius: 18px; background: {{c.row}}"><div style="font-size: 12px; color: {{c.mut}}">{{cs.l}}</div><div style="font-size: 18px; font-weight: 600; margin-top: 2px; white-space: nowrap">{{cs.v}}</div></div></sc-for></div>
+<b style="font-size: 14px; font-weight: 600">So'nggi reyslar</b>
+<sc-for list="{{cHist}}" as="h" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: {{c.row}}">
+<div style="width: 44px; flex: none; text-align: center"><div style="font-size: 14px; font-weight: 600">{{h.d}}</div><div style="font-size: 12px; color: {{c.mut}}">{{h.mo}}</div></div>
+<div style="flex: 1; min-width: 0"><div style="font-size: 14px; font-weight: 600">{{h.from}} → {{h.to}}</div><div style="font-size: 12px; color: {{c.mut}}">{{h.cargo}} · {{h.client}}</div></div>
+<div style="text-align: right; flex: none"><div style="font-size: 14px; font-weight: 600">{{h.t}} t</div><span style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; padding: 1px 8px; font-size: 12px; {{h.chip}}">{{h.stl}}</span></div>
+</div></sc-for>
+<sc-if value="{{cNoHist}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 16px; border-radius: 14px; background: {{c.row}}; color: {{c.mut}}; font-size: 14px">Bu mashina hali reysga chiqmagan.</p></sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{cTabDocs}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{cDocs}}" as="dc" hint-placeholder-count="5">
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: {{c.row}}">
+<span style="width: 38px; height: 38px; border-radius: 14px; flex: none; box-shadow: {{c.in}}; display: grid; place-items: center; color: {{c.t}}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8zM14 2v6h6M16 13H8M16 17H8"/></svg></span>
+<div style="flex: 1; min-width: 0"><div style="font-size: 14px; font-weight: 600">{{dc.n}}</div><div style="font-size: 12px; {{dc.ust}}">{{dc.until}}</div></div>
+<span style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; {{dc.chip}}">{{dc.stl}}</span>
+<button onClick="{{dc.act}}" aria-label="{{dc.n}}: {{dc.actLabel}}" style="height: 40px; padding: 0 18px; border: 0; border-radius: 14px; background: {{c.btn}}; box-shadow: {{c.ups}}; color: {{c.ink}}; font-weight: 500; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 34px; padding: 0 12px">{{dc.actLabel}}</button>
+</div></sc-for>
+<label style="height: 48px; border-radius: 18px; box-shadow: inset 0 0 0 1.5px {{c.nextB}}; border: 0; color: {{c.mut}}; font-size: 14px; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 8px; position: relative; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>Hujjat qo'shish (PDF, JPG, PNG)<input type="file" accept="application/pdf,image/png,image/jpeg" aria-label="Hujjat yuklash" onChange="{{cp.addDoc}}" style="position: absolute; inset: 0; opacity: 0; cursor: pointer"></label>
+</div>
+</sc-if>
+
+<div style="display: flex; gap: 10px; flex-wrap: wrap; padding-top: 4px">
+<button onClick="{{cp.svc}}" style="height: 40px; padding: 0 18px; border: 0; border-radius: 14px; background: {{c.btn}}; box-shadow: {{c.ups}}; color: {{c.ink}}; font-weight: 500; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: 1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>{{cp.svcLabel}}</button>
+<button onClick="{{cp.assign}}" style="height: 40px; padding: 0 18px; border: 0; border-radius: 14px; background: {{c.t}}; box-shadow: {{c.pbs}}; color: {{c.onT}}; font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: 1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Reysga biriktirish</button>
+</div>
+</div>
+</aside>
+</sc-if>
+
+<sc-if value="{{carOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: fixed; inset: 0; background: {{c.overlay}}; display: grid; place-items: center; padding: 16px; z-index: 10">
+<div role="dialog" aria-label="Mashina qo'shish" style="width: min(480px, 100%); background: {{c.bg}}; border-radius: 24px; padding: 20px; box-shadow: {{c.up}}; display: flex; flex-direction: column; gap: 14px; box-sizing: border-box">
+<div style="display: flex; align-items: center"><h2 style="margin: 0 auto 0 0; font-size: 18px; font-weight: 600">Yangi mashina</h2><button aria-label="Yopish" onClick="{{closeModal}}" style="width: 40px; height: 40px; border: 0; border-radius: 14px; background: {{c.btn}}; box-shadow: {{c.ups}}; font-size: 18px">×</button></div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 500; color: {{c.mut}}">Model<input value="{{cf.m}}" onChange="{{cset.m}}" placeholder="Masalan, Shacman X3000" style="height: 44px; width: 100%; box-sizing: border-box; padding: 0 14px; border: 0; border-radius: 14px; background: {{c.row}}; box-shadow: {{c.in}}; font: inherit; font-size: 14px; color: {{c.ink}}"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 500; color: {{c.mut}}">Davlat raqami<input value="{{cf.p}}" onChange="{{cset.p}}" placeholder="85 A 000 AA" style="height: 44px; width: 100%; box-sizing: border-box; padding: 0 14px; border: 0; border-radius: 14px; background: {{c.row}}; box-shadow: {{c.in}}; font: inherit; font-size: 14px; color: {{c.ink}}"></label>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 500; color: {{c.mut}}">Kuzov<select value="{{cf.k}}" onChange="{{cset.k}}" style="height: 44px; width: 100%; box-sizing: border-box; padding: 0 14px; border: 0; border-radius: 14px; background: {{c.row}}; box-shadow: {{c.in}}; font: inherit; font-size: 14px; color: {{c.ink}}"><option>Tent</option><option>Refrijerator</option><option>Samosval</option><option>Furgon</option><option>Bort</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 500; color: {{c.mut}}">Sig'imi, t<input value="{{cf.cap}}" onChange="{{cset.cap}}" inputmode="decimal" placeholder="20" style="height: 44px; width: 100%; box-sizing: border-box; padding: 0 14px; border: 0; border-radius: 14px; background: {{c.row}}; box-shadow: {{c.in}}; font: inherit; font-size: 14px; color: {{c.ink}}"></label></div>
+<sc-if value="{{cErr}}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; color: {{c.warn}}; font-weight: 600; font-size: 14px">{{cErr}}</p></sc-if>
+<button onClick="{{saveCar}}" style="height: 40px; padding: 0 18px; border: 0; border-radius: 14px; background: {{c.t}}; box-shadow: {{c.pbs}}; color: {{c.onT}}; font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px">Saqlash</button>
+</div></div>
+</sc-if>
+
+<sc-if value="{{drvOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: fixed; inset: 0; background: {{c.overlay}}; display: grid; place-items: center; padding: 16px; z-index: 10">
+<div role="dialog" aria-label="Haydovchi qo'shish" style="width: min(480px, 100%); background: {{c.bg}}; border-radius: 24px; padding: 20px; box-shadow: {{c.up}}; display: flex; flex-direction: column; gap: 14px; box-sizing: border-box">
+<div style="display: flex; align-items: center"><h2 style="margin: 0 auto 0 0; font-size: 18px; font-weight: 600">Yangi haydovchi</h2><button aria-label="Yopish" onClick="{{closeModal}}" style="width: 40px; height: 40px; border: 0; border-radius: 14px; background: {{c.btn}}; box-shadow: {{c.ups}}; font-size: 18px">×</button></div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 500; color: {{c.mut}}">Ism va familiya<input value="{{df.n}}" onChange="{{dset.n}}" placeholder="Ism Familiya" style="height: 44px; width: 100%; box-sizing: border-box; padding: 0 14px; border: 0; border-radius: 14px; background: {{c.row}}; box-shadow: {{c.in}}; font: inherit; font-size: 14px; color: {{c.ink}}"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 500; color: {{c.mut}}">Telefon<input value="{{df.phone}}" onChange="{{dset.phone}}" inputmode="tel" placeholder="+998 90 555 00 00" style="height: 44px; width: 100%; box-sizing: border-box; padding: 0 14px; border: 0; border-radius: 14px; background: {{c.row}}; box-shadow: {{c.in}}; font: inherit; font-size: 14px; color: {{c.ink}}"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 500; color: {{c.mut}}">Mashina<select value="{{df.plate}}" onChange="{{dset.plate}}" style="height: 44px; width: 100%; box-sizing: border-box; padding: 0 14px; border: 0; border-radius: 14px; background: {{c.row}}; box-shadow: {{c.in}}; font: inherit; font-size: 14px; color: {{c.ink}}"><option value="">Keyinroq</option><sc-for list="{{fleetAll}}" as="fc" hint-placeholder-count="3"><option value="{{fc.p}}">{{fc.p}} · {{fc.m}}</option></sc-for></select></label>
+<p style="margin: 0; font-size: 13px; color: {{c.mut}}">Saqlangach haydovchiga Telegram botga ulanish havolasi yuboriladi.</p>
+<sc-if value="{{dErr}}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; color: {{c.warn}}; font-weight: 600; font-size: 14px">{{dErr}}</p></sc-if>
+<button onClick="{{saveDrv}}" style="height: 40px; padding: 0 18px; border: 0; border-radius: 14px; background: {{c.t}}; box-shadow: {{c.pbs}}; color: {{c.onT}}; font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px">Saqlash</button>
+</div></div>
+</sc-if>
+
+<div style="font-size: 12px; color: {{c.mut}}; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center"><span>Ishlaydigan prototip, namuna ma'lumotlar. Xabar va qo'ng'iroqlar haqiqatda yuborilmaydi.</span></div>
+</main></div>
+<sc-if value="{{toastOn}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: calc(100% - 32px); background: {{c.toastBg}}; color: {{c.toastInk}}; padding: 12px 18px; border-radius: 14px; font-size: 14px; font-weight: 500; box-shadow: 0 12px 30px rgba(0,0,0,.35); z-index: 20">{{toast}}</div>
+</sc-if>
+</div>
+</x-dc>
+</script>
+<script src="/config.js"></script>
+<script src="/shared/dc-runtime.js"></script>
+<script src="/shared/pro/live-api.js"></script>
+<script src="./design.js"></script>
+<script src="./live.js"></script>
+</body>
+</html>
