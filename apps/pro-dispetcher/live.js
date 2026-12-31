@@ -200,6 +200,7 @@ class Live extends Component {
           }
           var price = KV.num(self.state.drafts[r.id]);
           self.act(KV.post(base + '/deal', price ? { price: String(price) } : {}), function (res) {
+            if (res.status !== 'awarded') { self.flash(r.id + ': ' + KV.sum(price) + " so'm narx " + r.from + 'ga tasdiqlash uchun yuborildi.'); return; }
             var no = res.order && res.order.order_no;
             self.setState({ view: 'orders', filter: 'all', sel: no });
             self.flash(no + ' buyurtmasi ochildi, narx ' + KV.sum(price || raw.price) + " so'm. Endi haydovchi biriktiring.");

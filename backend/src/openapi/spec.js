@@ -45,6 +45,7 @@ const ROUTES = [
   ['get', '/api/v1/core/shipper/requests/{id}', 'Yuk beruvchi', "Yuk so'rovi: takliflar, buyurtma, haydovchi joylashuvi", R.cargo],
   ['post', '/api/v1/core/shipper/requests/{id}/cancel', 'Yuk beruvchi', "Ochiq so'rovni bekor qilish (sabab bilan)", R.cargo],
   ['post', '/api/v1/core/shipper/offers/{id}/accept', 'Yuk beruvchi', 'Taklifni tanlash: logistika kompaniyasida buyurtma yaratiladi', R.cargo],
+  ['post', '/api/v1/core/shipper/offers/{id}/reject', 'Yuk beruvchi', "Narx taklifini rad etish: aniq narxli e'londa yuk boshqa hamkorlarga qaytadi", R.cargo],
   ['get', '/api/v1/core/cargo-requests', 'Yuk so\'rovlari (logistika)', "Korxonaga kelgan yuk so'rovlari va o'z taklifi", R.boss],
   ['post', '/api/v1/core/cargo-requests/{id}/offer', 'Yuk so\'rovlari (logistika)', 'Narx taklifini berish yoki yangilash (muddat tugaguncha)', R.boss],
   ['post', '/api/v1/core/cargo-requests/{id}/offer/withdraw', 'Yuk so\'rovlari (logistika)', 'Taklifni qaytarib olish', R.boss],

@@ -87,20 +87,20 @@ test("Aniq narx va auksion e'lonlari", async (t) => {
     assert.strictEqual(full.body.passed.length, 1);
     assert.strictEqual(full.body.claimed_by.id, loser === 't1' ? T1 : T2);
 
-    // kelishildi → buyurtma
-    const d = await call(loser, 'post', `/api/v1/core/cargo-requests/${fid}/deal`, { price: '5000000' });
+    // e'lon narxida kelishildi → darhol buyurtma
+    const d = await call(loser, 'post', `/api/v1/core/cargo-requests/${fid}/deal`, {});
     assert.strictEqual(d.status, 200, JSON.stringify(d.body));
     assert.strictEqual(d.body.status, 'awarded');
     assert.ok(d.body.order && d.body.order.order_no);
     const orders = await call(loser, 'get', '/api/v1/core/orders');
     const o = orders.body.find((x) => x.id === d.body.order.id);
-    assert.strictEqual(Number(o.price), 5000000);
+    assert.strictEqual(Number(o.price), 4800000);
     assert.strictEqual(o.status, 'pending');
     assert.strictEqual(o.customer_phone, '+998 90 000 00 01');
-    const again = await call(loser, 'post', `/api/v1/core/cargo-requests/${fid}/deal`, { price: '5000000' });
+    const again = await call(loser, 'post', `/api/v1/core/cargo-requests/${fid}/deal`, {});
     assert.strictEqual(again.body.order.id, d.body.order.id, 'qayta bosilsa ikkinchi buyurtma yo\'q');
     const shp = await call('shp', 'get', `/api/v1/core/shipper/requests/${fid}`);
-    assert.strictEqual(Number(shp.body.accepted_offer.price_total), 5000000);
+    assert.strictEqual(Number(shp.body.accepted_offer.price_total), 4800000);
   });
 
   await t.test("auksion: eng past narx va takliflar soni ko'rinadi, telefon yutgandagina", async () => {
@@ -126,4 +126,51 @@ test("Aniq narx va auksion e'lonlari", async (t) => {
     assert.strictEqual(lost.awarded_other, true);
     assert.strictEqual(lost.contact_phone, null);
   });
+});
+
+test("Aniq narx: boshqa narx kelishilsa yuk beruvchi tasdiqlaydi yoki rad etadi", async (t) => {
+  const db = await createTestDatabase();
+  const { app } = loadAppWithFake();
+  rpc.setImplementation(pgRpc(db.pool));
+  t.after(() => db.cleanup());
+  const tok = {
+    shp: tokenFor({ userId: U('31'), role: 'cargo_owner', companyId: M }),
+    t1: tokenFor({ userId: U('03'), role: 'dispatcher', companyId: T1 }),
+    t2: tokenFor({ userId: U('04'), role: 'dispatcher', companyId: T2 }),
+  };
+  const call = (who, method, path, body) => {
+    const r = request(app)[method](path).set('Authorization', 'Bearer ' + tok[who]);
+    return body === undefined ? r : r.send(body);
+  };
+  const base = { cargo_name: 'Sement', cargo_weight: '22', from_city: 'Navoiy', to_city: 'Toshkent', contact_phone: '+998 90 000 00 02',
+    pickup_date: inHours(30), offer_deadline: inHours(20), targets: [T1, T2], kind: 'fixed', price: '7000000' };
+  const id = (await call('shp', 'post', '/api/v1/core/shipper/requests', base)).body.id;
+
+  assert.strictEqual((await call('t1', 'post', '/api/v1/core/cargo-requests/' + id + '/claim')).status, 200);
+  let full = (await call('shp', 'get', '/api/v1/core/shipper/requests/' + id)).body;
+  assert.ok(full.claimed_dispatcher, "yuk beruvchi qabul qilgan dispetcherni ko'radi");
+  const prop = await call('t1', 'post', '/api/v1/core/cargo-requests/' + id + '/deal', { price: '7400000' });
+  assert.strictEqual(prop.status, 200, JSON.stringify(prop.body));
+  assert.strictEqual(prop.body.status, 'open', "boshqa narx: buyurtma hali ochilmaydi");
+  full = (await call('shp', 'get', '/api/v1/core/shipper/requests/' + id)).body;
+  const offer = full.offers.find((f) => f.status === 'active');
+  assert.strictEqual(Number(offer.price_total), 7400000);
+  assert.ok(offer.dispatcher, 'taklifda dispetcher ismi');
+
+  const rej = await call('shp', 'post', '/api/v1/core/shipper/offers/' + offer.id + '/reject', { note: 'Qimmat' });
+  assert.strictEqual(rej.status, 200, JSON.stringify(rej.body));
+  assert.strictEqual(rej.body.claimed_by, null, "rad etilgach yuk boshqa hamkorlarga qaytdi");
+  assert.strictEqual((await call('t1', 'post', '/api/v1/core/cargo-requests/' + id + '/claim')).status, 409, 'rad etilgan kompaniya qayta ololmaydi');
+
+  assert.strictEqual((await call('t2', 'post', '/api/v1/core/cargo-requests/' + id + '/claim')).status, 200);
+  await call('t2', 'post', '/api/v1/core/cargo-requests/' + id + '/deal', { price: '7200000' });
+  full = (await call('shp', 'get', '/api/v1/core/shipper/requests/' + id)).body;
+  const o2 = full.offers.find((f) => f.status === 'active');
+  const acc = await call('shp', 'post', '/api/v1/core/shipper/offers/' + o2.id + '/accept');
+  assert.strictEqual(acc.status, 200, JSON.stringify(acc.body));
+  assert.strictEqual(acc.body.status, 'awarded');
+  assert.strictEqual(Number(acc.body.order.price), 7200000);
+  const inbox = (await call('t2', 'get', '/api/v1/core/cargo-requests')).body.find((r) => r.id === id);
+  assert.strictEqual(inbox.mine, true);
+  assert.strictEqual(inbox.contact_phone, '+998 90 000 00 02');
 });

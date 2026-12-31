@@ -8,6 +8,8 @@
 --                yuk beruvchi bittasini tanlaydi (011 dagi taklif oqimi).
 --  * Mijoz (yuk beruvchi) telefoni dispetcherga faqat yuk unga tegishli bo'lgandan keyin ko'rinadi:
 --    aniq narxda qabul qilgach, auksionda yuk beruvchi uning taklifini tanlagach.
+--  * Aniq narxda dispetcher mijoz bilan boshqa narx kelishsa, u yuk beruvchi tasdig'iga taklif bo'ladi:
+--    tasdiqlasa buyurtma ochiladi, rad etsa yuk boshqa hamkorlarga qaytadi.
 --  * Narx kelishilmasa dispetcher yukni boshqa hamkor kompaniyalar dispetcherlariga uzatadi:
 --    o'zi ro'yxatdan chiqadi, yuk boshqalarda yana ochiq bo'ladi.
 --  * Auksionda dispetcherlar takliflar sonini va eng past narxni ko'radi (kim berganini emas).
@@ -25,6 +27,20 @@ ALTER TABLE cargo_requests ADD CONSTRAINT cargo_requests_fixed_price_check CHECK
 -- Aniq narx: yukni birinchi qabul qilgan logistika kompaniyasi
 ALTER TABLE cargo_requests ADD COLUMN IF NOT EXISTS claimed_by UUID REFERENCES companies(id) ON DELETE SET NULL;
 ALTER TABLE cargo_requests ADD COLUMN IF NOT EXISTS claimed_at TIMESTAMPTZ;
+ALTER TABLE cargo_requests ADD COLUMN IF NOT EXISTS claimed_user UUID REFERENCES users(id) ON DELETE SET NULL;  -- qabul qilgan dispetcher
+
+-- Taklif: qaysi dispetcher berdi (yuk beruvchi u bilan bog'lanadi; haydovchi bilan emas)
+CREATE OR REPLACE FUNCTION core_cargo_offer_json(p_id UUID) RETURNS JSONB AS $$
+  SELECT jsonb_build_object(
+    'id', f.id, 'request_id', f.request_id, 'status', f.status,
+    'carrier', jsonb_build_object('id', c.id, 'name', c.name),
+    'dispatcher', CASE WHEN u.id IS NOT NULL THEN jsonb_build_object('name', u.full_name, 'phone', u.phone) END,
+    'price_base', f.price_base, 'price_loading', f.price_loading, 'price_docs', f.price_docs, 'price_total', f.price_total,
+    'ready_at', f.ready_at, 'vehicle_note', f.vehicle_note, 'note', f.note,
+    'created_at', f.created_at, 'updated_at', f.updated_at,
+    'delivered_orders', (SELECT COUNT(*) FROM orders o WHERE o.company_id = c.id AND o.status = 'delivered'))
+  FROM cargo_offers f JOIN companies c ON c.id = f.carrier_company_id LEFT JOIN users u ON u.id = f.created_by WHERE f.id = p_id
+$$ LANGUAGE sql STABLE;
 
 -- Narx kelishilmay uzatgan kompaniyalar (ular endi bu yukni qabul qila olmaydi)
 CREATE TABLE IF NOT EXISTS cargo_request_passes (
@@ -62,6 +78,7 @@ BEGIN
     j := j || jsonb_build_object(
       'contact_phone', r.contact_phone,
       'claimed_by', (SELECT jsonb_build_object('id', c.id, 'name', c.name) FROM companies c WHERE c.id = r.claimed_by),
+      'claimed_dispatcher', (SELECT jsonb_build_object('name', u.full_name, 'phone', u.phone) FROM users u WHERE u.id = r.claimed_user),
       'passed', COALESCE((SELECT jsonb_agg(jsonb_build_object('id', c.id, 'name', c.name, 'note', p.note, 'at', p.created_at) ORDER BY p.created_at)
                           FROM cargo_request_passes p JOIN companies c ON c.id = p.carrier_company_id WHERE p.request_id = r.id), '[]'),
       'offers', COALESCE((SELECT jsonb_agg(core_cargo_offer_json(f.id) ORDER BY (f.status = 'accepted') DESC, f.price_total, f.created_at)
@@ -208,7 +225,7 @@ BEGIN
   END IF;
   IF core_cargo_state(r) <> 'open' THEN PERFORM sd_err('SD409', 'E''lon yopilgan'); END IF;
   IF r.claimed_by IS NOT NULL THEN PERFORM sd_err('SD409', 'Boshqa dispetcher birinchi bo''lib qabul qildi'); END IF;
-  UPDATE cargo_requests SET claimed_by = c, claimed_at = NOW(), updated_at = NOW() WHERE id = r.id;
+  UPDATE cargo_requests SET claimed_by = c, claimed_at = NOW(), claimed_user = sd_user(p_ctx), updated_at = NOW() WHERE id = r.id;
   PERFORM write_audit(p_ctx, 'cargo.request.claim', 'cargo_request', r.id, jsonb_build_object('carrier', c));
   RETURN core_cargo_request_json(r.id, false, c);
 END $$ LANGUAGE plpgsql;
@@ -225,7 +242,7 @@ BEGIN
   IF r.kind = 'fixed' AND r.claimed_by IS DISTINCT FROM c THEN PERFORM sd_err('SD409', 'Avval yukni qabul qiling'); END IF;
   INSERT INTO cargo_request_passes(request_id, carrier_company_id, note) VALUES (r.id, c, v_note)
   ON CONFLICT (request_id, carrier_company_id) DO NOTHING;
-  UPDATE cargo_requests SET claimed_by = NULL, claimed_at = NULL, updated_at = NOW() WHERE id = r.id AND claimed_by = c;
+  UPDATE cargo_requests SET claimed_by = NULL, claimed_at = NULL, claimed_user = NULL, updated_at = NOW() WHERE id = r.id AND claimed_by = c;
   UPDATE cargo_offers SET status = 'withdrawn', updated_at = NOW() WHERE request_id = r.id AND carrier_company_id = c AND status = 'active';
   PERFORM write_audit(p_ctx, 'cargo.request.pass', 'cargo_request', r.id, jsonb_build_object('carrier', c, 'note', v_note));
   RETURN core_cargo_request_json(r.id, false, c);
@@ -243,6 +260,16 @@ BEGIN
   IF r.kind <> 'fixed' OR r.claimed_by IS DISTINCT FROM c THEN PERFORM sd_err('SD409', 'Avval yukni qabul qiling'); END IF;
   IF core_cargo_state(r) <> 'open' THEN PERFORM sd_err('SD409', 'E''lon yopilgan'); END IF;
   IF v_price IS NULL OR v_price = 0 THEN v_price := r.price; END IF;
+
+  -- E'lon narxidan farqli narx: yuk beruvchi tasdiqlaydi (taklif sifatida), buyurtma hali ochilmaydi
+  IF v_price <> r.price THEN
+    INSERT INTO cargo_offers(request_id, carrier_company_id, created_by, price_base, price_total, note, status)
+    VALUES (r.id, c, sd_user(p_ctx), v_price, v_price, 'Aniq narxli e''lon: mijoz bilan kelishilgan narx', 'active')
+    ON CONFLICT (request_id, carrier_company_id) DO UPDATE SET created_by = EXCLUDED.created_by, price_base = EXCLUDED.price_base,
+      price_loading = 0, price_docs = 0, price_total = EXCLUDED.price_total, status = 'active', updated_at = NOW();
+    PERFORM write_audit(p_ctx, 'cargo.request.propose', 'cargo_request', r.id, jsonb_build_object('price', v_price));
+    RETURN core_cargo_request_json(r.id, false, c);
+  END IF;
 
   INSERT INTO cargo_offers(request_id, carrier_company_id, created_by, price_base, price_total, note, status)
   VALUES (r.id, c, sd_user(p_ctx), v_price, v_price, 'Aniq narxli e''lon: mijoz bilan kelishilgan', 'accepted')
@@ -264,6 +291,27 @@ BEGIN
   PERFORM write_audit(p_ctx, 'cargo.request.deal', 'cargo_request', r.id, jsonb_build_object('order_id', v_order, 'price', v_price));
   PERFORM write_audit(p_ctx, 'core.order.create', 'order', v_order, jsonb_build_object('to', 'pending', 'source', 'cargo_request', 'request_no', r.request_no));
   RETURN core_cargo_request_json(r.id, false, c);
+END $$ LANGUAGE plpgsql;
+
+-- Yuk beruvchi narxni rad etadi. Aniq narxda yuk boshqa hamkor kompaniyalar dispetcherlariga qaytadi.
+CREATE OR REPLACE FUNCTION core_cargo_offer_reject(p_ctx JSONB, p_offer UUID, p_note TEXT DEFAULT NULL) RETURNS JSONB AS $$
+DECLARE f cargo_offers; r cargo_requests; v_note TEXT := mp_text(p_note, 'Sabab', 500);
+BEGIN
+  PERFORM core_require(p_ctx, ARRAY['cargo_owner']);
+  SELECT * INTO f FROM cargo_offers WHERE id = p_offer;
+  IF NOT FOUND THEN PERFORM sd_err('SD404', 'Taklif topilmadi'); END IF;
+  SELECT * INTO r FROM cargo_requests WHERE id = f.request_id AND company_id = sd_company(p_ctx) FOR UPDATE;
+  IF NOT FOUND THEN PERFORM sd_err('SD404', 'Taklif topilmadi'); END IF;
+  IF r.status <> 'open' OR f.status <> 'active' THEN PERFORM sd_err('SD409', 'Bu taklif endi amal qilmaydi'); END IF;
+  UPDATE cargo_offers SET status = 'rejected', updated_at = NOW() WHERE id = f.id;
+  IF r.kind = 'fixed' THEN
+    INSERT INTO cargo_request_passes(request_id, carrier_company_id, note) VALUES (r.id, f.carrier_company_id, COALESCE(v_note, 'Yuk beruvchi narxni rad etdi'))
+    ON CONFLICT (request_id, carrier_company_id) DO NOTHING;
+    UPDATE cargo_requests SET claimed_by = NULL, claimed_at = NULL, claimed_user = NULL, updated_at = NOW()
+     WHERE id = r.id AND claimed_by = f.carrier_company_id;
+  END IF;
+  PERFORM write_audit(p_ctx, 'cargo.offer.reject', 'cargo_request', r.id, jsonb_build_object('offer_id', f.id, 'note', v_note));
+  RETURN core_cargo_request_json(r.id, true);
 END $$ LANGUAGE plpgsql;
 
 DO $$

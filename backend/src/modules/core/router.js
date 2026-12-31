@@ -115,6 +115,10 @@ router.post('/shipper/requests/:id/cancel', h(async (req, res) => {
 router.post('/shipper/offers/:id/accept', h(async (req, res) => {
   ok(res)(await call('core_cargo_offer_accept', { p_ctx: ctx(req), p_offer: uuid(req.params.id, 'id') }));
 }));
+router.post('/shipper/offers/:id/reject', h(async (req, res) => {
+  const b = obj(req.body || {}, 'body');
+  ok(res)(await call('core_cargo_offer_reject', { p_ctx: ctx(req), p_offer: uuid(req.params.id, 'id'), p_note: text(b.note, 'Sabab', { max: 500 }) }));
+}));
 
 // ── Logistika kompaniyasi (dispetcher, rahbar): kelgan yuk so'rovlari va narx taklifi ──
 const OFFER = ['price_base', 'price_loading', 'price_docs', 'ready_at', 'vehicle_note', 'note'];
