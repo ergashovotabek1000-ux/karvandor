@@ -92,7 +92,7 @@ router.post('/orders/:id/status', h(async (req, res) => {
 
 // ── Yuk beruvchi (cargo_owner): yuk so'rovlari, hamkorlar, takliflarni tanlash (migration 011) ──
 const CARGO = ['cargo_name', 'cargo_weight', 'car_type_needed', 'from_city', 'to_city', 'from_address', 'to_address',
-               'pickup_date', 'offer_deadline', 'contact_phone', 'notes'];
+               'pickup_date', 'offer_deadline', 'contact_phone', 'notes', 'kind', 'price'];
 router.get('/shipper/partners', h(async (req, res) => ok(res)(await call('core_cargo_partners', { p_ctx: ctx(req) }))));
 router.get('/shipper/requests', h(async (req, res) => {
   ok(res)(await call('core_cargo_requests', { p_ctx: ctx(req), p_status: text(req.query.status, 'status', { max: 20 }) }));
@@ -124,6 +124,18 @@ router.post('/cargo-requests/:id/offer', h(async (req, res) => {
 }));
 router.post('/cargo-requests/:id/offer/withdraw', h(async (req, res) => {
   ok(res)(await call('core_cargo_offer_withdraw', { p_ctx: ctx(req), p_request: uuid(req.params.id, 'id') }));
+}));
+// Aniq narxli e'lon (012): birinchi qabul qilgan oladi → mijoz bilan kelishish yoki boshqa kompaniyalarga uzatish
+router.post('/cargo-requests/:id/claim', h(async (req, res) => {
+  ok(res)(await call('core_cargo_claim', { p_ctx: ctx(req), p_request: uuid(req.params.id, 'id') }));
+}));
+router.post('/cargo-requests/:id/pass', h(async (req, res) => {
+  const b = obj(req.body || {}, 'body');
+  ok(res)(await call('core_cargo_pass', { p_ctx: ctx(req), p_request: uuid(req.params.id, 'id'), p_note: text(b.note, 'Izoh', { max: 500 }) }));
+}));
+router.post('/cargo-requests/:id/deal', h(async (req, res) => {
+  const b = pick(req.body || {}, ['price']);
+  ok(res)(await call('core_cargo_deal', { p_ctx: ctx(req), p_request: uuid(req.params.id, 'id'), p_price: b.price || null }));
 }));
 
 // ── Yo'l marshruti (Valhalla, OpenStreetMap): xaritalar shahar orasida yo'l bo'ylab chizadi ──

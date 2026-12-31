@@ -48,6 +48,9 @@ const ROUTES = [
   ['get', '/api/v1/core/cargo-requests', 'Yuk so\'rovlari (logistika)', "Korxonaga kelgan yuk so'rovlari va o'z taklifi", R.boss],
   ['post', '/api/v1/core/cargo-requests/{id}/offer', 'Yuk so\'rovlari (logistika)', 'Narx taklifini berish yoki yangilash (muddat tugaguncha)', R.boss],
   ['post', '/api/v1/core/cargo-requests/{id}/offer/withdraw', 'Yuk so\'rovlari (logistika)', 'Taklifni qaytarib olish', R.boss],
+  ['post', '/api/v1/core/cargo-requests/{id}/claim', 'Yuk so\'rovlari (logistika)', "Aniq narxli e'lonni qabul qilish: birinchi qabul qilgan oladi, mijoz telefoni ochiladi", R.boss],
+  ['post', '/api/v1/core/cargo-requests/{id}/pass', 'Yuk so\'rovlari (logistika)', 'Narx kelishilmadi: yukni boshqa hamkor kompaniyalarga uzatish', R.boss],
+  ['post', '/api/v1/core/cargo-requests/{id}/deal', 'Yuk so\'rovlari (logistika)', "Aniq narxli e'lon: mijoz bilan kelishildi, buyurtma ochiladi", R.boss],
   ['post', '/api/v1/core/route', 'Xarita', "Yo'l marshruti (Valhalla, OSM): km, daqiqa, chiziq; server bo'lmasa to'g'ri chiziq", R.any],
 
   ['get', '/api/v1/distribution/dashboard', 'Smart Distribution', "Bosh sahifa ko'rsatkichlari", R.sd],
