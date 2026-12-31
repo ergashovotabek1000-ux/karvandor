@@ -1,0 +1,6 @@
+# Caddy: HTTPS sertifikatini o'zi oladi va yangilaydi.
+# api.karvandor.uz o'rniga o'z domeningizni yozing (DNS A yozuvi VPS IP'siga).
+api.karvandor.uz {
+	encode gzip
+	reverse_proxy 127.0.0.1:3000
+}

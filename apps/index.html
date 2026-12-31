@@ -4,35 +4,45 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Karvandor</title>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700;800&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/shared/ui.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/shared/pro/tokens.css">
 <style>
-body{min-height:100vh;display:flex;justify-content:center;padding:28px 16px}
+/* Dizayn tizimi: design/pro/DESIGN_SYSTEM.md (faqat --kv-* tokenlari) */
+body{margin:0;min-height:100vh;display:flex;justify-content:center;padding:28px 16px;box-sizing:border-box;background:var(--kv-page);color:var(--kv-ink);font-family:var(--kv-font);font-size:var(--kv-text-base)}
 main{width:100%;max-width:520px}
-a.app{display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit;background:var(--bg);box-shadow:var(--raised);border-radius:20px;padding:16px;margin-bottom:16px}
-a.app .ic{width:46px;height:46px}
-a.app b{display:block;font-size:15px;color:var(--primary)}a.app span{font-size:12.5px;color:var(--ink3)}
-.note{box-shadow:var(--inset);border-radius:16px;padding:14px;font-size:12.5px;color:var(--ink2);margin-top:18px}
+h1{margin:0;font-size:var(--kv-text-3xl);font-weight:var(--kv-weight-semibold);letter-spacing:-.01em}
+.sub{margin:4px 0 20px;color:var(--kv-mut)}
+.tag{display:inline-block;margin-left:6px;padding:2px 10px;border-radius:var(--kv-radius-pill);background:var(--kv-tone-load-bg);color:var(--kv-tone-load-ink);font-size:var(--kv-text-sm);font-weight:var(--kv-weight-medium)}
+a.app{display:flex;align-items:center;gap:var(--kv-space-5);text-decoration:none;color:inherit;background:var(--kv-bg);box-shadow:var(--kv-shadow-up);border-radius:var(--kv-radius-lg);padding:16px;margin-bottom:var(--kv-space-4);transition:transform var(--kv-motion)}
+a.app:hover{transform:translateY(-1px)}
+a.app:focus-visible{outline:2px solid var(--kv-t);outline-offset:2px}
+.ic{flex:none;width:var(--kv-control-lg);height:var(--kv-control-lg);border-radius:50%;display:grid;place-items:center;color:#fff;background:var(--kv-t);box-shadow:var(--kv-shadow-pbs)}
+.ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+a.app b{display:block;font-size:var(--kv-text-lg);font-weight:var(--kv-weight-semibold)}
+a.app span.d{font-size:var(--kv-text-md);color:var(--kv-mut)}
+.note{margin-top:var(--kv-space-6);padding:14px;border-radius:var(--kv-radius-md);box-shadow:var(--kv-shadow-in);color:var(--kv-mut);font-size:var(--kv-text-md)}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <main>
-  <div class="h1" style="font-size:26px">Karvandor</div>
-  <div class="muted" style="margin:4px 0 20px">Qaysi ilovani ochasiz? <span class="demo-tag" id="demo" style="display:none">DEMO</span></div>
-  <a class="app" href="/admin/"><span class="ic" data-i="chart"></span><span class="grow"><b>Admin panel</b><span>Rahbar, dispetcher, Smart Distribution, Marketplace, Superadmin reklama</span></span></a>
-  <a class="app" href="/haydovchi/"><span class="ic" data-i="truck"></span><span class="grow"><b>Haydovchi</b><span>Transport suratlari, QR bilan yuk olish, xarita, topshirish</span></span></a>
-  <a class="app" href="/dokon/"><span class="ic" data-i="store"></span><span class="grow"><b>Do'kon</b><span>Hududiy katalog va reklama, buyurtma, haydovchini kuzatish, qabul</span></span></a>
+  <h1>Karvandor</h1>
+  <div class="sub">Qaysi panelni ochasiz? <span class="tag" id="demo" hidden>DEMO</span></div>
+  <a class="app" href="/dispetcher/"><span class="ic"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></span><span><b>Dispetcher</b><span class="d">Buyurtmalar, yuk e'lonlari, haydovchi biriktirish, xarita</span></span></a>
+  <a class="app" href="/rahbar/"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 15l4-4 3 3 5-6"/></svg></span><span><b>Logistika korxonasi rahbari</b><span class="d">Dispetcherlarni tasdiqlash, reyslar, park va haydovchilar, moliya</span></span></a>
+  <a class="app" href="/yuk/"><span class="ic"><svg viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></svg></span><span><b>Yuk beruvchi</b><span class="d">Aniq narx yoki auksion e'lon, takliflar, yukni kuzatish</span></span></a>
+  <a class="app" href="/haydovchi/"><span class="ic"><svg viewBox="0 0 24 24"><path d="M1 3h15v13H1zM16 8h4l3 3v5h-7M5.5 21a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM18.5 21a2.5 2.5 0 100-5 2.5 2.5 0 000 5z"/></svg></span><span><b>Haydovchi</b><span class="d">Telegram Mini App: reys, joylashuv, mashina</span></span></a>
+  <a class="app" href="/superadmin/"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></span><span><b>Admin</b><span class="d">Mijoz panellari (logo, rang), logistika kompaniyalari arizalari</span></span></a>
+  <a class="app" href="/dokon/"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 9l1-5h16l1 5M4 9v11h16V9M9 20v-6h6v6"/></svg></span><span><b>Do'kon</b><span class="d">Hududiy katalog, buyurtma, yetkazishni kuzatish</span></span></a>
   <div class="note" id="note"></div>
 </main>
 <script src="/config.js"></script>
-<script src="/shared/ui.js"></script>
 <script>
-UI.hydrateIcons();
-const c = window.KARVANDOR_CONFIG || {};
-if (c.demo) document.getElementById('demo').style.display = 'inline-block';
-document.getElementById('note').innerHTML = c.demo
-  ? "DEMO rejimi: barcha kompaniya, do'kon va narxlar soxta. Kirishda demo foydalanuvchini tanlaysiz. Haqiqiy ma'lumot kiritmang."
-  : "Ilovalar Telegram Mini App sifatida ishlaydi: botdagi tugma orqali oching.";
+var c = window.KARVANDOR_CONFIG || {};
+if (c.demo) document.getElementById('demo').hidden = false;
+document.getElementById('note').textContent = c.demo
+  ? "DEMO rejimi: barcha kompaniya va narxlar soxta. Haqiqiy ma'lumot kiritmang. Namuna ko'rinish: manzil oxiriga ?namuna=1."
+  : "Panellar Telegram Mini App sifatida ishlaydi: botdagi tugma orqali oching.";
 </script>
 </body>
 </html>

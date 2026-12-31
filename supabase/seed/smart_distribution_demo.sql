@@ -22,6 +22,7 @@ INSERT INTO users (id, telegram_id, full_name, phone, role, company_id, is_verif
   ('aaaaaaaa-0000-0000-0000-000000000002', 900000002, 'Malika Karimova (dispetcher)',    '+998901110002', 'dispatcher', '22222222-0000-0000-0000-000000000001', true),
   ('aaaaaaaa-0000-0000-0000-000000000003', 900000003, 'Sardor Aliyev (Navoiy Trans)',    '+998901110003', 'dispatcher', '11111111-0000-0000-0000-000000000001', true),
   ('aaaaaaaa-0000-0000-0000-000000000004', 900000004, 'Bobur Toshev (Buxoro Logistik)',  '+998901110004', 'dispatcher', '11111111-0000-0000-0000-000000000002', true),
+  ('aaaaaaaa-0000-0000-0000-000000000005', 900000005, 'Anvar Qosimov (Navoiy Trans rahbari)', '+998901110005', 'director', '11111111-0000-0000-0000-000000000001', true),
   ('aaaaaaaa-0000-0000-0000-000000000011', 900000011, 'Akmal Yusupov',   '+998901120011', 'driver', '11111111-0000-0000-0000-000000000001', true),
   ('aaaaaaaa-0000-0000-0000-000000000012', 900000012, 'Jasur Nazarov',   '+998901120012', 'driver', '22222222-0000-0000-0000-000000000001', true),
   ('aaaaaaaa-0000-0000-0000-000000000013', 900000013, 'Otabek Sobirov',  '+998901120013', 'driver', '11111111-0000-0000-0000-000000000001', true),

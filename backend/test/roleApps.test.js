@@ -50,10 +50,10 @@ test("token: namunaviy qiymat qabul qilinmaydi; do'kon kirishi ADMIN tokeniga qa
   assert.strictEqual(botToken('shop', onlyAdmin, { forAuth: true }), T(9));
 });
 
-test('Mini App manzili: faqat HTTPS; tayyor bo\'lmagan ilova vaqtincha /admin/ ochadi; yuk egasi hali yo\'q', () => {
+test('Mini App manzili: faqat HTTPS; tayyor bo\'lmagan ilova vaqtincha /admin/ ochadi; yuk egasi /yuk/', () => {
   assert.strictEqual(miniAppUrl('driver', ENV), 'https://karvandor.example.uz/haydovchi/?bot=driver');
   assert.strictEqual(miniAppUrl('director', ENV), 'https://karvandor.example.uz/admin/?bot=director');
-  assert.strictEqual(miniAppUrl('cargo', ENV), null);
+  assert.strictEqual(miniAppUrl('cargo', ENV), 'https://karvandor.example.uz/yuk/?bot=cargo');
   assert.strictEqual(miniAppUrl('driver', { PUBLIC_URL: 'http://192.168.1.5:3000' }), null);
   assert.strictEqual(miniAppUrl('driver', { DRIVER_MINIAPP_URL: 'https://x.uz/d' }), 'https://x.uz/d');
 });

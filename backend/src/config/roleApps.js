@@ -27,10 +27,10 @@ const ROLE_APPS = {
     welcome: "Karvandor Rahbar paneli: ko'rsatkichlar, xodimlar, mashinalar, marketplace sozlamalari.",
   },
   dispatcher: {
-    title: 'Dispetcher', env: 'DISPATCHER_BOT_TOKEN', path: '/dispetcher/', fallbackPath: '/admin/', ready: false,
+    title: 'Dispetcher', env: 'DISPATCHER_BOT_TOKEN', path: '/dispetcher/', fallbackPath: '/admin/', ready: true,
     roles: ['dispatcher'],
     button: 'Dispetcher panelini ochish',
-    welcome: "Karvandor Dispetcher paneli: buyurtmalar, reyslar, Smart Distribution, haydovchilar xaritasi.",
+    welcome: "Karvandor Dispetcher paneli: buyurtmalar, reyslar, haydovchiga biriktirish va xarita.",
   },
   logcompany: {
     title: 'Logistika kompaniyasi', env: 'LOGCOMPANY_BOT_TOKEN', path: '/logistika/', fallbackPath: '/admin/', ready: false,
@@ -53,10 +53,10 @@ const ROLE_APPS = {
     welcome: "Karvandor Do'kon ilovasi: hududingizdagi mahsulotlar, buyurtma, yetkazishni kuzatish, qabul qilish.",
   },
   cargo: {
-    title: 'Yuk egasi', env: 'CARGO_BOT_TOKEN', path: '/yuk/', fallbackPath: null, ready: false,
+    title: 'Yuk egasi', env: 'CARGO_BOT_TOKEN', path: '/yuk/', fallbackPath: null, ready: true,
     roles: ['cargo_owner'],
-    button: 'Yuk egasi ilovasini ochish',
-    welcome: "Karvandor Yuk egasi ilovasi: yuk e'loni va holatini kuzatish.",
+    button: 'Yuk beruvchi panelini ochish',
+    welcome: "Karvandor Yuk beruvchi paneli: yuk so'rovi, hamkor logistika kompaniyalari takliflari va yukni kuzatish.",
   },
   // Eski umumiy admin bot (bitta ilovada bir nechta rol). Yangi rol ilovalari tayyor bo'lguncha ishlaydi.
   admin: {

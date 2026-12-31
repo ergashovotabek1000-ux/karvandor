@@ -46,7 +46,7 @@ async function demoLogin(tg, botType) {
       const cfg = JSON.parse(m[1]);
       demo = !!cfg.demo;
       ok(`Rejim: ${demo ? 'DEMO (soxta ma\'lumotlar, demo kirish)' : 'production (faqat Telegram imzosi)'}`);
-      cfg.yandexMapsKey ? ok('Yandex xarita kaliti bor') : warn("Yandex xarita kaliti yo'q: sxematik xarita ko'rsatiladi");
+      ok("Xaritalar: OpenStreetMap (MapLibre + OpenFreeMap), kalit kerak emas");
     }
   } catch (e) {
     bad(`Serverga ulanib bo'lmadi: ${e.message}`);

@@ -70,11 +70,8 @@ npm install
 # Faqat Backend
 npm run dev:backend
 
-# Faqat Admin bot
-npm run dev:admin
-
-# Hamma narsani birga (4 ta terminal)
-npm run dev
+# Panellar va rol botlari bitta jarayonda (demo ma'lumot bilan)
+npm run demo
 ```
 
 **Tekshirish:**
@@ -194,6 +191,7 @@ Railway da redeploy qiling.
 2. Driver botga `/start` yozing → "Ilovani ochish" tugmasi chiqishi kerak
 3. Cargo botga `/start` yozing → "Yuk e'lon qilish" tugmasi chiqishi kerak
 
+
 ---
 
 ## Papka tuzilishi
@@ -220,13 +218,6 @@ karvandor/
 │       │   └── ...
 │       └── services/
 │           └── smartMatch.js ← UZILGAN (SEC-002/003): cron o'chiq, qayta yoziladi
-│
-├── bots/
-│   ├── admin-bot/        ← LEGACY (eski Dispatcher/Rahbar/Superadmin boti)
-│   ├── driver-bot/       ← LEGACY (eski Haydovchi boti)
-│   └── cargo-bot/        ← LEGACY (eski Yuk beruvchi boti)
-│                           Hozirgi botlar: backend/src/bots/gateway.js (npm start). Eski paketlar
-│                           NODE_ENV=production da hech narsa qilmaydi (webhook handler yo'q) — ishlatmang.
 │
 ├── shared/
 │   └── api-client.js     ← Frontend API kutubxonasi

@@ -7,10 +7,12 @@
  */
 const REQUIRED = {
   tables: ['audit_logs', 'sd_shipments', 'sd_destinations', 'sd_crossdock_sessions', 'sd_transfers', 'sd_status_events', 'sd_settings',
-           'mp_shops', 'mp_orders', 'mp_order_events', 'mp_ads', 'drv_positions', 'drv_vehicle_photos'],
+           'mp_shops', 'mp_orders', 'mp_order_events', 'mp_ads', 'drv_positions', 'drv_vehicle_photos',
+           'cargo_partners', 'cargo_requests', 'cargo_request_targets', 'cargo_offers'],
   functions: ['write_audit', 'sd_create_shipment', 'sd_dashboard', 'sd_settings_set', 'sd_demo_close',
               'mp_shop_home', 'mp_place_order', 'mp_ad_save', 'drv_tasks', 'drv_order_handover',
-              'core_staff_save', 'core_vehicle_save', 'core_order_create', 'core_order_status'],
+              'core_staff_save', 'core_vehicle_save', 'core_order_create', 'core_order_status',
+              'core_cargo_request_create', 'core_cargo_offer_save', 'core_cargo_offer_accept'],
   appendOnly: ['audit_logs', 'sd_transfers', 'sd_status_events', 'mp_order_events'],
 };
 
@@ -26,9 +28,9 @@ async function runDbChecks(pool) {
   if (missingTables.length) problems.push(`Jadval yo'q (migratsiya qo'llanmagan?): ${missingTables.join(', ')}`);
   else ok.push(`Migratsiya jadvallari bor (${REQUIRED.tables.length})`);
 
-  const noRls = tables.filter((t) => (/^(sd|mp|drv)_/.test(t.relname) || t.relname === 'audit_logs') && !t.relrowsecurity).map((t) => t.relname);
+  const noRls = tables.filter((t) => (/^(sd|mp|drv|cargo)_/.test(t.relname) || t.relname === 'audit_logs') && !t.relrowsecurity).map((t) => t.relname);
   if (noRls.length) problems.push(`RLS yoqilmagan: ${noRls.join(', ')}`);
-  else ok.push('sd_*/mp_*/drv_* va audit_logs jadvallarida RLS yoqilgan');
+  else ok.push('sd_*/mp_*/drv_*/cargo_* va audit_logs jadvallarida RLS yoqilgan');
 
   const { rows: fns } = await pool.query(
     `SELECT p.oid, p.proname, pg_get_function_identity_arguments(p.oid) AS args

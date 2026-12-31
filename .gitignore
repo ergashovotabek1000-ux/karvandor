@@ -7,3 +7,8 @@ dist/
 data/
 # Qo'shimcha o'rnatilgan baza papkalari (masalan demo uchun ./data-demo): PGlite ma'lumoti va .jwt-secret
 data-*/
+.superpowers/
+demo/out/
+
+# Mashina suratlari (diler/muallif suratlari): ochiq repoga qoshilmaydi, serverga qolda qoyiladi
+apps/shared/pro/img/truck-*.jpg

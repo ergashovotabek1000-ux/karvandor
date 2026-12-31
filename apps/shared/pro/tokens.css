@@ -1,0 +1,101 @@
+/**
+ * Karvandor dizayn tizimi — Professional uslub: CSS o'zgaruvchilari (tokenlar).
+ * Avtomatik yaratilgan: apps/shared/pro/theme.js dan (node design/pro/build-panels.js). Qo'lda tahrirlamang.
+ * Tungi rejim standart; kunduzgi: <html data-theme="light">. Hujjat: design/pro/DESIGN_SYSTEM.md
+ */
+:root {
+  --kv-font: Poppins, system-ui, sans-serif;
+  --kv-text-xs: 10px; --kv-text-sm: 12px; --kv-text-md: 13px; --kv-text-base: 14px; --kv-text-lg: 16px;
+  --kv-text-xl: 18px; --kv-text-2xl: 24px; --kv-text-3xl: 28px; --kv-text-4xl: 32px;
+  --kv-weight-regular: 400; --kv-weight-medium: 500; --kv-weight-semibold: 600;
+  --kv-radius-xs: 8px; --kv-radius-sm: 14px; --kv-radius-md: 18px; --kv-radius-lg: 24px; --kv-radius-pill: 999px;
+  --kv-space-1: 6px; --kv-space-2: 8px; --kv-space-3: 10px; --kv-space-4: 12px; --kv-space-5: 14px; --kv-space-6: 16px; --kv-space-7: 20px; --kv-space-8: 24px;
+  --kv-control-sm: 36px; --kv-control: 40px; --kv-input: 44px; --kv-control-lg: 48px; --kv-rail: 96px;
+  --kv-motion: .15s ease;
+  --kv-page: #34383F; /* sahifa foni */
+  --kv-bg: #1F2227; /* karta va oyna */
+  --kv-side: #1F2227; /* yon menyu */
+  --kv-btn: #2E3239; /* oddiy tugma */
+  --kv-row: #272A30; /* ro'yxat qatori, maydon */
+  --kv-ink: #F1F3F6; /* asosiy matn */
+  --kv-mut: #8E96A3; /* ikkinchi darajali matn */
+  --kv-t: #2F8CFF; /* urg'u */
+  --kv-td: #7DB8FF; /* urg'u, to'q */
+  --kv-on-t: #FFFFFF; /* urg'u ustidagi matn */
+  --kv-cta: #22C55E; /* qo'ng'iroq, tasdiq */
+  --kv-on-cta: #04210F; /* tasdiq ustidagi matn */
+  --kv-warn: #FF8A6B; /* ogohlantirish */
+  --kv-track: #33373E; /* chiziq, bo'sh ustun */
+  --kv-link: #5AA7FF; /* havola */
+  --kv-side-mut: #8E96A3; /* menyu matni */
+  --kv-side-ring: rgba(255,255,255,.12); /* menyu tugmasi chegarasi */
+  --kv-toast-bg: #F1F3F6; /* xabar foni */
+  --kv-toast-ink: #15171B; /* xabar matni */
+  --kv-overlay: rgba(0,0,0,.6); /* oyna orqa foni */
+  --kv-map-bg: #16181C; /* xarita foni */
+  --kv-map-land: #202328; /* xarita quruqlik */
+  --kv-map-border: rgba(255,255,255,.22); /* xarita chegara */
+  --kv-map-road: #2B2F36; /* xarita yo'l */
+  --kv-map-water: #1A2735; /* xarita suv */
+  --kv-map-txt: #A7AFBA; /* xarita yozuv */
+  --kv-shadow-up: 0 0 0 1px rgba(255,255,255,.05), 0 14px 34px rgba(0,0,0,.35); /* karta, oyna */
+  --kv-shadow-ups: 0 0 0 1px rgba(255,255,255,.07); /* tugma */
+  --kv-shadow-in: inset 0 0 0 1px rgba(255,255,255,.07); /* maydon (botiq) */
+  --kv-shadow-in-sm: inset 0 0 0 1.5px rgba(255,255,255,.16); /* kichik maydon */
+  --kv-shadow-pbs: 0 0 0 3px rgba(47,140,255,.18), 0 6px 22px rgba(47,140,255,.55); /* urg'u tugma nuri */
+  --kv-shadow-ctas: 0 0 0 3px rgba(34,197,94,.16), 0 6px 20px rgba(34,197,94,.45); /* tasdiq tugma nuri */
+  --kv-tone-go-bg: #14304F;
+  --kv-tone-go-ink: #7DB8FF;
+  --kv-tone-load-bg: #3A2E12;
+  --kv-tone-load-ink: #F5C451;
+  --kv-tone-warn-bg: #3D1D16;
+  --kv-tone-warn-ink: #FF9B80;
+  --kv-tone-plan-bg: #2B2F35;
+  --kv-tone-plan-ink: #C7CDD6;
+  --kv-tone-done-bg: #123322;
+  --kv-tone-done-ink: #5EE08F;
+}
+[data-theme="light"] {
+  --kv-page: #E9ECF1; /* sahifa foni */
+  --kv-bg: #FFFFFF; /* karta va oyna */
+  --kv-side: #FFFFFF; /* yon menyu */
+  --kv-btn: #F1F4F8; /* oddiy tugma */
+  --kv-row: #F5F7FA; /* ro'yxat qatori, maydon */
+  --kv-ink: #14171C; /* asosiy matn */
+  --kv-mut: #5F6875; /* ikkinchi darajali matn */
+  --kv-t: #1F7AF2; /* urg'u */
+  --kv-td: #155FC2; /* urg'u, to'q */
+  --kv-on-t: #FFFFFF; /* urg'u ustidagi matn */
+  --kv-cta: #16A34A; /* qo'ng'iroq, tasdiq */
+  --kv-on-cta: #FFFFFF; /* tasdiq ustidagi matn */
+  --kv-warn: #C2410C; /* ogohlantirish */
+  --kv-track: #E1E6ED; /* chiziq, bo'sh ustun */
+  --kv-link: #1F7AF2; /* havola */
+  --kv-side-mut: #6B7480; /* menyu matni */
+  --kv-side-ring: #DDE3EA; /* menyu tugmasi chegarasi */
+  --kv-toast-bg: #14171C; /* xabar foni */
+  --kv-toast-ink: #FFFFFF; /* xabar matni */
+  --kv-overlay: rgba(20,23,28,.4); /* oyna orqa foni */
+  --kv-map-bg: #EEF0F3; /* xarita foni */
+  --kv-map-land: #FAFAF8; /* xarita quruqlik */
+  --kv-map-border: #B9C1CC; /* xarita chegara */
+  --kv-map-road: #E4E7EB; /* xarita yo'l */
+  --kv-map-water: #CFDCE6; /* xarita suv */
+  --kv-map-txt: #4B5563; /* xarita yozuv */
+  --kv-shadow-up: 0 0 0 1px #DFE4EB, 0 12px 28px rgba(20,30,50,.08); /* karta, oyna */
+  --kv-shadow-ups: 0 0 0 1px #E1E6ED; /* tugma */
+  --kv-shadow-in: inset 0 0 0 1px #DDE3EA; /* maydon (botiq) */
+  --kv-shadow-in-sm: inset 0 0 0 1.5px #C9D1DB; /* kichik maydon */
+  --kv-shadow-pbs: 0 6px 18px rgba(31,122,242,.35); /* urg'u tugma nuri */
+  --kv-shadow-ctas: 0 6px 18px rgba(22,163,74,.35); /* tasdiq tugma nuri */
+  --kv-tone-go-bg: #E1EEFF;
+  --kv-tone-go-ink: #155FC2;
+  --kv-tone-load-bg: #FFF4D6;
+  --kv-tone-load-ink: #8A5A00;
+  --kv-tone-warn-bg: #FFE6DE;
+  --kv-tone-warn-ink: #B4380F;
+  --kv-tone-plan-bg: #EEF1F5;
+  --kv-tone-plan-ink: #3E4652;
+  --kv-tone-done-bg: #DDF6E6;
+  --kv-tone-done-ink: #15803D;
+}

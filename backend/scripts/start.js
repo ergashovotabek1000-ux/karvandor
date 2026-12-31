@@ -8,6 +8,10 @@
  *       /            — ishga tushirish sahifasi (qaysi ilovani ochish)
  *       /admin       — Admin panel (rahbar, dispetcher, superadmin)
  *       /haydovchi   — Haydovchi Mini App
+ *       /dispetcher  — Dispetcher paneli (buyurtma, haydovchi biriktirish, xarita)
+ *       /yuk         — Yuk beruvchi paneli (yuk so'rovi, takliflar, kuzatish)
+ *       /rahbar      — Logistika korxonasi rahbari paneli
+ *       /superadmin  — Admin: mijoz panellari va logistika kompaniyalari arizalari
  *       /dokon       — Do'kon (marketplace) Mini App
  *  4. Telefonda ochish uchun tarmoq manzili va QR kodni terminalga chiqaradi
  *
@@ -152,8 +156,15 @@ async function main() {
   const stat = (dir) => express.static(path.join(APPS, dir), { extensions: ['html'], maxAge: DEMO ? 0 : '1h' });
   outer.use('/shared', stat('shared'));
   outer.use('/admin', stat('admin-miniapp'));
-  outer.use('/haydovchi', stat('driver-miniapp'));
+  // Professional dizayndagi panellar (design/pro → apps/pro-*, 31-dekabr tasdig'i)
+  outer.use('/haydovchi', stat('pro-haydovchi'));
+  outer.use('/dispetcher', stat('pro-dispetcher'));
+  outer.use('/yuk', stat('pro-yuk'));
+  outer.use('/rahbar', stat('pro-rahbar'));
+  outer.use('/superadmin', stat('pro-admin'));
   outer.use('/dokon', stat('shop-miniapp'));
+  // Xarita kutubxonasi (MapLibre GL) o'z serverimizdan: unpkg.com ochilmasa ham xarita ishlaydi (plitkalar OpenFreeMap'dan)
+  outer.use('/vendor/maplibre', express.static(path.dirname(require.resolve('maplibre-gl/dist/maplibre-gl.js')), { maxAge: '7d' }));
   outer.get('/', (req, res) => res.sendFile(path.join(APPS, 'index.html')));
   outer.use(app);
 

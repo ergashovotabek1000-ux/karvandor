@@ -25,6 +25,8 @@ app.use(cors({
   ].filter(Boolean),
   credentials: true,
 }));
+// Mijoz paneli logotipi (PNG, 1 MB gacha, base64 da ~1,4 MB) — faqat shu yo'lda kattaroq chegara
+app.use(/^\/api\/v1\/core\/admin\/companies\/[^/]+\/branding$/, express.json({ limit: '2mb' }));
 app.use(express.json({ limit: '1mb' }));
 if (process.env.NODE_ENV !== 'test') app.use(morgan('dev'));
 
@@ -32,16 +34,19 @@ if (process.env.NODE_ENV !== 'test') app.use(morgan('dev'));
 app.use('/api', rateLimit({ windowMs: 60 * 1000, limit: 300, standardHeaders: true, legacyHeaders: false }));
 
 // ── Routes ────────────────────────────────────
-app.use('/api/auth',          require('./api/routes/auth'));
-app.use('/api/companies',     require('./api/routes/companies'));
-app.use('/api/users',         require('./api/routes/users'));
-app.use('/api/drivers',       require('./api/routes/drivers'));
-app.use('/api/vehicles',      require('./api/routes/vehicles'));
-app.use('/api/orders',        require('./api/routes/orders'));
-app.use('/api/trips',         require('./api/routes/trips'));
-app.use('/api/listings',      require('./api/routes/listings'));
-app.use('/api/documents',     require('./api/routes/documents'));
-app.use('/api/notifications', require('./api/routes/notifications'));
+// Panellar kirishi (/api/auth/telegram) va eski /api/* routerlar.
+{
+  app.use('/api/auth',          require('./api/routes/auth'));
+  app.use('/api/companies',     require('./api/routes/companies'));
+  app.use('/api/users',         require('./api/routes/users'));
+  app.use('/api/drivers',       require('./api/routes/drivers'));
+  app.use('/api/vehicles',      require('./api/routes/vehicles'));
+  app.use('/api/orders',        require('./api/routes/orders'));
+  app.use('/api/trips',         require('./api/routes/trips'));
+  app.use('/api/listings',      require('./api/routes/listings'));
+  app.use('/api/documents',     require('./api/routes/documents'));
+  app.use('/api/notifications', require('./api/routes/notifications'));
+}
 // /api/smart-match UZILGAN (TASK-018, SEC-002/SEC-003): kompaniya chegarasini tekshirmaydi.
 // Smart Return Matching D-012..D-014 bo'yicha qayta yozilguncha mount qilinmasin.
 app.use('/api/v1/distribution', require('./modules/distribution/router'));
