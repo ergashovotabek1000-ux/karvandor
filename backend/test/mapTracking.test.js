@@ -87,8 +87,10 @@ test('panel xaritalari namuna rejimida: reyslar, tanlangan reys, mashina va habl
   const yc = new y.Component({});
   yc.state.view = 'track';
   const yt = y.KVMapData['yuk-track'](yc.renderVals(), yc);
-  assert.strictEqual(yt.routes.filter((r) => r.sel).length, 1);
-  assert.strictEqual(yt.trucks.length, 1);
+  // mapcn Delivery Tracker: bitta yuk, bosib o'tilgan/qolgan yo'l va "... qoldi" yozuvi
+  assert.ok(yt.tracker && yt.tracker.from && yt.tracker.to);
+  assert.ok(yt.tracker.frac > 0 && yt.tracker.frac <= 1);
+  assert.match(yt.tracker.label, /qoldi|Yetib keldi/);
 
   const h = panelCtx('pro-haydovchi');
   const hc = new h.Component({});

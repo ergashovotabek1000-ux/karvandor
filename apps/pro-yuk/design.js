@@ -80,6 +80,13 @@ class Component extends DCLogic {
       stops = names.map((n, i) => ({n: n, t: i < cur ? "O'tildi" : i === cur ? (i === 0 ? "Yuk ortildi" : "Hozir shu yerda") : (i === names.length - 1 ? "ETA " + trR.eta : "Keyingi nuqta"),
         dot: i < cur ? DONE : i === cur ? NOW : NEXT, line: i === names.length - 1 ? "background: transparent" : (i < cur ? DONE : "background: " + CUR.track)}));
     }
+    // Yetkazishni kuzatish (mapcn Delivery Tracker): qolgan vaqt va km xarita bilan bir xil hisoblanadi (kv-map-data.js KVTrack)
+    var trk = {price: "—", loaded: "—", left: "—", km: ""};
+    if (trR) {
+      var ti = typeof window !== "undefined" && window.KVTrack ? window.KVTrack(trR, stops.length) : null;
+      var ld = (trR.hist || []).filter(h => /ortildi|yo'lga chiqdi/i.test(h.e)).pop();
+      trk = {price: trR.price ? trR.price + " so'm" : "—", loaded: ld ? ld.t : "Hali ortilmagan", left: ti ? ti.left : (trR.eta || "—"), km: ti ? ti.leftKm + " km" : ""};
+    }
     var set = {};
     ["wh", "to", "cargo", "w", "body", "date", "budget", "note", "ends"].forEach(k => { set[k] = e => self.setState({f: Object.assign({}, self.state.f, {[k]: e.target.value}), err: ""}); });
     var t = TITLES[s.view];
@@ -127,7 +134,8 @@ class Component extends DCLogic {
         }
       },
       hasLive: !!trR, noLive: !trR, live: liveR.map(r => ({id: r.id, fr: r.fr, to: r.to, tst: trR && r.id === trR.id ? TAB_ON : TAB_OFF, pick: () => self.setState({track: r.id})})),
-      tr: tr, stops: stops,
+      tr: tr, stops: stops, trk: trk, showStops: !!s.stopsOpen, stopsLbl: s.stopsOpen ? "Yo'l tarixini yopish" : "Yo'l tarixi",
+      toggleStops: () => self.setState({stopsOpen: !self.state.stopsOpen}),
       callTrackDisp: () => self.flash((tr.disp || "Dispetcher") + "ga qo'ng'iroq: " + (tr.dispPhone || "") + " (namuna)"),
       shareLink: () => self.flash("Kuzatish havolasi qabul qiluvchi omborga yuborildi (namuna).")
     });

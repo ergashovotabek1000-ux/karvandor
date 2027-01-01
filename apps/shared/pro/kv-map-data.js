@@ -89,6 +89,41 @@
   }
   function idKey(list) { return list.map(function (o) { return o.id; }).sort().join(','); }
 
+  // ── Yetkazishni kuzatish hisob-kitobi (xarita va panel matni bir xil raqamni ko'rsatsin) ──
+  var ROAD = 1.25, KMH = 60; // yoy uzunligidan yo'l km (taxminiy) va o'rtacha tezlik
+  function hav(a, b) {
+    var R = 6371, r = Math.PI / 180, dLat = (b[1] - a[1]) * r, dLng = (b[0] - a[0]) * r;
+    var x = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return 2 * R * Math.asin(Math.sqrt(x));
+  }
+  function dur(min) {
+    if (min < 1) return '1 daq';
+    if (min < 60) return Math.round(min) + ' daq';
+    var h = Math.floor(min / 60), m = Math.round(min % 60);
+    return h + ' soat' + (m ? ' ' + m + ' daq' : '');
+  }
+  /** o: yuk ({fr,to,prog,geo}); stops: bosqichlar soni (namuna rejimida foiz shundan).
+   *  → { from, to, frac, pos, km, leftKm, leftMin, left, label } yoki null (shahar topilmasa) */
+  function track(o, stops) {
+    var from = xy(o.fr), to = xy(o.to);
+    if (!from || !to || !root.KVMap) return null;
+    var pts = root.KVMap.buildArcCoordinates(from, to, 0.3, 128), km = 0;
+    for (var i = 1; i < pts.length; i++) km += hav(pts[i - 1], pts[i]);
+    km *= ROAD;
+    var frac, pos = o.geo ? ll(o.geo.pos) : null;
+    if (pos) {
+      var best = 0, bd = Infinity;
+      pts.forEach(function (p, j) { var d = hav(p, pos); if (d < bd) { bd = d; best = j; } });
+      frac = best / (pts.length - 1);
+    } else if (stops > 1) frac = Math.min(o.prog || 0, stops - 1) / (stops - 1);
+    else frac = Math.max(0, Math.min(1, (o.prog || 0) / 100));
+    var leftKm = km * (1 - frac), leftMin = leftKm / KMH * 60;
+    var left = frac >= 1 ? 'Yetib keldi' : dur(leftMin);
+    return { from: from, to: to, frac: frac, pos: pos, km: Math.round(km), leftKm: Math.round(leftKm), leftMin: leftMin,
+      left: left, label: frac >= 1 ? 'Yetib keldi' : left + ' qoldi' };
+  }
+  root.KVTrack = track;
+
   function driver(v, comp, near) {
     var t = v.trip, c = v.c, step = comp && comp.state ? comp.state.step || 0 : 0;
     if (!t || !t.id) return null;
@@ -124,17 +159,15 @@
       var list = v.live || [];
       return scene(list, v.mapSel && v.mapSel.id, v.c, { allTrucks: true, fitKey: 'net:' + idKey(list) });
     },
-    // Yuk beruvchi · Kuzatish: tanlangan yuk nurli, boshqa yo'ldagi yuklar xira
+    // Yuk beruvchi · Kuzatish: mapcn "Delivery Tracker" — bosib o'tilgan/qolgan yo'l, mashina ustida "... qoldi",
+    // yuklash (yashil) va topshirish nuqtalari. Boshqa yuklar ko'rsatilmaydi (faqat kuzatilayotgan yuk).
     'yuk-track': function (v) {
       var tr = v.tr;
       if (!tr || !tr.id) return null;
-      var o = Object.assign({}, tr, { t: 'go' });
-      var stops = (v.stops || []).length;
-      // Namuna: bosqichga qarab foiz (dizayndagi "Hozir shu yerda" nuqtasi)
-      if (!o.geo && stops > 1) o.prog = Math.round(Math.min(tr.prog || 0, stops - 1) / (stops - 1) * 100);
-      var list = (v.live || []).map(function (l) { return l.id === tr.id ? o : { id: l.id, fr: l.fr, to: l.to, t: 'go', geo: l.geo }; });
-      if (!list.some(function (x) { return x.id === tr.id; })) list.push(o);
-      return scene(list, tr.id, v.c, { focusSel: true, fitKey: 'yuk:' + tr.id });
+      var ti = track(tr, (v.stops || []).length);
+      if (!ti) return null;
+      var tk = { from: ti.from, to: ti.to, frac: ti.frac, pos: ti.pos, label: ti.label, fromName: tr.fr, toName: tr.to };
+      return { routes: [], hubs: [], trucks: [], trail: trail(tr), tracker: tk, focus: [ti.from, ti.to], maxZoom: 9, fitKey: 'yuk:' + tr.id };
     },
     // Haydovchi · Reys kartasi: joriy reys yo'li va mashina (telefonning o'z joylashuvi)
     'drv-trip': function (v, comp) { return driver(v, comp, false); },

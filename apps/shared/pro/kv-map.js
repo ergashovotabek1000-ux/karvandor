@@ -11,6 +11,9 @@
  *   MapControls → kattalashtirish/kichraytirish (dizayndagi +/− tugmalari shu xaritani boshqaradi)
  * Qo'shimchalar (dizayn bo'yicha): tanlangan reys nurli chiziq va oqim animatsiyasi, mashina belgisi (jonli GPS),
  * bosib o'tilgan yo'l izi (Telegram jonli joylashuvi / Mini App nuqtalari).
+ * Yetkazishni kuzatish (yuk beruvchi): mapcn.dev "Delivery Tracker" bloki g'oyasi — yo'l bosib o'tilgan va qolgan
+ * qismga bo'linadi (RouteProgress), mashina belgisi ustida "... qoldi" yozuvi, yuklash va topshirish nuqtalari.
+ * Yo'l yoy bilan chiziladi (Otabek qarori: yo'l marshruti emas, yoy qoladi).
  *
  * Ranglar loyiha palitrasida (theme.js: c.mapBg, c.mapLand, c.mapWater, c.mapRoad, c.mapBorder, c.mapTxt, c.t);
  * kun/tun almashganda xarita ham qayta bo'yaladi. Plitkalar: OpenFreeMap (OpenStreetMap ma'lumoti, kalitsiz, bepul).
@@ -128,11 +131,18 @@
       '.kvm-truck{position:relative;width:24px;height:24px;border-radius:50%;border:2.5px solid #fff;box-sizing:border-box;display:grid;place-items:center;box-shadow:0 3px 10px rgba(0,0,0,.4)}',
       '.kvm-truck::before{content:"";position:absolute;inset:-7px;border-radius:50%;background:inherit;opacity:.35;animation:kvm-pulse 2s ease-out infinite;z-index:-1}',
       '.kvm-truck.kvm-stale{filter:grayscale(.85)}.kvm-truck.kvm-stale::before{animation:none;opacity:0}',
+      '.kvm-end{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;box-shadow:0 3px 10px rgba(0,0,0,.35)}',
+      '.kvm-dt{position:relative;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.35)}',
+      '.kvm-bub{position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);white-space:nowrap;padding:4px 9px;border-radius:8px;font:500 12px Poppins,system-ui,sans-serif}',
+      '.kvm-bub::after{content:"";position:absolute;top:100%;left:50%;width:8px;height:8px;background:inherit;transform:translate(-50%,-50%) rotate(45deg)}',
       '.kvm-me{width:16px;height:16px;border-radius:50%;border:3px solid #fff;box-sizing:border-box;box-shadow:0 0 0 6px rgba(47,140,255,.25)}',
       '@keyframes kvm-pulse{0%{transform:scale(.6);opacity:.5}100%{transform:scale(1.6);opacity:0}}'
     ].join('\n');
     doc.head.appendChild(s);
   }
+  var STORE_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l1-5h16l1 5M4 9v11h16V9M9 20v-6h6v6"/></svg>';
+  var FLAG_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4M4 4h13l-2 4 2 4H4"/></svg>';
+  var END_GREEN = '#22C55E'; // dizayndagi "Rejada" rangi (yuklash joyi)
   var TRUCK_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 3h15v13H1zM16 8h4l3 3v5h-7V8zM5.5 21a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM18.5 21a2.5 2.5 0 100-5 2.5 2.5 0 000 5z"/></svg>';
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); }
   function tip(c, title, sub) {
@@ -189,6 +199,8 @@
     if (!m.getSource('kv-routes')) m.addSource('kv-routes', { type: 'geojson', data: EMPTY });
     if (!m.getSource('kv-sel')) m.addSource('kv-sel', { type: 'geojson', data: EMPTY });
     if (!m.getSource('kv-trail')) m.addSource('kv-trail', { type: 'geojson', data: EMPTY });
+    if (!m.getSource('kv-left')) m.addSource('kv-left', { type: 'geojson', data: EMPTY });
+    if (!m.getSource('kv-done')) m.addSource('kv-done', { type: 'geojson', data: EMPTY });
     var lay = { 'line-join': 'round', 'line-cap': 'round' };
     if (!m.getLayer('kv-routes')) m.addLayer({ id: 'kv-routes', type: 'line', source: 'kv-routes', layout: lay,
       paint: { 'line-color': ['get', 'color'], 'line-width': 2, 'line-opacity': 0.65 } });
@@ -198,6 +210,11 @@
       paint: { 'line-color': ['get', 'color'], 'line-width': 3 } });
     if (!m.getLayer('kv-trail')) m.addLayer({ id: 'kv-trail', type: 'line', source: 'kv-trail', layout: lay,
       paint: { 'line-color': c.t, 'line-width': 3.5, 'line-opacity': 0.95 } });
+    // Yetkazishni kuzatish: qolgan yo'l (xira) va bosib o'tilgan yo'l (asosiy rang, qalin)
+    if (!m.getLayer('kv-left')) m.addLayer({ id: 'kv-left', type: 'line', source: 'kv-left', layout: lay,
+      paint: { 'line-color': c.mut, 'line-width': 5.2, 'line-opacity': 0.5 } });
+    if (!m.getLayer('kv-done')) m.addLayer({ id: 'kv-done', type: 'line', source: 'kv-done', layout: lay,
+      paint: { 'line-color': c.t, 'line-width': 6, 'line-opacity': 0.95 } });
     if (!m.getLayer('kv-flow')) m.addLayer({ id: 'kv-flow', type: 'line', source: 'kv-sel', layout: { 'line-cap': 'butt' },
       paint: { 'line-color': '#FFFFFF', 'line-opacity': 0.8, 'line-width': 1.6, 'line-dasharray': DASH[0] } });
   };
@@ -224,11 +241,21 @@
     m.getSource('kv-sel').setData({ type: 'FeatureCollection', features: sel.map(arc) });
     m.getSource('kv-trail').setData(s.trail && s.trail.length > 1 ? { type: 'FeatureCollection', features: [line(s.trail)] } : EMPTY);
     if (m.getLayer('kv-trail')) m.setPaintProperty('kv-trail', 'line-color', c.t);
+    var tk = s.tracker;
+    if (tk) {
+      var pts = buildArcCoordinates(tk.from, tk.to, 0.3, 128), cut = Math.max(0, Math.min(pts.length - 1, Math.round((tk.frac || 0) * (pts.length - 1))));
+      m.getSource('kv-done').setData(cut > 0 ? { type: 'FeatureCollection', features: [line(pts.slice(0, cut + 1))] } : EMPTY);
+      m.getSource('kv-left').setData(cut < pts.length - 1 ? { type: 'FeatureCollection', features: [line(pts.slice(cut))] } : EMPTY);
+      if (m.getLayer('kv-done')) m.setPaintProperty('kv-done', 'line-color', c.t);
+      if (m.getLayer('kv-left')) m.setPaintProperty('kv-left', 'line-color', c.mut);
+    } else {
+      m.getSource('kv-done').setData(EMPTY); m.getSource('kv-left').setData(EMPTY);
+    }
     this.hasSel = sel.length > 0;
     if (this.hasSel) kick();
 
     // Markerlar: belgisi (kalit) o'zgarmasa qayta yaratilmaydi — tooltip ochiq turgan bo'lsa yopilib ketmasin
-    var mk = JSON.stringify([s.hubs, s.trucks, s.me, c.bg, c.t]);
+    var mk = JSON.stringify([s.hubs, s.trucks, s.me, tk, c.bg, c.t]);
     if (mk !== this.mkKey) {
       this.mkKey = mk;
       this.markers.forEach(function (x) { x.remove(); });
@@ -248,6 +275,21 @@
         el.innerHTML = '<div class="kvm-truck' + (t.stale ? ' kvm-stale' : '') + '" style="background:' + (t.color || c.t) + '">' + TRUCK_SVG + '</div>' + tip(c, t.title, t.sub);
         self.markers.push(new ml.Marker({ element: el }).setLngLat([t.lng, t.lat]).addTo(m));
       });
+      if (tk) {
+        var end = function (p, bg, svg, title, sub) {
+          var el = doc.createElement('div');
+          el.className = 'kvm-pin';
+          el.innerHTML = '<div class="kvm-end" style="background:' + bg + '">' + svg + '</div>' + tip(c, title, sub);
+          self.markers.push(new ml.Marker({ element: el }).setLngLat(p).addTo(m));
+        };
+        end(tk.from, END_GREEN, STORE_SVG, tk.fromName || 'Yuklash joyi', 'Yuklash joyi');
+        end(tk.to, c.warn, FLAG_SVG, tk.toName || 'Manzil', 'Topshirish joyi');
+        var at = tk.pos || pointOnArc(tk.from, tk.to, 0.3, tk.frac || 0);
+        var dt = doc.createElement('div');
+        dt.innerHTML = '<div class="kvm-dt" style="background:' + c.t + '">' + TRUCK_SVG.replace(/width="12" height="12"/, 'width="16" height="16"') +
+          (tk.label ? '<div class="kvm-bub" style="background:' + c.bg + ';color:' + c.ink + ';box-shadow:' + c.up + '">' + esc(tk.label) + '</div>' : '') + '</div>';
+        self.markers.push(new ml.Marker({ element: dt }).setLngLat(at).addTo(m));
+      }
       if (s.me) {
         var me = doc.createElement('div');
         me.className = 'kvm-pin';
@@ -266,6 +308,7 @@
       if (!n) {
         routes.forEach(function (r) { add(r.from); add(r.to); });
         (s.trucks || []).forEach(function (t) { add([t.lng, t.lat]); });
+        if (s.tracker) { add(s.tracker.from); add(s.tracker.to); }
         (s.trail || []).forEach(add);
         if (s.me) add([s.me.lng, s.me.lat]);
       }
