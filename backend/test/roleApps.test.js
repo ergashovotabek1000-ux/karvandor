@@ -32,9 +32,9 @@ function sign(token, user, authDate = Math.floor(Date.now() / 1000) - 30) {
   return params.toString();
 }
 
-test("ro'yxat: 7 rol ilovasi + eski umumiy admin, har birida token o'zgaruvchisi va rollar", () => {
+test("ro'yxat: 6 rol ilovasi + eski umumiy admin, har birida token o'zgaruvchisi va rollar", () => {
   const keys = Object.keys(ROLE_APPS).filter((k) => !ROLE_APPS[k].legacy);
-  assert.deepStrictEqual(keys, ['superadmin', 'director', 'dispatcher', 'logcompany', 'driver', 'shop', 'cargo']);
+  assert.deepStrictEqual(keys, ['superadmin', 'director', 'dispatcher', 'logcompany', 'driver', 'cargo']);
   const envs = Object.values(ROLE_APPS).map((a) => a.env);
   assert.strictEqual(new Set(envs).size, envs.length, 'har bir botning o\'z tokeni');
   assert.ok(roleAllowed('driver', 'driver'));
@@ -42,12 +42,11 @@ test("ro'yxat: 7 rol ilovasi + eski umumiy admin, har birida token o'zgaruvchisi
   assert.ok(roleAllowed('admin', 'dispatcher'));
 });
 
-test("token: namunaviy qiymat qabul qilinmaydi; do'kon kirishi ADMIN tokeniga qaytishi mumkin", () => {
+test("token: namunaviy qiymat qabul qilinmaydi; do'kon boti olib tashlangan", () => {
   assert.strictEqual(botToken('admin', ENV), null);
   assert.strictEqual(botToken('driver', ENV), T(1));
-  const onlyAdmin = { ADMIN_BOT_TOKEN: T(9) };
-  assert.strictEqual(botToken('shop', onlyAdmin), null);
-  assert.strictEqual(botToken('shop', onlyAdmin, { forAuth: true }), T(9));
+  assert.strictEqual(botToken('shop', ENV), null, "do'kon ilovasi yo'q (1-yanvar 2027)");
+  assert.strictEqual(botToken('shop', { ADMIN_BOT_TOKEN: T(9) }, { forAuth: true }), null);
 });
 
 test('Mini App manzili: faqat HTTPS; tayyor bo\'lmagan ilova vaqtincha /admin/ ochadi; yuk egasi /yuk/', () => {
@@ -71,7 +70,7 @@ test('gateway: /start tugma bilan javob, boshqa matnga javob yo\'q, tayyor bo\'l
 
 test('gateway: faqat tokeni bor botlar, bir xil token ikki marta ishga tushmaydi', () => {
   const keys = plannedBots({ ...ENV, DISPATCHER_BOT_TOKEN: T(2) }).map((b) => b.key);
-  assert.deepStrictEqual(keys, ['director', 'driver', 'shop', 'cargo']);
+  assert.deepStrictEqual(keys, ['director', 'driver', 'cargo']);
 });
 
 test('gateway: getUpdates → sendMessage (soxta Telegram)', async () => {
@@ -84,11 +83,11 @@ test('gateway: getUpdates → sendMessage (soxta Telegram)', async () => {
     sent.push({ method, body });
     return {};
   };
-  const next = await pollOnce({ key: 'shop', url: 'https://a.uz/dokon/', log() {} }, call, 0, 0);
+  const next = await pollOnce({ key: 'driver', url: 'https://a.uz/haydovchi/', log() {} }, call, 0, 0);
   assert.strictEqual(next, 12);
   assert.strictEqual(sent.length, 1);
   assert.strictEqual(sent[0].body.chat_id, 5);
-  assert.strictEqual(sent[0].body.reply_markup.inline_keyboard[0][0].web_app.url, 'https://a.uz/dokon/');
+  assert.strictEqual(sent[0].body.reply_markup.inline_keyboard[0][0].web_app.url, 'https://a.uz/haydovchi/');
 });
 
 test('gateway: ishga tushganda getMe va menyu tugmasi; token URL dan boshqa joyga chiqmaydi', async () => {
@@ -120,8 +119,9 @@ test("kirish: imzo qaysi botdan kelgani tokendan aniqlanadi (botType faqat masla
     assert.strictEqual(v.app, 'driver');
     assert.strictEqual(verifyInitData(sign(T(7), user)).status, 401);
     assert.match(verifyInitData(sign(T(1), user, 1000)).error, /eskirgan/);
-    assert.strictEqual(verifyInitData(sign(T(1), user), { only: ['shop'] }).status, 401);
-    assert.strictEqual(verifyInitData(sign(T(3), user), { only: ['shop'] }).app, 'shop');
+    assert.strictEqual(verifyInitData(sign(T(1), user), { only: ['cargo'] }).status, 401);
+    assert.strictEqual(verifyInitData(sign(T(4), user), { only: ['cargo'] }).app, 'cargo');
+    assert.strictEqual(verifyInitData(sign(T(3), user)).status, 401, "eski do'kon boti tokeni kiritmaydi");
   } finally {
     for (const k of Object.keys(process.env)) if (!(k in saved)) delete process.env[k];
     Object.assign(process.env, saved);
@@ -153,7 +153,7 @@ test('kirish: rol shu botga mos kelmasa 403 ROLE_MISMATCH, mos kelsa token', asy
     assert.strictEqual(dir.status, 200);
     assert.strictEqual(dir.body.app, 'director');
 
-    const none = await request(app).post('/login').send({ initData: sign(T(3), { id: 99 }) });
+    const none = await request(app).post('/login').send({ initData: sign(T(4), { id: 99 }) });
     assert.strictEqual(none.status, 404);
     assert.strictEqual(none.body.code, 'NOT_REGISTERED');
   } finally {

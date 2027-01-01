@@ -12,7 +12,6 @@
  *       /yuk         — Yuk beruvchi paneli (yuk so'rovi, takliflar, kuzatish)
  *       /rahbar      — Logistika korxonasi rahbari paneli
  *       /superadmin  — Admin: mijoz panellari va logistika kompaniyalari arizalari
- *       /dokon       — Do'kon (marketplace) Mini App
  *  4. Telefonda ochish uchun tarmoq manzili va QR kodni terminalga chiqaradi
  *
  * Rejimlar (KARVANDOR_MODE):
@@ -163,7 +162,6 @@ async function main() {
   outer.use('/yuk', stat('pro-yuk'));
   outer.use('/rahbar', stat('pro-rahbar'));
   outer.use('/superadmin', stat('pro-admin'));
-  outer.use('/dokon', stat('shop-miniapp'));
   // Xarita kutubxonasi (MapLibre GL) o'z serverimizdan: unpkg.com ochilmasa ham xarita ishlaydi (plitkalar OpenFreeMap'dan)
   outer.use('/vendor/maplibre', express.static(path.dirname(require.resolve('maplibre-gl/dist/maplibre-gl.js')), { maxAge: '7d' }));
   outer.get('/', (req, res) => res.sendFile(path.join(APPS, 'index.html')));

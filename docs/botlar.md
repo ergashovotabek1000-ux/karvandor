@@ -16,7 +16,6 @@ Hamma botlarni **bitta jarayon** (bot gateway) yuritadi: `npm start` ularni avto
 | Dispetcher | `DISPATCHER_BOT_TOKEN` | karvandor_dispetcher_bot | `/dispetcher/` | Tayyor: buyurtmalar, biriktirish, xarita |
 | Logistika kompaniyasi | `LOGCOMPANY_BOT_TOKEN` | karvandor_logistika_bot | `/logistika/` | Hozircha `/admin/` ochiladi |
 | Haydovchi | `DRIVER_BOT_TOKEN` | karvandor_haydovchi_bot | `/haydovchi/` | Tayyor |
-| Do'konchi | `SHOP_BOT_TOKEN` | karvandor_dokon_bot | `/dokon/` | Tayyor |
 | Yuk egasi | `CARGO_BOT_TOKEN` | karvandor_yuk_bot | `/yuk/` | Tayyorlanmoqda; bot hozircha faqat xabar beradi |
 
 **Haydovchi boti va jonli joylashuv.** Haydovchi bot chatida 📎 → Joylashuv → «Jonli joylashuvni ulashish»ni

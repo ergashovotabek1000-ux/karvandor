@@ -13,7 +13,6 @@ yuklaydi va barcha ilovalarni bitta manzilda beradi.
 | `/` | Qaysi ilovani ochishni tanlash |
 | `/admin/` | Admin panel: rahbar, dispetcher, Smart Distribution, **Marketplace**, Superadmin **Hududiy reklama** |
 | `/haydovchi/` | Haydovchi Mini App |
-| `/dokon/` | Do'kon Mini App |
 
 ## 1. Noutbukda (Windows, macOS, Linux)
 
@@ -53,7 +52,7 @@ Standart rejim — **production**: `.env` faylida quyidagilar bo'lmasa, server i
 ```
 KARVANDOR_MODE=production
 JWT_SECRET=<kamida 32 belgili tasodifiy satr>
-ADMIN_BOT_TOKEN=...   DRIVER_BOT_TOKEN=...   SHOP_BOT_TOKEN=...
+ADMIN_BOT_TOKEN=...   DRIVER_BOT_TOKEN=...
 YANDEX_MAPS_API_KEY=...   # ixtiyoriy, faqat do'kon joyini tanlash uchun
 ```
 
@@ -97,7 +96,7 @@ Telegram Mini App faqat **HTTPS** manzilni ochadi.
 * Serverda: domen + HTTPS (masalan Caddy yoki Nginx + Let's Encrypt) ilovaning 3000-portiga.
 
 @BotFather → botingiz → *Bot Settings → Menu Button* (yoki `/newapp`) ga manzilni bering:
-`https://<manzil>/haydovchi/` (haydovchi boti), `https://<manzil>/dokon/` (do'kon boti), `https://<manzil>/admin/` (admin boti).
+`https://<manzil>/haydovchi/` (haydovchi boti), `https://<manzil>/admin/` (admin boti).
 Telegram ichida GPS va QR skaner (Telegram'ning o'z skaneri) ishlaydi.
 
 ## Xarita

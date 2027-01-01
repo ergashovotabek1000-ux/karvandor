@@ -1,7 +1,7 @@
 /**
  * Marketplace API — /api/v1/marketplace
  *
- *  Do'kon egasi (shop_owner): ro'yxatdan o'tish, hududiga mos katalog/takliflar/reklama, buyurtma, yukni qabul qilish
+ *  Do'kon ilovasi (shop_owner, /dokon/) 1-yanvar 2027 da Otabek so'rovi bilan olib tashlandi: do'kon endpointlari yo'q.
  *  Sotuvchi (ishlab chiqaruvchi kompaniya rahbari/dispetcheri): buyurtmani qabul qilish, transport biriktirish,
  *    mahsulotlar va yetkazish hududlari
  *  Superadmin: hududiy reklama
@@ -9,11 +9,9 @@
  * Ruxsat va biznes qoidalari Postgres funksiyalarida (migrations/009). Bu yerda faqat kiritish shakli.
  */
 const express = require('express');
-const jwt = require('jsonwebtoken');
 const { requireAuth } = require('../../middleware/auth');
-const { verifyInitData } = require('../auth/telegramLogin');
 const { call } = require('../distribution/rpc');
-const { bad, ctx, uuid, text, obj, arr, idemKey, h } = require('../../lib/http');
+const { ctx, uuid, text, obj, h } = require('../../lib/http');
 
 const router = express.Router();
 const ok = (res, status = 200) => (data) => res.status(status).json(data);
@@ -23,70 +21,7 @@ router.get('/regions', h(async (req, res) => {
   ok(res)(await call('mp_regions_list', { p_ctx: {} }));
 }));
 
-/**
- * POST /register  { initData, shop: { name, owner_name, phone, shop_type, inn, province, district, address, lat, lng } }
- * Telegram imzosi tekshiriladi (SHOP_BOT_TOKEN), so'ng do'kon va shop_owner foydalanuvchi yaratiladi.
- */
-router.post('/register', h(async (req, res) => {
-  const { initData } = req.body || {};
-  const shop = obj(req.body?.shop, 'shop');
-  text(initData, 'initData', { optional: false, max: 4096 });
-  // Imzo faqat do'kon boti tokeni bilan qabul qilinadi (SHOP_BOT_TOKEN, bo'lmasa ADMIN_BOT_TOKEN)
-  const v = verifyInitData(initData, { hint: 'shop', only: ['shop'] });
-  if (!v.ok) return res.status(v.status).json({ error: v.error });
-  const tg = v.tg;
-  const user = await call('mp_register_shop', {
-    p_telegram_id: tg.id, p_username: typeof tg.username === 'string' ? tg.username.slice(0, 64) : null, p_data: shop,
-  });
-  const token = jwt.sign({ userId: user.id, telegramId: tg.id, role: user.role, companyId: null },
-                         process.env.JWT_SECRET, { expiresIn: '24h' });
-  res.status(201).json({ token, user });
-}));
-
 router.use(requireAuth);
-
-// ── Do'kon egasi ──────────────────────────────
-router.get('/shop/home', h(async (req, res) => {
-  ok(res)(await call('mp_shop_home', { p_ctx: ctx(req) }));
-}));
-router.put('/shop/profile', h(async (req, res) => {
-  ok(res)(await call('mp_shop_update', { p_ctx: ctx(req), p_data: obj(req.body, 'body') }));
-}));
-router.get('/shop/orders', h(async (req, res) => {
-  ok(res)(await call('mp_shop_orders', { p_ctx: ctx(req) }));
-}));
-router.get('/shop/orders/:id', h(async (req, res) => {
-  ok(res)(await call('mp_shop_order', { p_ctx: ctx(req), p_order_id: req.params.id }));
-}));
-/** POST /shop/orders  { supplier_id, lines: [{ product_id, qty }], delivery_date?, note? }  (narx serverda hisoblanadi) */
-router.post('/shop/orders', h(async (req, res) => {
-  const b = req.body || {};
-  const date = text(b.delivery_date, 'Yetkazish sanasi', { max: 10 });
-  if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw bad("Yetkazish sanasi YYYY-MM-DD bo'lishi kerak");
-  ok(res, 201)(await call('mp_place_order', {
-    p_ctx: ctx(req), p_supplier: uuid(b.supplier_id, 'supplier_id'),
-    p_lines: arr(b.lines, 'lines', 100).map((l) => ({ product_id: uuid(l?.product_id, 'product_id'), qty: String(l?.qty ?? '') })),
-    p_delivery_date: date, p_note: text(b.note, 'Izoh'), p_key: idemKey(req),
-  }));
-}));
-/** POST /shop/orders/:id/receive  { lines: [{ line_id, received_qty, condition?, note? }], note? } */
-router.post('/shop/orders/:id/receive', h(async (req, res) => {
-  const b = req.body || {};
-  ok(res)(await call('mp_shop_receive', {
-    p_ctx: ctx(req), p_order_id: req.params.id,
-    p_lines: arr(b.lines, 'lines', 100).map((l) => ({
-      line_id: uuid(l?.line_id, 'line_id'), received_qty: String(l?.received_qty ?? ''),
-      condition: text(l?.condition, 'Holat', { max: 10 }), note: text(l?.note, 'Izoh', { max: 300 }),
-    })),
-    p_note: text(b.note, 'Izoh'),
-  }));
-}));
-router.post('/shop/orders/:id/cancel', h(async (req, res) => {
-  ok(res)(await call('mp_shop_cancel', { p_ctx: ctx(req), p_order_id: req.params.id, p_reason: text(req.body?.reason, 'Sabab', { optional: false }) }));
-}));
-router.post('/shop/ads/:id/click', h(async (req, res) => {
-  ok(res)(await call('mp_ad_click', { p_ctx: ctx(req), p_ad_id: req.params.id }));
-}));
 
 // ── Sotuvchi (ishlab chiqaruvchi kompaniya) ───
 router.get('/supplier', h(async (req, res) => {

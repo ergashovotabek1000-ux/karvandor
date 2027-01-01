@@ -71,7 +71,7 @@ function picker() {
 }
 
 /**
- * Kirish. Natija: { user } yoki { notRegistered: true, initData } (do'kon ro'yxatdan o'tmagan).
+ * Kirish. Natija: { user } yoki { notRegistered: true, initData } (ro'yxatdan o'tmagan foydalanuvchi).
  * o: { app, botType, title, demoUsers: [{tg, name, sub, icon}], allowRegister }
  */
 A.login = async (o) => {

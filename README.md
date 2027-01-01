@@ -15,7 +15,6 @@ karvandor/
 ├── apps/
 │   ├── admin-miniapp/  — Admin panel (rahbar, dispetcher, Smart Distribution, Marketplace, Superadmin reklama)
 │   ├── pro-*/ — Professional dizayndagi panellar (dispetcher, rahbar, yuk beruvchi, haydovchi, admin); dizayn tizimi: design/pro/DESIGN_SYSTEM.md
-│   ├── shop-miniapp/   — Do'kon Mini App (hududiy katalog va reklama, buyurtma, kuzatish, qabul)
 │   └── shared/         — Mini App'lar uchun umumiy uslub va API
 ├── shared/           — API client kutubxonasi
 ├── supabase/         — DB migratsiyalar
@@ -32,7 +31,7 @@ npm install      # bir marta
 npm run demo     # lokal sinov (DEMO rejimi)
 ```
 
-Terminalda chiqqan manzilni oching (`http://localhost:3000`): u yerdan **Admin panel**, **Haydovchi** va **Do'kon** ilovalari ochiladi.
+Terminalda chiqqan manzilni oching (`http://localhost:3000`): u yerdan Dispetcher, Rahbar, Yuk beruvchi, Haydovchi va Admin panellari ochiladi. (Do'kon ilovasi 1-yanvar 2027 da olib tashlangan.)
 Telefonda — terminaldagi QR kodni skanerlang (telefon va kompyuter bir Wi-Fi'da bo'lsin).
 `npm run demo` — **DEMO** rejimi: soxta ma'lumotlar, kirishda demo foydalanuvchi tanlanadi (Telegram imzosi tekshirilmaydi,
 haqiqiy ma'lumot kiritmang). `npm start` esa standart bo'yicha **production** rejimida ishga tushadi va `.env` da

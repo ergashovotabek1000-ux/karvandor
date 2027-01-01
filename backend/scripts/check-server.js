@@ -53,7 +53,7 @@ async function demoLogin(tg, botType) {
     process.exit(1);
   }
 
-  for (const [path, name] of [['/', 'Bosh sahifa'], ['/admin/', 'Admin panel'], ['/haydovchi/', 'Haydovchi ilovasi'], ['/dokon/', "Do'kon ilovasi"]]) {
+  for (const [path, name] of [['/', 'Bosh sahifa'], ['/admin/', 'Admin panel'], ['/haydovchi/', 'Haydovchi ilovasi']]) {
     const r = await get(path).catch((e) => ({ status: e.message, text: '' }));
     r.status === 200 && /<html/i.test(r.text) ? ok(`${name} (${path})`) : bad(`${name} (${path}) → ${r.status}`);
   }
@@ -67,7 +67,6 @@ async function demoLogin(tg, botType) {
   } else {
     const roles = [
       ['Haydovchi (Jasur)', 900000012, 'driver', '/api/v1/driver/me'],
-      ["Do'kon (Oila market)", 900000021, 'shop', '/api/v1/marketplace/shop/home'],
       ['Dispetcher (Malika)', 900000002, 'admin', '/api/v1/distribution/dashboard'],
       ['Rahbar (Dilshod)', 900000001, 'admin', '/api/v1/core/staff'],
       ['Superadmin', 900000099, 'admin', '/api/v1/marketplace/admin/ads'],

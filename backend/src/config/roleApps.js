@@ -11,7 +11,6 @@
  *  ready: false  — alohida ilova hali qurilmagan; bot vaqtincha fallbackPath'ni ochadi
  *                  (fallbackPath yo'q bo'lsa — "tayyorlanmoqda" xabari)
  *  roles         — shu bot orqali kira oladigan foydalanuvchi rollari (users.role)
- *  register      — ro'yxatdan o'tmagan foydalanuvchi o'zi ro'yxatdan o'ta oladi (faqat do'kon)
  */
 const ROLE_APPS = {
   superadmin: {
@@ -43,14 +42,6 @@ const ROLE_APPS = {
     roles: ['driver'],
     button: 'Haydovchi ilovasini ochish',
     welcome: "Karvandor Haydovchi ilovasi: vazifalar, QR bilan yuk olish, xarita, topshirish.",
-  },
-  shop: {
-    title: "Do'konchi", env: 'SHOP_BOT_TOKEN', path: '/dokon/', ready: true, register: true,
-    // Orqaga moslik: SHOP_BOT_TOKEN berilmasa do'kon kirishi ADMIN_BOT_TOKEN bilan tekshiriladi (avvalgidek)
-    authFallbackEnv: 'ADMIN_BOT_TOKEN',
-    roles: ['shop_owner'],
-    button: "Do'kon ilovasini ochish",
-    welcome: "Karvandor Do'kon ilovasi: hududingizdagi mahsulotlar, buyurtma, yetkazishni kuzatish, qabul qilish.",
   },
   cargo: {
     title: 'Yuk egasi', env: 'CARGO_BOT_TOKEN', path: '/yuk/', fallbackPath: null, ready: true,
