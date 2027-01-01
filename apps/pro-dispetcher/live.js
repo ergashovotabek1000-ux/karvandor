@@ -167,15 +167,20 @@ class Live extends Component {
       if (!f.cargo.trim() || !f.w.trim()) { self.setState({ err: "Yuk turi va og'irligini kiriting." }); return; }
       if (f.fr === f.to) { self.setState({ err: "Qayerdan va qayerga bir xil bo'lmasin." }); return; }
       var u = ids.drivers[f.drv];
-      var body = { cargo_name: f.cargo.trim(), cargo_weight: f.w.replace(/[^\d.,]/g, '').replace(',', '.'), from_city: f.fr, to_city: f.to,
+      var body = { cargo_name: f.cargo.trim(), cargo_weight: KV.weight(f.w), from_city: f.fr, to_city: f.to,
         customer_company: f.client.trim(), price: f.price ? String(KV.num(f.price)) : '' };
+      // Buyurtma yaratilgach haydovchini biriktirish alohida so'rov: u muvaffaqiyatsiz bo'lsa ham buyurtma qoladi,
+      // shuning uchun forma tozalanadi va aniq xabar beriladi (qayta bosib ikkinchi buyurtma ochilmasin).
       var p = KV.post('/api/v1/core/orders', body, KV.uid()).then(function (o) {
-        if (u && u.driver.vehicle) return KV.post('/api/v1/core/orders/' + o.id + '/assign', { driver_id: u.driver.id, vehicle_id: u.driver.vehicle.id }).then(function () { return o; });
-        return o;
+        if (!u) return { o: o, msg: '. Haydovchini keyin biriktiring.' };
+        if (!u.driver || !u.driver.vehicle) return { o: o, msg: ', lekin ' + f.drv + "ga mashina biriktirilmagan: haydovchini buyurtmalar ro'yxatidan biriktiring." };
+        return KV.post('/api/v1/core/orders/' + o.id + '/assign', { driver_id: u.driver.id, vehicle_id: u.driver.vehicle.id })
+          .then(function () { return { o: o, msg: ', ' + f.drv + 'ga botda xabar ketadi.' }; })
+          .catch(function (e) { return { o: o, msg: ', lekin haydovchi biriktirilmadi (' + (e.message || 'xatolik') + "). Buyurtmalar ro'yxatidan qayta biriktiring." }; });
       });
-      self.act(p, function (o) {
-        self.setState({ view: 'orders', filter: 'all', sel: o.order_no, f: Object.assign({}, self.state.f, { cargo: '', w: '', client: '', price: '', drv: '' }) });
-        self.flash(o.order_no + ' reysi yaratildi' + (u ? ', ' + f.drv + 'ga botda xabar ketadi.' : '. Haydovchini keyin biriktiring.'));
+      self.act(p, function (r) {
+        self.setState({ view: 'orders', filter: 'all', sel: r.o.order_no, f: Object.assign({}, self.state.f, { cargo: '', w: '', client: '', price: '', drv: '' }) });
+        self.flash(r.o.order_no + ' reysi yaratildi' + r.msg);
       });
     };
 

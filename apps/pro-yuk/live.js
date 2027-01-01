@@ -161,7 +161,7 @@ class Live extends Component {
       if (!self._partners.length) { self.setState({ err: "Hamkor logistika kompaniyalari yo'q. Admin bilan bog'laning." }); return; }
       var body = {
         kind: f.kind, price: KV.num(f.budget) ? String(KV.num(f.budget)) : '',
-        cargo_name: f.cargo.trim(), cargo_weight: f.w.replace(/[^\d.,]/g, '').replace(',', '.'), car_type_needed: f.body.toLowerCase(),
+        cargo_name: f.cargo.trim(), cargo_weight: KV.weight(f.w), car_type_needed: f.body.toLowerCase(),
         from_city: f.wh.split(',')[0].trim(), from_address: f.wh, to_city: f.to, notes: f.note || '',
         pickup_date: dateFromDdmm(f.date).toISOString(), offer_deadline: deadlineFrom(f.ends).toISOString(),
         targets: self._partners.map(function (p) { return p.id; }),

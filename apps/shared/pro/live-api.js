@@ -75,6 +75,25 @@
 
   // ── Formatlash (dizayndagi ko'rinishda) ──
   KV.sum = function (n) { return n == null || n === '' ? '' : String(Math.round(Number(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); };
+  /**
+   * Og'irlik (tonna) matnini son qatoriga: "22" → "22", "22,5" → "22.5", "1 500" → "1500",
+   * "1.500,5" va "1,500.5" → "1500.5", "1.250.000" → "1250000", "18 t" → "18".
+   * Ikkala belgi bo'lsa oxirgisi kasr, ikkinchisi ming ajratgich; bitta belgi bir marta bo'lsa — kasr,
+   * bir necha marta bo'lsa — ming ajratgich.
+   */
+  KV.weight = function (s) {
+    var t = String(s == null ? '' : s).replace(/[^\d.,]/g, '');
+    if (!t) return '';
+    var dot = t.lastIndexOf('.'), com = t.lastIndexOf(',');
+    if (dot >= 0 && com >= 0) {
+      var dec = dot > com ? '.' : ',';
+      t = t.split(dec === '.' ? ',' : '.').join('').replace(dec, '.');
+    } else if (dot >= 0 || com >= 0) {
+      var parts = t.split(dot >= 0 ? '.' : ',');
+      t = parts.length > 2 ? parts.join('') : parts[0] + '.' + parts[1];
+    }
+    return t.replace(/^\./, '0.').replace(/\.$/, '');
+  };
   KV.num = function (s) { var v = parseInt(String(s == null ? '' : s).replace(/\D/g, ''), 10); return isNaN(v) ? 0 : v; };
   KV.tons = function (n) { return n == null ? '' : String(Number(n)).replace('.', ',') + ' t'; };
   KV.initials = function (name) { return String(name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase(); };
