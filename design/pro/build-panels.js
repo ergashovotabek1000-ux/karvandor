@@ -87,7 +87,7 @@ const BLOBS = {
 };
 
 // Dizayn manbasidagi mavzu bloki (LOGOS … theme(false);) — apps/shared/pro/theme.js bilan bir xil qiymatlar
-const THEME_SHA = '991f682110fe765a';
+const THEME_SHA = '1baf625499149f65'; // 1-yanvar: tungi sahifa foni ochroq (#464B54)
 const THEME_END = '\ntheme(false);';
 
 function stripTheme(logic, file) {
