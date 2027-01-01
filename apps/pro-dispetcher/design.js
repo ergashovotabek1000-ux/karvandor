@@ -68,7 +68,7 @@ class Component extends DCLogic {
     var tabsDef = [["all", "Hammasi"], ["go", "Yo'lda"], ["plan", "Rejada"], ["warn", "Haydovchisiz"], ["done", "Yetkazildi"]];
     var tabs = tabsDef.map(([k, l]) => ({label: l, n: s.orders.filter(o => inF(o, k) && match(o)).length, st: s.filter === k ? TAB_ON : TAB_OFF, pick: () => self.setState({filter: k})}));
     var deco = o => Object.assign({}, o, {chip: chipSt(o.t), stl: ST[o.t], st: o.id === s.sel ? SEL_ON : "", mst: o.id === s.mapSel ? SEL_ON : "",
-      pick: () => self.setState({sel: o.id}), pickMap: () => self.setState({mapSel: o.id}), eta: o.eta || "—", plate: o.plate || "Mashina yo'q"});
+      pick: () => self.setState({sel: o.id, det: self.state.sel === o.id ? !self.state.det : false}), pickMap: () => self.setState({mapSel: o.id}), eta: o.eta || "—", plate: o.plate || "Mashina yo'q"});
     var orders = s.orders.filter(o => inF(o, s.filter) && match(o)).map(deco);
     var selO = s.orders.find(o => o.id === s.sel);
     var sel = selO ? deco(selO) : null;
@@ -116,7 +116,7 @@ class Component extends DCLogic {
       }),
       kpiActive: () => self.setState({view: "orders", filter: "go"}), kpiWarn: () => self.setState({view: "orders", filter: "warn"}),
       isOrders: s.view === "orders", isReqs: s.view === "reqs", isNew: s.view === "new", isDrivers: s.view === "drivers", isMap: s.view === "map",
-      tabs: tabs, orders: orders, noOrders: orders.length === 0, hasSel: !!sel, sel: sel || {},
+      tabs: tabs, orders: orders, noOrders: orders.length === 0, hasSel: !!sel, sel: sel || {}, showDet: !!sel && !!s.det, detHint: s.det ? "Yopish uchun yukni yana bosing" : "Ma'lumot uchun yukni yana bosing",
       selWarn: !!sel && sel.t === "warn", selPlan: !!sel && sel.t === "plan", selLoad: !!sel && sel.t === "load", selGo: !!sel && sel.t === "go",
       selActive: !!sel && sel.t !== "done" && sel.t !== "warn", selCancel: !!sel && (sel.t === "warn" || sel.t === "plan"), selDone: !!sel && sel.t === "done",
       openAssign: () => self.setState({assign: true}), closeModal: () => self.setState({assign: false}), assignOpen: s.assign && !!sel,

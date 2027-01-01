@@ -155,7 +155,7 @@ class Live extends Component {
     var v = super.renderVals();
     if (empty) {
       this.state = Object.assign({}, this.state, { orders: [] });
-      v.orders = []; v.noOrders = true; v.live = []; v.hasSel = false; v.sel = {};
+      v.orders = []; v.noOrders = true; v.live = []; v.hasSel = false; v.sel = {}; v.showDet = false;
       v.tabs = v.tabs.map(function (t) { return Object.assign({}, t, { n: 0 }); });
       ['selWarn', 'selPlan', 'selLoad', 'selGo', 'selActive', 'selCancel', 'selDone'].forEach(function (k) { v[k] = false; });
     }

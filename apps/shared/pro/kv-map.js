@@ -178,7 +178,7 @@
       try {
         self.map = new ml.Map({ container: self.el, style: recolor(self.base, c), bounds: UZ_BOUNDS, fitBoundsOptions: { padding: 24 },
           attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false,
-          cooperativeGestures: !!sc.mobile, renderWorldCopies: false, maxZoom: 16, minZoom: 3 });
+          cooperativeGestures: !!sc.mobile, scrollZoom: true, renderWorldCopies: false, maxZoom: 16, minZoom: 3 });
       } catch (e) { self.failed = true; return; }
       self.map.touchZoomRotate && self.map.touchZoomRotate.disableRotation();
       self.map.on('style.load', function () { self.layers(); self.ready = true; self.draw(true); });
