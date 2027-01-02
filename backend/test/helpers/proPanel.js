@@ -33,6 +33,7 @@ async function openPanel(opts) {
   };
   w.eval(read('shared/dc-runtime.js'));
   w.eval(read('shared/pro/live-api.js'));
+  w.eval(read('shared/pro/intl.js'));
   w.eval(read('shared/pro/theme.js'));
   // Brauzerda alohida <script> lar bitta global muhitni bo'lishadi; jsdom eval'ida class har eval ichida qoladi,
   // shuning uchun design.js va live.js bitta eval'da ishga tushiriladi.

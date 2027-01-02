@@ -5,7 +5,7 @@
  * Aloqa faqat dispetcher bilan (yuk beruvchi bilan emas). Joylashuv ulashish yoqilgan bo'lsa reys davomida
  * har 30 soniyada /api/v1/driver/position ga yuboriladi.
  */
-/* global Component, KV, SLIDES */
+/* global Component, KV, KI, SLIDES */
 var MON = ['yan', 'fev', 'mar', 'apr', 'may', 'iyun', 'iyul', 'avg', 'sen', 'okt', 'noy', 'dek'];
 var STEP_OF = { pending: 0, loading: 1, on_road: 2, delivered: 4 };
 
@@ -84,12 +84,17 @@ class Live extends Component {
     v.offers = []; v.noOffers = true;
     v.openNav = function () {
       if (!cur) return;
-      var q = encodeURIComponent((self.state.step <= 1 ? (cur.from_address || cur.from_city) : (cur.to_address || cur.to_city)) + ', Uzbekistan');
+      var load = self.state.step <= 1;
+      var q = encodeURIComponent((load ? (cur.from_address || cur.from_city) : (cur.to_address || cur.to_city)) + ', '
+        + KI.countryName((load ? cur.from_country : cur.to_country) || 'UZ', 'en'));
       window.open('https://www.openstreetmap.org/search?query=' + q, '_blank');
     };
     var toggle = v.toggleShare;
     v.toggleShare = function () { toggle(); setTimeout(function () { self.sendPosition(); }, 0); };
     v.closeApp = function () { if (KV.tg && KV.tg.close) KV.tg.close(); };
+    // Til tugmasi (o'zbekcha / ruscha) va chet el valyutasidagi narx
+    Object.assign(v, KI.langVals());
+    v.__post = KI.fix;
     return v;
   }
 }

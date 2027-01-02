@@ -127,21 +127,30 @@
     return s;
   }
 
+  // Ko'p tillilik (apps/shared/pro/intl.js): root.DC_TRANSLATE berilgan va faol bo'lsa, matn tugunlari va
+  // placeholder/aria-label/title/alt atributlari shu funksiyadan o'tadi. <option> ichidagi matn o'zgarmaydi
+  // (qiymati serverga boradi). O'zbekcha (asl) tilda I18N = null, chizish avvalgidek.
+  var I18N = null;
+  // Jonli rejim: renderVals().__post(matn) — bog'lamali matn yig'ilgandan keyin (masalan, valyuta belgisi: intl.js KI.fix)
+  var POST = null;
+  var I18N_ATTR = { placeholder: 1, 'aria-label': 1, title: 1, alt: 1 };
+
   function attrOf(node, name) { for (var a = 0; a < node.attrs.length; a++) if (node.attrs[a][0] === name) return node.attrs[a][1]; return null; }
 
   // Shablon + qiymatlar → virtual tugunlar ro'yxati
-  function build(node, scope, svg) {
+  function build(node, scope, svg, noT) {
     var out = [];
     for (var k = 0; k < node.kids.length; k++) {
       var c = node.kids[k];
       if (c.text !== undefined) {
         var tv = TMAP && c.text.indexOf('{{') < 0 ? sub(c.text) : interp(c.text, scope);
-        if (tv !== '' && tv != null && tv !== false) out.push(String(tv));
+        if (POST && typeof tv === 'string' && c.text.indexOf('{{') >= 0) tv = POST(tv);
+        if (tv !== '' && tv != null && tv !== false) out.push(I18N && !noT ? I18N(String(tv)) : String(tv));
         continue;
       }
       var low = c.tag.toLowerCase();
       if (low === 'sc-if') {
-        if (truthy(interp(attrOf(c, 'value') || '', scope))) out.push.apply(out, build(c, scope, svg));
+        if (truthy(interp(attrOf(c, 'value') || '', scope))) out.push.apply(out, build(c, scope, svg, noT));
         continue;
       }
       if (low === 'sc-for') {
@@ -150,7 +159,7 @@
         if (Array.isArray(list)) {
           for (var li = 0; li < list.length; li++) {
             var loc = {}; loc[as] = list[li];
-            out.push.apply(out, build(c, { v: loc, up: scope }, svg));
+            out.push.apply(out, build(c, { v: loc, up: scope }, svg, noT));
           }
         }
         continue;
@@ -176,10 +185,11 @@
           v.a[lowA] = ''; if (lowA === 'checked') v.p.checked = true; continue;
         }
         if (val === false || val == null) continue;
+        if (I18N && I18N_ATTR[lowA]) val = I18N(String(val));
         v.a[isSvg ? an : lowA] = String(val);
       }
       if (low === 'style' || low === 'script') v.c = c.kids.length ? [c.kids[0].text] : [];
-      else v.c = build(c, scope, isSvg && low !== 'foreignobject');
+      else v.c = build(c, scope, isSvg && low !== 'foreignobject', noT || low === 'option');
       out.push(v);
     }
     return out;
@@ -256,7 +266,10 @@
       if (dead) return;
       var vals = comp.renderVals() || {};
       TMAP = Array.isArray(vals.__text) && vals.__text.length ? vals.__text : null;
-      try { patch(host, build(body, { v: vals }), doc); } finally { TMAP = null; }
+      var tr = root.DC_TRANSLATE;
+      I18N = typeof tr === 'function' && (!tr.active || tr.active()) ? tr : null;
+      POST = typeof vals.__post === 'function' ? vals.__post : null;
+      try { patch(host, build(body, { v: vals }), doc); } finally { TMAP = null; I18N = null; POST = null; }
       var list = cbs; cbs = [];
       list.forEach(function (f) { try { f(); } catch (e) { console.error(e); } });
     }

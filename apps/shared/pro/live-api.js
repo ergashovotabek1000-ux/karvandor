@@ -42,6 +42,28 @@
         });
       });
   };
+  /** Fayl yuklab olish (masalan, CMR PDF): token bilan so'raydi va brauzerda saqlaydi */
+  KV.download = function (path, filename) {
+    var headers = {};
+    var t = root.localStorage.getItem(tokenKey());
+    if (t) headers.Authorization = 'Bearer ' + t;
+    return fetch(CFG.apiBase + path, { method: 'GET', headers: headers })
+      .catch(function () { throw new ApiError(0, "Server bilan aloqa yo'q. Internetni tekshiring."); })
+      .then(function (res) {
+        if (!res.ok) return res.json().catch(function () { return {}; }).then(function (d) { throw new ApiError(res.status, d.error || ('Xatolik (' + res.status + ')'), d); });
+        return res.blob();
+      })
+      .then(function (blob) {
+        var doc = root.document;
+        if (!doc || !root.URL || !root.URL.createObjectURL) return blob;
+        var url = root.URL.createObjectURL(blob);
+        var a = doc.createElement('a');
+        a.href = url; a.download = filename || 'karvandor.pdf'; a.rel = 'noopener';
+        doc.body.appendChild(a); a.click(); doc.body.removeChild(a);
+        setTimeout(function () { root.URL.revokeObjectURL(url); }, 30000);
+        return blob;
+      });
+  };
   KV.get = function (p) { return KV.req('GET', p); };
   KV.post = function (p, b, idem) { return KV.req('POST', p, b == null ? {} : b, idem); };
   KV.put = function (p, b) { return KV.req('PUT', p, b == null ? {} : b); };

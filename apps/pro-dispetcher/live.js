@@ -3,7 +3,7 @@
  * bu sinf dizayn komponentidan meros oladi, namuna ma'lumot o'rniga serverdagisini qo'yadi
  * va tugmalarni API chaqiruviga ulaydi. Xabarlar (toast) dizayndagi matnlar bilan qoladi.
  */
-/* global Component, KV, DRV, TITLES, KSER */
+/* global Component, KV, KI, DRV, TITLES, KSER */
 var LIVE_ST = { loading: 'load', on_road: 'go', delivered: 'done' };
 var BODY = { tent: 'Tent', bort: 'Bort', ref: 'Refrijerator', refrijerator: 'Refrijerator', samosval: 'Samosval', furgon: 'Furgon', konteyner: 'Konteyner', isotherm: 'Izoterm' };
 var WEEK = ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba'];
@@ -18,7 +18,7 @@ function orderView(o) {
     client: o.customer_company || o.customer_name || 'Mijoz', t: t,
     drv: o.driver ? o.driver.name : 'Tayinlanmagan', plate: o.vehicle ? o.vehicle.plate_number : '',
     eta: when ? KV.ddmm(when) + ', ' + KV.hhmm(when) : '',
-    price: o.price ? KV.sum(o.price) : 'Kelishiladi', prog: t === 'done' ? 100 : t === 'go' ? 50 : t === 'load' ? 6 : 0,
+    price: o.price ? KI.price(o.price, o.currency) : 'Kelishiladi', prog: t === 'done' ? 100 : t === 'go' ? 50 : t === 'load' ? 6 : 0,
   };
 }
 
@@ -45,7 +45,7 @@ function reqView(r) {
     contact: r.contact_name || 'Yuk beruvchi', phone: r.contact_phone || '',
     fr: r.from_city, to: r.to_city, cargo: r.cargo_name || '', w: KV.tons(r.cargo_weight),
     body: BODY[String(r.car_type_needed || '').toLowerCase()] || r.car_type_needed || 'Har qanday', date: KV.ddmm(r.pickup_date),
-    price: r.price ? KV.sum(r.price) : 'Kelishiladi', s: s, by: r.claimed_by_name || (r.awarded_other ? 'boshqa kompaniya' : ''),
+    price: r.price ? KI.price(r.price, r.currency) : 'Kelishiladi', s: s, by: r.claimed_by_name || (r.awarded_other ? 'boshqa kompaniya' : ''),
     bids: Number(r.offers_count) || 0, best: Number(r.best_price) || 0,
     myBid: r.my_offer && r.my_offer.status !== 'withdrawn' ? Number(r.my_offer.price_total) : 0, ends: endsLabel(r.offer_deadline),
   };
@@ -146,6 +146,19 @@ class Live extends Component {
     };
     v.deliver = function () { if (cur) self.act(st(cur.id, 'delivered'), orig.deliver); };
     v.cancelOrder = function () { if (cur) self.act(st(cur.id, 'cancelled', 'Dispetcher bekor qildi'), orig.cancelOrder); };
+    // ── Xalqaro reys (migration 015): ma'lumot qatori va CMR yuk xati (PDF, ruscha/inglizcha) ──
+    v.__post = KI.fix;
+    if (cur && v.hasSel) v.sel = Object.assign({}, v.sel, { intl: KI.isIntl(cur), intlRoute: KI.route(cur), intlUnits: KI.units(cur) });
+    v.cmrOn = !!cur && cur.status !== 'cancelled';
+    v.cmrTitle = 'CMR: ' + (cur ? cur.order_no : '');
+    v.openCmr = function (e) {
+      if (!cur) return;
+      var lang = e && (e.shiftKey || e.altKey) ? 'en' : 'ru';
+      KV.download('/api/v1/core/orders/' + cur.id + '/cmr.pdf?lang=' + lang, 'CMR-' + cur.order_no + '.pdf')
+        .then(function () { self.flash(cur.order_no + ' uchun CMR yuk xati yuklab olindi.'); })
+        .catch(function (err) { self.flash(err.message || 'Xatolik'); });
+    };
+    v.openDoc = v.openCmr;
     v.msgDriver = function () { var d = cur && cur.driver; if (d && d.phone) KV.tel(d.phone); else orig.msgDriver(); };
 
     v.drivers = v.drivers.map(function (d) {

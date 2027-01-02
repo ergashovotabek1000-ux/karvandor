@@ -109,6 +109,7 @@ ${assets(template, p.src)}
 ${p.mobile ? '<script src="https://telegram.org/js/telegram-web-app.js"></script>\n' : ''}<script src="/config.js"></script>
 <script src="/shared/dc-runtime.js"></script>
 <script src="/shared/pro/live-api.js"></script>
+<script src="/shared/pro/intl.js"></script>
 <script src="/shared/pro/theme.js"></script>
 <script src="./design.js"></script>
 <script src="./live.js"></script>

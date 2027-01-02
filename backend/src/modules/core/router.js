@@ -9,6 +9,7 @@ const express = require('express');
 const { requireAuth } = require('../../middleware/auth');
 const { call } = require('../distribution/rpc');
 const { bad, ctx, uuid, text, obj, idemKey, h } = require('../../lib/http');
+const { buildCmrPdf } = require('../../documents/cmr');
 
 const router = express.Router();
 router.use(requireAuth);
@@ -78,13 +79,50 @@ router.put('/vehicles/:id', h(async (req, res) => {
 // ── Buyurtmalar ──
 const ORDER = ['cargo_name', 'cargo_weight', 'car_type_needed', 'from_city', 'to_city', 'from_address', 'to_address',
                'customer_name', 'customer_phone', 'customer_company', 'price', 'pickup_date', 'delivery_date', 'notes'];
+// Xalqaro tashuv, 1-bosqich (migration 015): hammasi ixtiyoriy, bo'sh bo'lsa standart (UZ, UZS)
+const INTL = ['from_country', 'to_country', 'currency', 'incoterms', 'cargo_volume', 'cargo_places', 'adr_class', 'consignee'];
+const ORDER_INTL = [...INTL, 'exchange_rate'];
 router.get('/orders', h(async (req, res) => {
   ok(res)(await call('core_orders_list', { p_ctx: ctx(req), p_status: text(req.query.status, 'status', { max: 20 }) }));
 }));
 router.get('/orders/:id', h(async (req, res) => ok(res)(await call('core_order_get', { p_ctx: ctx(req), p_id: req.params.id }))));
 /** POST /orders (Idempotency-Key tavsiya etiladi: qayta yuborilsa bir xil buyurtma qaytadi) */
 router.post('/orders', h(async (req, res) => {
-  ok(res, 201)(await call('core_order_create', { p_ctx: ctx(req), p_data: pick(req.body, ORDER), p_key: idemKey(req) }));
+  ok(res, 201)(await call('core_order_create_intl', { p_ctx: ctx(req), p_data: pick(req.body, [...ORDER, ...ORDER_INTL]), p_key: idemKey(req) }));
+}));
+/** PUT /orders/:id/intl { from_country, to_country, currency, incoterms, cargo_volume, cargo_places, adr_class, consignee, exchange_rate } */
+router.put('/orders/:id/intl', h(async (req, res) => {
+  ok(res)(await call('core_order_intl_save', { p_ctx: ctx(req), p_id: uuid(req.params.id, 'id'), p_data: pick(req.body, ORDER_INTL) }));
+}));
+/** GET /orders/:id/cmr.pdf?lang=ru|en — CMR yuk xati (PDF), buyurtma ma'lumotidan to'ldiriladi */
+router.get('/orders/:id/cmr.pdf', h(async (req, res) => {
+  const lang = req.query.lang === 'en' ? 'en' : 'ru';
+  const data = await call('core_order_cmr', { p_ctx: ctx(req), p_id: uuid(req.params.id, 'id') });
+  const pdf = await buildCmrPdf(data, { lang });
+  const name = String(data.cmr_no || 'CMR').replace(/[^A-Za-z0-9_-]/g, '');
+  res.set('Content-Type', 'application/pdf');
+  res.set('Content-Disposition', `attachment; filename="${name}.pdf"`);
+  res.set('Cache-Control', 'no-store');
+  res.send(pdf);
+}));
+
+// ── Hujjatlar (haydovchi va transport): xalqaro turlar, muddat eslatmasi (migration 015) ──
+router.get('/documents/types', h(async (req, res) => ok(res)(await call('core_document_types_list', {}))));
+/** GET /documents?expiring=30 — muddati 30 kun ichida tugaydigan yoki o'tgan hujjatlar */
+router.get('/documents', h(async (req, res) => {
+  let days = null;
+  if (req.query.expiring !== undefined) {
+    days = Number(req.query.expiring);
+    if (!Number.isInteger(days) || days < 0 || days > 365) throw bad('expiring: 0–365 kun');
+  }
+  ok(res)(await call('core_documents_list', { p_ctx: ctx(req), p_days: days }));
+}));
+/** POST /documents { owner_type: driver|vehicle, owner_id, doc_type, number, expiry_date: YYYY-MM-DD } */
+router.post('/documents', h(async (req, res) => {
+  const data = pick(req.body, ['owner_type', 'owner_id', 'doc_type', 'number', 'expiry_date']);
+  if (data.owner_id) uuid(data.owner_id, 'owner_id');
+  if (data.expiry_date && !/^\d{4}-\d{2}-\d{2}$/.test(data.expiry_date)) throw bad('expiry_date: YYYY-MM-DD');
+  ok(res, 201)(await call('core_document_save', { p_ctx: ctx(req), p_data: data }));
 }));
 router.post('/orders/:id/assign', h(async (req, res) => {
   const b = obj(req.body, 'body');
@@ -112,7 +150,7 @@ router.post('/shipper/requests', h(async (req, res) => {
   const b = obj(req.body, 'body');
   if (!Array.isArray(b.targets) || b.targets.length > 50) throw bad("targets: hamkor kompaniyalar ro'yxati kerak");
   const targets = b.targets.map((t) => uuid(t, 'targets'));
-  ok(res, 201)(await call('core_cargo_request_create', { p_ctx: ctx(req), p_data: pick(b, CARGO), p_targets: targets, p_key: idemKey(req) }));
+  ok(res, 201)(await call('core_cargo_request_create_intl', { p_ctx: ctx(req), p_data: pick(b, [...CARGO, ...INTL]), p_targets: targets, p_key: idemKey(req) }));
 }));
 router.post('/shipper/requests/:id/cancel', h(async (req, res) => {
   const b = obj(req.body, 'body');

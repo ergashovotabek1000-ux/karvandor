@@ -3,7 +3,7 @@
  * dizayn komponentidan meros olib, namuna o'rniga serverdagi so'rovlar, takliflar va buyurtmalarni qo'yadi.
  * E'lon: aniq narx (birinchi qabul qilgan dispetcher) yoki auksion (takliflardan tanlash), barcha hamkorlarga.
  */
-/* global Component, KV, TITLES */
+/* global Component, KV, KI, TITLES */
 var ACT_TEXT = { 'core.order.create': 'Buyurtma ochildi', 'core.order.assign': 'Mashina va haydovchi biriktirildi' };
 var ST_TEXT = { loading: 'Yuk ortilmoqda', on_road: "Yuk ortildi, yo'lga chiqdi", delivered: 'Yetkazildi', cancelled: 'Buyurtma bekor qilindi' };
 var ROUTE_STEPS = { pending: 0, loading: 0, on_road: 1, delivered: 9 };
@@ -29,9 +29,10 @@ function shipView(r) {
   else s = 'market';
   var offer = acc || (s === 'price' ? active[0] : null);
   var disp = (offer && offer.dispatcher) || r.claimed_dispatcher || null;
-  var hist = [{ at: r.created_at, e: (r.kind === 'auction' ? "Auksion e'lon qilindi" : "So'rov " + KV.sum(r.price) + " so'm aniq narx bilan yuborildi") + ' (' + (r.targets || []).length + ' ta kompaniya)' }];
+  var cur = r.currency || 'UZS';
+  var hist = [{ at: r.created_at, e: (r.kind === 'auction' ? "Auksion e'lon qilindi" : "So'rov " + KI.money(r.price, cur) + ' aniq narx bilan yuborildi') + ' (' + (r.targets || []).length + ' ta kompaniya)' }];
   (r.passed || []).forEach(function (p) { hist.push({ at: p.at, e: p.name + ' uzatdi: ' + (p.note || 'narx kelishilmadi') }); });
-  (r.offers || []).forEach(function (f) { hist.push({ at: f.created_at, e: f.carrier.name + ' narx taklif qildi: ' + KV.sum(f.price_total) + " so'm" }); });
+  (r.offers || []).forEach(function (f) { hist.push({ at: f.created_at, e: f.carrier.name + ' narx taklif qildi: ' + KI.money(f.price_total, cur) }); });
   ((ord && ord.history) || []).forEach(function (h) {
     var e = h.action === 'core.order.status' ? ST_TEXT[h.data && h.data.to] : ACT_TEXT[h.action];
     if (e) hist.push({ at: h.at, e: e });
@@ -40,13 +41,13 @@ function shipView(r) {
   return {
     id: r.request_no, kind: r.kind, fr: r.from_city, to: r.to_city, wh: r.from_address || r.from_city, cargo: r.cargo_name || '',
     w: KV.tons(r.cargo_weight), body: cap(r.car_type_needed) || 'Har qanday', date: KV.ddmm(r.pickup_date), s: s,
-    ends: endsText(r.offer_deadline), start: r.kind === 'auction' && r.price ? KV.sum(r.price) : '', fixed: r.kind === 'fixed' ? KV.sum(r.price) : '',
+    ends: endsText(r.offer_deadline), start: r.kind === 'auction' && r.price ? KI.price(r.price, cur) : '', fixed: r.kind === 'fixed' ? KI.price(r.price, cur) : '',
     bids: active.map(function (f) {
       return { co: f.carrier.name, disp: f.dispatcher ? f.dispatcher.name : '', dispPhone: f.dispatcher ? f.dispatcher.phone || '' : '',
         r: String(f.delivered_orders || 0), price: Number(f.price_total), eta: f.ready_at ? when(f.ready_at) : '', t: KV.hhmm(f.created_at), offerId: f.id };
     }),
     co: offer ? offer.carrier.name : (r.claimed_by ? r.claimed_by.name : ''), disp: disp ? disp.name : '', dispI: disp ? KV.initials(disp.name) : '',
-    dispPhone: disp ? disp.phone || '' : '', price: offer ? KV.sum(offer.price_total) : '',
+    dispPhone: disp ? disp.phone || '' : '', price: offer ? KI.price(offer.price_total, cur) : '', cur: cur,
     eta: ord && ord.delivery_date ? when(ord.delivery_date) : when(r.pickup_date), plate: ord && ord.vehicle ? ord.vehicle.plate_number : '',
     prog: ord ? ROUTE_STEPS[ord.status] || 0 : 0,
     hist: hist.map(function (h) { return { t: when(h.at), e: h.e }; }),
@@ -151,6 +152,25 @@ class Live extends Component {
         self.flash(no + ' bekor qilindi, dispetcherga xabar boradi.');
       });
     };
+    // ── Xalqaro reys (migration 015) va til tugmasi ──
+    Object.assign(v, KI.langVals());
+    v.__post = KI.fix;
+    var F = Object.assign({ fromCountry: 'UZ', toCountry: 'UZ', toCityIntl: '', currency: 'UZS', incoterms: '', volume: '', places: '', adr: '', consignee: '' }, s.f);
+    v.f = F;
+    v.intlOn = true;
+    v.intl = KI.options();
+    v.intlAbroad = F.toCountry !== 'UZ';
+    ['fromCountry', 'toCountry', 'toCityIntl', 'currency', 'incoterms', 'volume', 'places', 'adr', 'consignee'].forEach(function (k) {
+      v.set[k] = function (e) { var p = {}; p[k] = e.target.value; self.setState({ f: Object.assign({}, self.state.f, p), err: '' }); };
+    });
+    if (F.currency !== 'UZS') {
+      v.__text = (v.__text || []).concat([["Narx, so'm", 'Narx, ' + F.currency, true], ["Boshlang'ich narx, so'm (ixtiyoriy)", "Boshlang'ich narx, " + F.currency + ' (ixtiyoriy)', true]]);
+    }
+    if (v.hasSel && raw) {
+      v.sel = Object.assign({}, v.sel, { intl: KI.isIntl(raw), intlRoute: KI.route(raw), intlUnits: KI.units(raw) });
+    }
+    if (v.bids && raw) v.bids = v.bids.map(function (b) { var full = cur && cur.bids.find(function (x) { return x.co === b.co; }); return full ? Object.assign({}, b, { price: KI.price(full.price, raw.currency) }) : b; });
+
     v.callDisp = function () { if (v.sel && v.sel.dispPhone) KV.tel(v.sel.dispPhone); else self.flash("Dispetcher telefoni hali yo'q."); };
     v.callTrackDisp = function () { if (v.tr && v.tr.dispPhone) KV.tel(v.tr.dispPhone); else self.flash("Dispetcher telefoni hali yo'q."); };
 
@@ -159,15 +179,23 @@ class Live extends Component {
       if (!f.cargo.trim() || !f.w.trim()) { self.setState({ err: "Yuk turi va og'irligini kiriting." }); return; }
       if (f.kind === 'fixed' && !KV.num(f.budget)) { self.setState({ err: "Aniq narxli e'lon uchun narxni kiriting." }); return; }
       if (!self._partners.length) { self.setState({ err: "Hamkor logistika kompaniyalari yo'q. Admin bilan bog'laning." }); return; }
+      var ff = Object.assign({ fromCountry: 'UZ', toCountry: 'UZ', toCityIntl: '', currency: 'UZS', incoterms: '', volume: '', places: '', adr: '', consignee: '' }, f);
+      var abroad = ff.toCountry !== 'UZ';
+      if (abroad && !ff.toCityIntl.trim()) { self.setState({ err: 'Chet el shahrini kiriting.' }); return; }
       var body = {
         kind: f.kind, price: KV.num(f.budget) ? String(KV.num(f.budget)) : '',
         cargo_name: f.cargo.trim(), cargo_weight: f.w.replace(/[^\d.,]/g, '').replace(',', '.'), car_type_needed: f.body.toLowerCase(),
         from_city: f.wh.split(',')[0].trim(), from_address: f.wh, to_city: f.to, notes: f.note || '',
         pickup_date: dateFromDdmm(f.date).toISOString(), offer_deadline: deadlineFrom(f.ends).toISOString(),
         targets: self._partners.map(function (p) { return p.id; }),
+        // xalqaro maydonlar (bo'sh bo'lsa server standartni qo'yadi: UZ, UZS)
+        from_country: ff.fromCountry, to_country: ff.toCountry, currency: ff.currency, incoterms: ff.incoterms,
+        cargo_volume: String(ff.volume || '').replace(',', '.').replace(/[^\d.]/g, ''), cargo_places: String(ff.places || '').replace(/\D/g, ''),
+        adr_class: ff.adr, consignee: ff.consignee.trim(),
       };
+      if (abroad) body.to_city = ff.toCityIntl.trim();
       self.act(KV.post('/api/v1/core/shipper/requests', body, KV.uid()), function (r) {
-        self.setState({ view: 'reqs', tab: 'all', sel: r.request_no, f: Object.assign({}, self.state.f, { cargo: '', w: '', budget: '', note: '' }) });
+        self.setState({ view: 'reqs', tab: 'all', sel: r.request_no, f: Object.assign({}, self.state.f, { cargo: '', w: '', budget: '', note: '', volume: '', places: '', consignee: '' }) });
         self.flash(f.kind === 'auction' ? r.request_no + ' auksioni boshlandi. Dispetcherlar narx taklif qiladi.' : r.request_no + ' aniq narx bilan dispetcherlarga yuborildi.');
       });
     };
