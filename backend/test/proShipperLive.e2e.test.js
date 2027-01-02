@@ -33,7 +33,10 @@ test('Yuk beruvchi paneli jonli rejimda', async (t) => {
   t.after(() => p.close());
   const comp = p.w.__dcApp.comp;
   const reload = async () => { await comp.reload(); await p.flush(); };
-  const fillForm = async (f) => { comp.setState({ f: Object.assign({}, comp.state.f, f) }); await p.flush(); };
+  // Dizayndagi standart sana ("02.01") shu kuni takliflar muddatidan oldin keladi: sinov kunidan qat'i nazar 5 kun keyingi sana
+  const ahead = new Date(Date.now() + 5 * 86400e3);
+  const future = ('0' + ahead.getDate()).slice(-2) + '.' + ('0' + (ahead.getMonth() + 1)).slice(-2);
+  const fillForm = async (f) => { comp.setState({ f: Object.assign({}, comp.state.f, { date: future, ends: 'Ertaga 10:00' }, f) }); await p.flush(); };
   try {
     assert.strictEqual(comp.constructor.name, 'Live');
 

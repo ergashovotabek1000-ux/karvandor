@@ -134,7 +134,7 @@ test("Yuk beruvchi paneli: xalqaro e'lon formadan, so'rov varag'ida xalqaro qato
     await p.type(field('Joy soni'), '33');
     await p.type(field('ADR klassi (xavfli yuk)'), '3');
     await p.type(field('Qabul qiluvchi'), 'Almaty Textile LLP');
-    comp.setState({ f: Object.assign({}, comp.state.f, { kind: 'fixed', cargo: 'Paxta tolasi', w: '20', budget: '2 500' }) });
+    comp.setState({ f: Object.assign({}, comp.state.f, { kind: 'fixed', cargo: 'Paxta tolasi', w: '20', budget: '2 500', date: '05.01', ends: 'Ertaga 10:00' }) });
     await p.flush();
     await p.click('Dispetcherlarga yuborish');
     assert.ok(p.text().includes('Chet el shahrini kiriting.'), 'chet el shahri majburiy');
@@ -142,7 +142,7 @@ test("Yuk beruvchi paneli: xalqaro e'lon formadan, so'rov varag'ida xalqaro qato
     await p.click('Dispetcherlarga yuborish');
     const mine = (await get('shp', '/api/v1/core/shipper/requests')).body;
     const r = mine.find((x) => x.cargo_name === 'Paxta tolasi');
-    assert.ok(r, "e'lon yaratildi");
+    assert.ok(r, "e'lon yaratildi: " + comp.state.err + ' | ' + comp.state.toast + ' | ' + JSON.stringify(comp.state.f));
     assert.strictEqual(r.to_city, 'Almati');
     assert.strictEqual(r.to_country, 'KZ');
     assert.strictEqual(r.currency, 'USD');
@@ -199,9 +199,11 @@ test('Dispetcher paneli: xalqaro buyurtmada CMR tugmasi PDF ni yuklab oladi', as
     p.w.fetch = async (url, init) => { calls.push({ url, init }); return { ok: true, status: 200, blob: async () => new p.w.Blob(['%PDF-1.3']), json: async () => ({}) }; };
     p.w.URL.createObjectURL = () => 'blob:cmr';
     p.w.URL.revokeObjectURL = () => {};
+    p.w.HTMLAnchorElement.prototype.click = function () { calls.push({ saved: this.download }); }; // jsdom sahifadan chiqa olmaydi
     await p.click('CMR yuk xati (PDF)');
     p.w.fetch = orig;
-    assert.strictEqual(calls.length, 1);
+    assert.strictEqual(calls.length, 2);
+    assert.strictEqual(calls[1].saved, 'CMR-' + o.body.order_no + '.pdf', 'fayl nomi');
     assert.strictEqual(calls[0].url, '/api/v1/core/orders/' + o.body.id + '/cmr.pdf?lang=ru');
     assert.match(calls[0].init.headers.Authorization, /^Bearer /);
     assert.ok(p.text().includes('CMR yuk xati yuklab olindi'));
